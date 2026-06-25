@@ -1,0 +1,31 @@
+# Source of truth for the figurative/literal phrasal-verb pilot.
+# Changing anything here re-derives the expected item set; generate/validate/probe
+# all read from this file, so swapping a PV or bumping k needs no code edits.
+
+pvs:
+  - pay off
+  - break down
+  - pick up
+  - take off
+  - turn around
+  - pull out
+  - shut down
+  - cash in
+  - wipe out
+  - carry out
+
+domains: [financial, general]
+readings: [figurative, literal]
+
+# minimal pairs per (pv x domain) cell
+# total items = len(pvs) * len(domains) * len(readings) * k
+k: 1
+
+generation:
+  model: gpt           # provider key from pilot/llm.py MODELS: gpt | gemini
+  turns_min: 3
+  turns_max: 6
+
+probe:
+  model: gpt           # provider key: gpt | gemini
+  shots: [0, 2]        # zero-shot and 2-shot

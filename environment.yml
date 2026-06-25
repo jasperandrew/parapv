@@ -1,0 +1,22 @@
+name: phrasal-verbs
+channels:
+  - conda-forge
+dependencies:
+  - python=3.12
+  - pyyaml          # read pilot/config.yaml (source of truth)
+  - jsonschema      # validate items.jsonl / task files
+  - pandas          # metrics tables for REPORT.md
+  - python-dotenv   # load ANTHROPIC_API_KEY from a .env during dev
+  - pytest          # validate.py / smoke tests
+  - pip
+  - pip:
+      - openai          # GPT (Responses API)
+      - google-genai    # Gemini (unified SDK)
+      # - anthropic           # add back if you wire up a Claude provider in llm.py
+
+  # --- dataset-collection track only (PLAN.md), currently paused ---
+  # Uncomment when starting the open-dataset build; not needed for the 40-item POC.
+  # After install, also run: python -m spacy download en_core_web_sm
+  # - spacy
+  # - nltk          # or: wn  (WordNet access)
+  # - requests

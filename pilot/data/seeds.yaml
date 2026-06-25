@@ -1,0 +1,42 @@
+# Per-PV cue specs: the two readings to contrast (used to steer generation), plus
+# verb inflections (used by validate.py to confirm the target PV actually appears).
+"pay off":
+  forms: [pay, pays, paid, paying]
+  literal: "pay back money that is owed, e.g. clear a loan or debt in full"
+  figurative: "(an effort, risk, or strategy) produce good results or succeed"
+"break down":
+  forms: [break, breaks, broke, broken, breaking]
+  literal: "physically break something apart into pieces, e.g. demolish a door or flatten cardboard boxes"
+  figurative: "stop working or collapse (idiomatic): a machine/vehicle failing, talks or a deal collapsing, or a person losing composure"
+"pick up":
+  forms: [pick, picks, picked, picking]
+  literal: "lift or grasp an object with the hand"
+  figurative: "increase, improve, or gain momentum (e.g. sales, business, pace)"
+"take off":
+  forms: [take, takes, took, taken, taking]
+  literal: "physically remove something (e.g. clothing) or leave the ground"
+  figurative: "suddenly become successful or grow rapidly (e.g. a business, product)"
+"turn around":
+  forms: [turn, turns, turned, turning]
+  literal: "rotate to face the opposite direction"
+  figurative: "reverse the fortunes of something that is failing so it improves"
+"pull out":
+  forms: [pull, pulls, pulled, pulling]
+  literal: "physically remove or extract something from a place"
+  figurative: "withdraw from a deal, market, commitment, or agreement"
+"shut down":
+  forms: [shut, shuts, shutting]
+  literal: "switch off or physically close a machine, computer, or building"
+  figurative: "abruptly stop, reject, or suppress an idea, conversation, or person"
+"cash in":
+  forms: [cash, cashes, cashed, cashing]
+  literal: "exchange chips, a cheque, or a voucher for money"
+  figurative: "exploit or profit from a situation or opportunity (cash in on)"
+"wipe out":
+  forms: [wipe, wipes, wiped, wiping]
+  literal: "remove a mark or clean a surface by wiping"
+  figurative: "destroy or eliminate something completely (e.g. savings)"
+"carry out":
+  forms: [carry, carries, carried, carrying]
+  literal: "physically carry something out of a place"
+  figurative: "perform or execute a task, plan, order, or instruction"

@@ -1,0 +1,42 @@
+# ---- Secrets (NEVER commit) ----
+.env
+.env.*
+*.key
+*.pem
+secrets.*
+
+# ---- Python ----
+__pycache__/
+*.py[cod]
+*.egg-info/
+.ipynb_checkpoints/
+
+# ---- Virtual environments ----
+.venv/
+venv/
+env/
+
+# ---- Backups / scratch ----
+*.bak
+*.tmp
+*.orig
+
+# ---- OS / editor cruft ----
+.DS_Store
+Thumbs.db
+*.swp
+.idea/
+.vscode/
+
+# ---- Claude Code local (machine-specific) ----
+.claude/
+
+# ---- Third-party corpora (license / redistribution sensitive) ----
+# These are downloaded research datasets, not our work, and several carry
+# redistribution constraints (see DATASETS.md). Re-fetch rather than commit.
+# GUM is CC BY and *may* be committed with attribution if you want reproducibility —
+# remove the line below to track it.
+data/external/
+
+# NOTE: pilot/results/ IS tracked on purpose — corpus_blind*.csv hold hand annotations,
+# and the cached *.jsonl model outputs represent real API spend. Don't ignore them.

@@ -1,0 +1,33 @@
+{
+  "n": 40,
+  "accuracy": 0.975,
+  "by_domain": {
+    "financial": 1.0,
+    "general": 0.95
+  },
+  "by_reading": {
+    "figurative": 1.0,
+    "literal": 0.95
+  },
+  "by_pv": {
+    "break down": 1.0,
+    "carry out": 1.0,
+    "cash in": 1.0,
+    "pay off": 1.0,
+    "pick up": 1.0,
+    "pull out": 1.0,
+    "shut down": 0.75,
+    "take off": 1.0,
+    "turn around": 1.0,
+    "wipe out": 1.0
+  },
+  "confusion": {
+    "gold=figurative,pred=figurative": 20,
+    "gold=literal,pred=figurative": 1,
+    "gold=literal,pred=literal": 19
+  },
+  "domain_effect": {
+    "comparable_cells": 20,
+    "prediction_flips": 1
+  }
+}

@@ -1,0 +1,397 @@
+{
+  "n_reviewed": 74,
+  "n_skipped_ambiguous": 1,
+  "particle_function_agreement": 0.568,
+  "verb_sense_agreement_3way": 0.689,
+  "verb_spearman_vs_continuous": 0.557,
+  "overall_agreement": 0.608,
+  "overall_qwk": 0.553,
+  "particle_confusion_human_rows": {
+    "idiomatic": {
+      "aspectual-completive": 2,
+      "idiomatic": 5,
+      "spatial-directional": 1
+    },
+    "aspectual-completive": {
+      "idiomatic": 9,
+      "aspectual-completive": 14,
+      "spatial-directional": 8
+    },
+    "spatial-directional": {
+      "spatial-directional": 23,
+      "idiomatic": 8,
+      "aspectual-completive": 4
+    }
+  },
+  "verb_confusion_human_rows": {
+    "idiomatic": {
+      "idiomatic": 8,
+      "partly-bleached": 2,
+      "literal": 2
+    },
+    "partly-bleached": {
+      "literal": 8,
+      "partly-bleached": 2,
+      "idiomatic": 2
+    },
+    "literal": {
+      "literal": 41,
+      "partly-bleached": 6,
+      "idiomatic": 3
+    }
+  },
+  "disagreements": [
+    {
+      "id": "gum_000",
+      "pv": "get along",
+      "particle": "aspectual-completive vs idiomatic",
+      "verb": "ok",
+      "model_reason": "In this sentence, \"get along with him\" means \"be compatible / have a good relationship,\" so the meaning is largely conventional and the verb \"get\" does not contribute its ordinary literal sense.",
+      "sentence": "And, everyone, all of our friends and all of our acquaintances would say, \"Hey, you'd get along with him really well.\""
+    },
+    {
+      "id": "gum_002",
+      "pv": "push back",
+      "particle": "spatial-directional vs idiomatic",
+      "verb": "ok",
+      "model_reason": "\"Push\" keeps its ordinary sense of resisting or forcing back opposition, while \"back\" contributes a conventional metaphorical idea of opposition/repulsion rather than literal spatial direction.",
+      "sentence": "McDonnell did well early in his term pushing back against Senate Democrats who wanted huge tax increases in response to major revenue shortfalls during the recession."
+    },
+    {
+      "id": "gum_005",
+      "pv": "put forward",
+      "particle": "ok",
+      "verb": "literal vs partly-bleached (vc=0.6)",
+      "model_reason": "Here put keeps its ordinary sense of placing/presenting, and forward contributes the metaphor of moving proposals ahead toward others rather than a literal physical direction.",
+      "sentence": "We, on our part, in the name of the African people - a majority of South Africans - and on the authority given us by 1 400 elected African representatives at the Pietermaritzburg Conference of 25 and 26 March, have put forward serious proposals for a way out of the crisis."
+    },
+    {
+      "id": "gum_006",
+      "pv": "add in",
+      "particle": "spatial-directional vs idiomatic",
+      "verb": "ok",
+      "model_reason": "Here \"add\" keeps its normal meaning of including extra material, while \"in\" is a conventional filler particle meaning to insert/include something rather than a literal direction or clear completion.",
+      "sentence": "So I'm going to go in with like a different color and add in the chapters I'm gonna be studying for that, but I'm super stressed."
+    },
+    {
+      "id": "gum_009",
+      "pv": "keep on",
+      "particle": "ok",
+      "verb": "partly-bleached vs literal (vc=0.8)",
+      "model_reason": "\"Keep\" retains its normal sense of continuing, while \"on\" marks the action as ongoing/continuative rather than adding any literal direction.",
+      "sentence": "But, before hand in middle school, I kept on hearing about this guy named Mario, and he kept on hearing about me, this girl named Isabel."
+    },
+    {
+      "id": "gum_010",
+      "pv": "try out",
+      "particle": "idiomatic vs aspectual-completive",
+      "verb": "ok",
+      "model_reason": "try keeps its ordinary meaning of testing or experimenting, and out marks the completion of trying something by putting it into practice.",
+      "sentence": "Try different things out and see what feels right, what sounds best."
+    },
+    {
+      "id": "gum_011",
+      "pv": "take over",
+      "particle": "ok",
+      "verb": "partly-bleached vs literal (vc=0.7)",
+      "model_reason": "Here \"take over\" means assume control or responsibility for the outlet, so \"take\" keeps a general action/assumption sense but the meaning of \"over\" is conventionalized rather than spatial or aspectual.",
+      "sentence": "Josh Kindig, he's coming on board, he has some ideas for that too, he wants to take over \"aywv\" and do more gaming news."
+    },
+    {
+      "id": "gum_012",
+      "pv": "follow through",
+      "particle": "ok",
+      "verb": "partly-bleached vs literal (vc=0.9)",
+      "model_reason": "\"Follow\" keeps its ordinary sense of acting after or in response to someone, while \"through\" adds the sense of carrying that response to completion.",
+      "sentence": "So when he opened up on that, and she followed through, and told about her husband, you know?"
+    },
+    {
+      "id": "gum_015",
+      "pv": "build up",
+      "particle": "spatial-directional vs aspectual-completive",
+      "verb": "ok",
+      "model_reason": "build retains its ordinary literal sense of constructing or adding material, while up marks the result/completion of increasing the form rather than a literal upward direction.",
+      "sentence": "Steven measured and mixed the plaster of Paris and prepared for the cast by using a bright blue putty to build up the form of the jaw, and shoring up gaps and holes."
+    },
+    {
+      "id": "gum_016",
+      "pv": "lay back",
+      "particle": "ok",
+      "verb": "partly-bleached vs literal (vc=0.9)",
+      "model_reason": "In this phrase, the core meaning comes from the participial adjective \"laid back\" meaning relaxed or not aggressive; \"back\" is not literal direction here and the construction is a conventionalized adjectival use rather than a true phrasal verb.",
+      "sentence": "It remains a small, quaint fishing town with laid back charm but with increasing media exposure it is growing, slowly but steadily,"
+    },
+    {
+      "id": "gum_018",
+      "pv": "close in",
+      "particle": "ok",
+      "verb": "literal vs partly-bleached (vc=0.4)",
+      "model_reason": "The verb keeps its basic sense of moving nearer, while in marks literal inward/approaching direction toward a target.",
+      "sentence": "Now the mites are finally closing in."
+    },
+    {
+      "id": "gum_021",
+      "pv": "come on",
+      "particle": "aspectual-completive vs idiomatic",
+      "verb": "ok",
+      "model_reason": "In this interjection, \"come on\" is a fixed discourse expression of urging/exasperation, so \"come\" does not retain its literal motion sense and \"on\" is not directional or aspectual.",
+      "sentence": "I mean, come on."
+    },
+    {
+      "id": "gum_022",
+      "pv": "turn out",
+      "particle": "aspectual-completive vs idiomatic",
+      "verb": "ok",
+      "model_reason": "Here 'turned out' means 'ended up being' or 'proved to be' neat and evenly spaced, so the literal motion sense of 'turn' is largely absent and 'out' is part of a conventional idiom.",
+      "sentence": "Also I'm really proud that I managed to put them up all by myself, they look quite neat, and I feel like they're equally spaced, so I'm really proud of how they turned out."
+    },
+    {
+      "id": "gum_027",
+      "pv": "join in",
+      "particle": "spatial-directional vs idiomatic",
+      "verb": "ok",
+      "model_reason": "\"Join\" keeps its ordinary sense of become a participant, while \"in\" contributes a conventionalized phrasal meaning of taking part rather than literal location or a completion aspect.",
+      "sentence": "Students and teachers of Dhaka University's Faculty of Fine Arts organize it and anyone is free to join in."
+    },
+    {
+      "id": "gum_029",
+      "pv": "clear off",
+      "particle": "aspectual-completive vs spatial-directional",
+      "verb": "literal vs partly-bleached (vc=0.4)",
+      "model_reason": "Here \"clear off\" means leave or go away, so \"clear\" is only loosely related to removing oneself and \"off\" conveys departure away from the scene.",
+      "sentence": "The mice will sniff the smell of cat urine and clear off in a jiffy."
+    },
+    {
+      "id": "gum_030",
+      "pv": "keep on",
+      "particle": "ok",
+      "verb": "partly-bleached vs literal (vc=0.9)",
+      "model_reason": "Keep retains its ordinary sense of continuing, while on marks that the hearing continued over time rather than adding a literal spatial meaning.",
+      "sentence": "But, before hand in middle school, I kept on hearing about this guy named Mario, and he kept on hearing about me, this girl named Isabel."
+    },
+    {
+      "id": "gum_034",
+      "pv": "track down",
+      "particle": "aspectual-completive vs spatial-directional",
+      "verb": "ok",
+      "model_reason": "track keeps its ordinary sense of following or tracing, and down contributes the idea of pursuing to locate something rather than a purely aspectual or idiomatic meaning.",
+      "sentence": "Cats that spend time outdoors are more likely to hunt to find their own food and may track down that mouse."
+    },
+    {
+      "id": "gum_037",
+      "pv": "go on",
+      "particle": "ok",
+      "verb": "partly-bleached vs literal (vc=0.7)",
+      "model_reason": "\"go on to say\" means to continue the action of saying, so go retains a basic continuative sense while on marks continuation rather than spatial direction.",
+      "sentence": "Well, it is true in Lynch v. Overholser this Court suggested certain, uh, rationales for a commitment, but it didn't then go on to say whether those rationales were ones which would justify an indefinite commitment or simply one that would persist as long as the sentence that might have been imposed."
+    },
+    {
+      "id": "gum_038",
+      "pv": "turn out",
+      "particle": "idiomatic vs aspectual-completive",
+      "verb": "idiomatic vs partly-bleached (vc=0.6)",
+      "model_reason": "Turn keeps a weak sense of resulting or proving to be, while out marks the outcome/completion of the situation rather than literal direction.",
+      "sentence": "I would actually just say that even the simplest things, like walking and talking, which you\u2019d think would be pretty automatic, turn out to be tasks that compete."
+    },
+    {
+      "id": "gum_039",
+      "pv": "take over",
+      "particle": "aspectual-completive vs spatial-directional",
+      "verb": "partly-bleached vs literal (vc=0.9)",
+      "model_reason": "Here \"take\" keeps its ordinary sense of seizing or assuming control, and \"over\" conveys transfer of control/authority over the country rather than a purely idiomatic meaning.",
+      "sentence": "Every time you take over a country you get cards."
+    },
+    {
+      "id": "gum_042",
+      "pv": "get in",
+      "particle": "idiomatic vs spatial-directional",
+      "verb": "idiomatic vs literal (vc=0.8)",
+      "model_reason": "Here get keeps its ordinary sense of moving/placing oneself into a position, and in means entering into the activity or situation rather than adding an idiomatic or completive meaning.",
+      "sentence": "But uh, once you understand it, you know, you, you're interested in getting right in, and going after it."
+    },
+    {
+      "id": "gum_043",
+      "pv": "head off",
+      "particle": "aspectual-completive vs idiomatic",
+      "verb": "partly-bleached vs idiomatic (vc=0.2)",
+      "model_reason": "'head' still contributes the notion of directing action toward a goal, but 'head off' here means prevent or avert harm, which is a conventionalized idiom rather than literal motion away.",
+      "sentence": "To head off immediate harm for student-loan borrowers, two secrataries across two administrations invoked the HEROES Act to suspend interest and payment obligations for all Americans with federally held loans."
+    },
+    {
+      "id": "gum_044",
+      "pv": "put on",
+      "particle": "spatial-directional vs aspectual-completive",
+      "verb": "ok",
+      "model_reason": "Here put keeps its ordinary sense of placing something, while on adds the resultative idea of having the clothes in place/on the body rather than a literal direction.",
+      "sentence": "Yeah, he did the exact same thing, he folded his clothes and put \u2019em on or something."
+    },
+    {
+      "id": "gum_045",
+      "pv": "lay out",
+      "particle": "aspectual-completive vs spatial-directional",
+      "verb": "ok",
+      "model_reason": "Here \"lay out\" means to arrange or present the calendar and chapter plan in an organized, spread-out way, so \"lay\" keeps much of its ordinary meaning of placing and \"out\" indicates a literal/figurative outward arrangement.",
+      "sentence": "I'm back home now, and I basically just typed up a little calendar laying out the chapters that I have left to review before Tuesday."
+    },
+    {
+      "id": "gum_046",
+      "pv": "come over",
+      "particle": "ok",
+      "verb": "literal vs partly-bleached (vc=0.6)",
+      "model_reason": "\"Come\" retains its usual motion sense, and \"over\" indicates movement toward the speaker/other person rather than a completed or idiomatic meaning.",
+      "sentence": "Well, he came over to you all smiles, I noticed."
+    },
+    {
+      "id": "gum_047",
+      "pv": "open up",
+      "particle": "aspectual-completive vs idiomatic",
+      "verb": "partly-bleached vs idiomatic (vc=0.1)",
+      "model_reason": "Here 'opened up on that' means he began speaking frankly or revealing something, so 'open' is only loosely related to literal opening and 'up' is part of a conventional idiom.",
+      "sentence": "So when he opened up on that, and she followed through, and told about her husband, you know?"
+    },
+    {
+      "id": "gum_049",
+      "pv": "bring in",
+      "particle": "aspectual-completive vs spatial-directional",
+      "verb": "ok",
+      "model_reason": "\"Bring in\" here means to earn or generate income, with \"in\" preserving the sense of bringing something into one\u2019s possession or account, though the construction is somewhat conventionalized.",
+      "sentence": "According to the report published by ProPublica last month, the median American household brings in around seventy thousand a year and pays fourteen percent in federal income taxes."
+    },
+    {
+      "id": "gum_050",
+      "pv": "get off",
+      "particle": "ok",
+      "verb": "idiomatic vs literal (vc=0.7)",
+      "model_reason": "get keeps its ordinary sense of causing something to be removed, and off contributes the idea of away from the surface being brushed",
+      "sentence": "It took a few days good brushing to get it off."
+    },
+    {
+      "id": "gum_051",
+      "pv": "pull on",
+      "particle": "aspectual-completive vs idiomatic",
+      "verb": "ok",
+      "model_reason": "In this context, \"got pulled on\" means being called in or assigned to work unexpectedly, so \"pull\" is only weakly literal and \"on\" is part of a conventionalized expression rather than a directional or aspectual particle.",
+      "sentence": "Yes, I don't know why I got pulled on today, but I did, so probably just sit in there, read some ultrasounds and get out early."
+    },
+    {
+      "id": "gum_052",
+      "pv": "lay out",
+      "particle": "aspectual-completive vs spatial-directional",
+      "verb": "ok",
+      "model_reason": "Here 'laid out' means arranged/displayed in an extended configuration on the cork boards, so 'lay' keeps its ordinary sense of placing something and 'out' marks the spatial spreading of the items.",
+      "sentence": "And if Steven didn\u2019t see it as weird, or no weirder than Andy showing us his Eastern-Block beer caps all laid out neatly on cork boards with little hand-written labels, why should it bother us?"
+    },
+    {
+      "id": "gum_054",
+      "pv": "stand up",
+      "particle": "aspectual-completive vs idiomatic",
+      "verb": "literal vs idiomatic (vc=0.1)",
+      "model_reason": "In this context, \"stood up for\" means \"defended\" or \"supported,\" so the literal sense of \"stand\" is mostly lost and \"up\" is part of the fixed idiom rather than a directional or completive marker.",
+      "sentence": "Who stood up for the values our Founders charged us to keep?"
+    },
+    {
+      "id": "gum_056",
+      "pv": "move in",
+      "particle": "spatial-directional vs idiomatic",
+      "verb": "literal vs idiomatic (vc=0.2)",
+      "model_reason": "Here 'move in on her' means begin to make sexual or romantic advances, so 'move' is only loosely related to literal movement and 'in' is part of a fixed idiomatic construction rather than a literal direction.",
+      "sentence": "I wonder how long it was gonna take the guys in this club to move in on her."
+    },
+    {
+      "id": "gum_058",
+      "pv": "turn on",
+      "particle": "aspectual-completive vs idiomatic",
+      "verb": "ok",
+      "model_reason": "Here \"turn on\" means to direct or unleash aggression toward someone, which is a conventional figurative sense rather than literal turning or a simple directional/aspectual use.",
+      "sentence": "But again, it is another loophole in our biology to be abused to turn on our aggression toward \u201cthe others,\u201d whether in the form of vandalizing their temples or harassing them on the social media."
+    },
+    {
+      "id": "gum_063",
+      "pv": "build in",
+      "particle": "spatial-directional vs aspectual-completive",
+      "verb": "ok",
+      "model_reason": "\"Build\" still means construct/create here, while \"in\" marks that the social dimension is incorporated into the thing as an inherent feature rather than indicating literal spatial direction.",
+      "sentence": "There\u2019s a built-in social dimension that engages us at more levels, as producers as well as just consumers."
+    },
+    {
+      "id": "gum_064",
+      "pv": "come off",
+      "particle": "ok",
+      "verb": "literal vs idiomatic (vc=0.2)",
+      "model_reason": "Here come means 'detach' or 'separate' from the gums and teeth, while off contributes the sense of moving away/removing from a surface.",
+      "sentence": "As the seal around your gums and teeth was pretty solid, you thought it would never come off, as the others giggled at your expressions and grimaces."
+    },
+    {
+      "id": "gum_065",
+      "pv": "have on",
+      "particle": "spatial-directional vs idiomatic",
+      "verb": "ok",
+      "model_reason": "Here have means 'wear' in the ordinary sense, while on is part of the conventional phrase have on rather than a literal direction or completive particle.",
+      "sentence": "And like, well they were attractive women, the one had on a real real short skirt."
+    },
+    {
+      "id": "gum_066",
+      "pv": "pick out",
+      "particle": "spatial-directional vs idiomatic",
+      "verb": "ok",
+      "model_reason": "Here pick still means 'select/choose,' but out is part of the conventional phrasal verb meaning 'choose something from among alternatives,' not a literal direction or a completive aspect marker.",
+      "sentence": "I was wearing a yellow linen dress which my mother had picked out and which I therefore disliked although I knew it flattered me."
+    },
+    {
+      "id": "gum_067",
+      "pv": "forklift over",
+      "particle": "spatial-directional vs aspectual-completive",
+      "verb": "idiomatic vs partly-bleached (vc=0.4)",
+      "model_reason": "\"Forklift\" still evokes the literal idea of moving or transferring something, but in this hyperbolic context it mainly means handing over or providing a large sum; \"over\" marks the transfer/completion rather than a spatial path.",
+      "sentence": "So we're expected to forklift over, as a simple dinner fork won't cut it, the billions needed for him, again, arguably the richest man on Earth, to acquire more wealth, and as the cherry on top, deliver him one billion more."
+    },
+    {
+      "id": "gum_070",
+      "pv": "set in",
+      "particle": "spatial-directional vs idiomatic",
+      "verb": "partly-bleached vs literal (vc=0.9)",
+      "model_reason": "Here \"set in\" means the gagging reflex began or took hold, so \"set\" still contributes the idea of becoming established, but \"in\" is not a literal direction or a regular completive marker.",
+      "sentence": "The hardest part was probably to overcome the gagging reflex that set in when you bit down into the acrid resin jelly and it flowed out and up and around, over teeth, gums and tongue."
+    },
+    {
+      "id": "gum_071",
+      "pv": "cut off",
+      "particle": "aspectual-completive vs spatial-directional",
+      "verb": "ok",
+      "model_reason": "Cut keeps its normal literal sense of severing, while off expresses separation/removal from the energy source.",
+      "sentence": "As it moves over land, it is cut off from the source of energy driving the storm [which is] the evaporation of water from the warm sea surface;"
+    },
+    {
+      "id": "gum_072",
+      "pv": "go on",
+      "particle": "ok",
+      "verb": "literal vs partly-bleached (vc=0.6)",
+      "model_reason": "\"Going on together\" means existing/continuing projects; \"go\" keeps a general sense of continuing or proceeding, while \"on\" marks continuation rather than physical direction.",
+      "sentence": "We started it basically, because I wanted to - I wanted to work with Isabel on a lot of projects that we had going on together."
+    },
+    {
+      "id": "gum_073",
+      "pv": "hang out",
+      "particle": "aspectual-completive vs idiomatic",
+      "verb": "ok",
+      "model_reason": "'Hang out' here means 'spend time relaxing/being at home' rather than literally suspending something or moving outward, so the verb's literal sense is largely lost and 'out' is conventionalized.",
+      "sentence": "But since I feel kind of crappy today I'm just going to go home, hang out, rest (ambulance was a little loud sorry)."
+    },
+    {
+      "id": "gum_075",
+      "pv": "stand up",
+      "particle": "spatial-directional vs idiomatic",
+      "verb": "ok",
+      "model_reason": "Here stand keeps its ordinary sense of taking a position or remaining firm, while up contributes the conventional phrasal meaning of supporting or defending, not a literal upward direction.",
+      "sentence": "Who stood up for the Constitution and the laws?"
+    },
+    {
+      "id": "gum_077",
+      "pv": "check in",
+      "particle": "aspectual-completive vs spatial-directional",
+      "verb": "literal vs partly-bleached (vc=0.6)",
+      "model_reason": "\"Check\" keeps its ordinary sense of making contact or verifying, while \"in\" contributes the idea of returning or reporting back into contact rather than a completed aspect.",
+      "sentence": "I'll check back in afterwards."
+    }
+  ]
+}

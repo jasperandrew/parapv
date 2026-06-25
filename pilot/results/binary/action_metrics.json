@@ -1,0 +1,9 @@
+{
+  "n": 40,
+  "action_accuracy": 1.0,
+  "label_accuracy_0shot": 0.975,
+  "label_right_action_wrong": [],
+  "action_right_label_wrong": [
+    "gen_shutdown_lit"
+  ]
+}

@@ -1,0 +1,175 @@
+{
+  "n_reviewed": 50,
+  "n_skipped_ambiguous": 0,
+  "prompt": "v2-decoupled",
+  "particle_function_agreement": 0.88,
+  "verb_sense_agreement_3way": 0.76,
+  "verb_spearman_vs_continuous": 0.41,
+  "overall_agreement": 0.78,
+  "overall_qwk": 0.7,
+  "particle_confusion_human_rows": {
+    "idiomatic": {},
+    "aspectual-completive": {
+      "aspectual-completive": 30,
+      "spatial-directional": 3,
+      "idiomatic": 1
+    },
+    "spatial-directional": {
+      "spatial-directional": 14,
+      "aspectual-completive": 2
+    }
+  },
+  "verb_confusion_human_rows": {
+    "idiomatic": {
+      "literal": 1,
+      "idiomatic": 3
+    },
+    "partly-bleached": {
+      "literal": 6,
+      "idiomatic": 1,
+      "partly-bleached": 3
+    },
+    "literal": {
+      "literal": 32,
+      "partly-bleached": 4
+    }
+  },
+  "disagreements": [
+    {
+      "id": "gum_f001",
+      "pv": "build in",
+      "particle": "spatial-directional vs aspectual-completive",
+      "verb": "ok",
+      "particle_analysis": "The particle 'in' contributes the sense of incorporation or inclusion: something is designed as part of the whole, not a literal inward motion.",
+      "sentence": "Additionally, because this question was only asked of respondents who reported prior discrimination experiences, the built-in skip pattern resulted in a large number of cases scored as missing (legitimate skip)."
+    },
+    {
+      "id": "gum_f003",
+      "pv": "carry on",
+      "particle": "ok",
+      "verb": "partly-bleached vs literal (vc=0.8)",
+      "particle_analysis": "\"on\" contributes continuation/ongoing aspect: it means to continue or keep something going, not a literal spatial direction.",
+      "sentence": "Mr. President, I want our fellow citizens to know how much you did to carry on this tradition."
+    },
+    {
+      "id": "gum_f004",
+      "pv": "stick out",
+      "particle": "ok",
+      "verb": "idiomatic vs literal (vc=0.95)",
+      "particle_analysis": "The particle 'out' contributes a literal spatial sense: the handle is positioned extending outward beyond the front teeth, like a protruding bill.",
+      "sentence": "Steven jiggled the handle that stuck out beyond your front teeth like some metallic duck\u2019s bill, turning and twisting it most professionally and murmuring encouragements."
+    },
+    {
+      "id": "gum_f005",
+      "pv": "take over",
+      "particle": "aspectual-completive vs spatial-directional",
+      "verb": "partly-bleached vs literal (vc=0.8)",
+      "particle_analysis": "\"Over\" contributes a spatial notion of covering or extending across the streets, with the procession occupying/controling them; it is not mainly marking completion.",
+      "sentence": "What you're hearing is Mangal Shobhajatra, an annual procession of thousands of people that takes over the streets of Bangladesh's capital city, Dhaka."
+    },
+    {
+      "id": "gum_f006",
+      "pv": "take up",
+      "particle": "ok",
+      "verb": "partly-bleached vs idiomatic (vc=0.2)",
+      "particle_analysis": "The particle 'up' does not contribute a literal upward direction here; it functions to mark completion/result in the idiomatic phrase 'take up residence,' meaning 'begin to occupy' or 'settle in.'",
+      "sentence": "If you keep the cans away from the house, they are less likely to take up residence in your home."
+    },
+    {
+      "id": "gum_f007",
+      "pv": "go in",
+      "particle": "ok",
+      "verb": "partly-bleached vs literal (vc=1.0)",
+      "particle_analysis": "\"in\" is spatial-directional here: it indicates movement into a place or inward, as in entering a location or inserting something inward.",
+      "sentence": "So I'm going to go in with like a different color and add in the chapters I'm gonna be studying for that, but I'm super stressed."
+    },
+    {
+      "id": "gum_f008",
+      "pv": "piss off",
+      "particle": "aspectual-completive vs idiomatic",
+      "verb": "ok",
+      "particle_analysis": "The particle \"off\" does not contribute a literal spatial path here; it functions as part of an idiomatic phrasal verb meaning to anger or annoy someone, with no clear directional meaning.",
+      "sentence": "And I know people are gonna be pissed off at me."
+    },
+    {
+      "id": "gum_f013",
+      "pv": "come in",
+      "particle": "ok",
+      "verb": "literal vs partly-bleached (vc=0.4)",
+      "particle_analysis": "The particle \"in\" does not indicate literal motion into a space here; it contributes a figurative sense of becoming relevant, being introduced, or entering the situation as a factor.",
+      "sentence": "This is where the payoff comes in, what makes the joke succeed or fail."
+    },
+    {
+      "id": "gum_f017",
+      "pv": "take up",
+      "particle": "ok",
+      "verb": "literal vs partly-bleached (vc=0.6)",
+      "particle_analysis": "Here up does not contribute a literal upward path. It functions as a completive/resultative particle, marking the initiation/undertaking of an activity or challenge: 'take up the challenge' = begin to accept and engage with it.",
+      "sentence": "We are not setting out to turn them into programmers or data crunchers, but want to boost their knowledge level to where they feel comfortable providing information about DH projects, follow the literature and research, follow online tutorials and hopefully take up the challenge of finishing this professional development by engaging with the DH community."
+    },
+    {
+      "id": "gum_f018",
+      "pv": "mix in",
+      "particle": "spatial-directional vs aspectual-completive",
+      "verb": "ok",
+      "particle_analysis": "\"in\" contributes the sense of incorporation/adding something into a larger mixture or group, not a literal spatial path.",
+      "sentence": "The best thing that I thought about this bookstore was that they mixed in new copies of books with used copies."
+    },
+    {
+      "id": "gum_f020",
+      "pv": "find out",
+      "particle": "ok",
+      "verb": "literal vs partly-bleached (vc=0.6)",
+      "particle_analysis": "'out' does not contribute a literal spatial path here; it functions as a completive/resultative particle, marking the discovery or arrival at knowledge of the answer.",
+      "sentence": "Read the following steps to find out how to grow Beavertail cactus."
+    },
+    {
+      "id": "gum_f025",
+      "pv": "take over",
+      "particle": "ok",
+      "verb": "partly-bleached vs literal (vc=0.7)",
+      "particle_analysis": "The particle 'over' does not indicate literal motion or position here; it contributes a sense of transfer/control in a resultative or completive way, as in taking possession or replacing someone.",
+      "sentence": "When w- you take over another person, you take a \u2014 you get, their cards."
+    },
+    {
+      "id": "gum_f028",
+      "pv": "shoot out",
+      "particle": "aspectual-completive vs spatial-directional",
+      "verb": "ok",
+      "particle_analysis": "'out' contributes a directional/path sense: the action is imagined as moving outward into open confrontation, rather than adding a pure aspectual completion meaning.",
+      "sentence": "Stated bluntly, the alternatives appear to be these: talk it out, or shoot it out."
+    },
+    {
+      "id": "gum_f030",
+      "pv": "fuck off",
+      "particle": "aspectual-completive vs spatial-directional",
+      "verb": "ok",
+      "particle_analysis": "\"Off\" contributes a spatial-directional meaning of away/removal: it indicates departure from the current location or situation. In this insult-based imperative, that directional sense is extended metaphorically to mean 'go away' or 'leave'.",
+      "sentence": "Those of you who take offense to that, fuck off and \u2013"
+    },
+    {
+      "id": "gum_f036",
+      "pv": "keep off",
+      "particle": "ok",
+      "verb": "partly-bleached vs literal (vc=1.0)",
+      "particle_analysis": "\"Off\" contributes a spatial/resultative sense of separation or prevention: it indicates keeping the birds away from the covered area.",
+      "sentence": "There's no need to cover them, unless you want to use netting to keep the birds off."
+    },
+    {
+      "id": "gum_f046",
+      "pv": "carve up",
+      "particle": "ok",
+      "verb": "literal vs partly-bleached (vc=0.4)",
+      "particle_analysis": "The particle 'up' does not contribute a literal spatial direction here; it functions as an aspectual/completive element, suggesting segmentation or division into discrete parts or portions. In 'carved up,' it helps mark the result of dividing attention into pieces over time.",
+      "sentence": "Can you talk about that, what seems to be a relatively low-stakes environment \u2014 the workplace in a marketing firm or whatever \u2014 but how our attention is being carved up during the course of the day?"
+    },
+    {
+      "id": "gum_f047",
+      "pv": "keep out",
+      "particle": "ok",
+      "verb": "partly-bleached vs literal (vc=0.8)",
+      "particle_analysis": "'Out' contributes a spatial-directional sense of keeping something outside/away from an area or boundary: preventing COVID-19 from entering the community.",
+      "sentence": "We continue to work to keep COVID-19 out, but we are ready if it arrives in our community."
+    }
+  ]
+}

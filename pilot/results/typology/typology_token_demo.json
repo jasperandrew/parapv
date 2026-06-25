@@ -1,0 +1,66 @@
+[
+  {
+    "pv": "pay off",
+    "sentence": "After ten years of steady payments, she finally paid off the mortgage.",
+    "verb_contribution": 0.9,
+    "particle_function": "aspectual-completive",
+    "overall": "partially-compositional",
+    "reason": "The verb keeps its ordinary meaning of making a payment, while off marks completion of the debt being fully settled."
+  },
+  {
+    "pv": "pay off",
+    "sentence": "Nobody was sure about the gamble, but in the end it really paid off.",
+    "verb_contribution": 0.3,
+    "particle_function": "idiomatic",
+    "overall": "non-compositional",
+    "reason": "The sentence means the gamble produced a favorable result, so \"pay\" only loosely contributes the idea of yielding a return, while \"off\" is part of a conventional idiom rather than a literal direction or a regular aspectual marker."
+  },
+  {
+    "pv": "carry out",
+    "sentence": "He carried the empty crates out to the loading dock.",
+    "verb_contribution": 1.0,
+    "particle_function": "spatial-directional",
+    "overall": "compositional",
+    "reason": "\"Carry\" keeps its ordinary literal meaning of transporting, and \"out\" indicates outward motion toward the loading dock."
+  },
+  {
+    "pv": "carry out",
+    "sentence": "The lab carried out the safety inspection last week.",
+    "verb_contribution": 0.2,
+    "particle_function": "idiomatic",
+    "overall": "non-compositional",
+    "reason": "\"Carry out\" here means \"perform/execute\" an inspection, so \"carry\" is not used in its literal transport sense and \"out\" is a conventionalized particle in this phrasal verb."
+  },
+  {
+    "pv": "break down",
+    "sentence": "Please break down the cardboard boxes before recycling them.",
+    "verb_contribution": 0.9,
+    "particle_function": "spatial-directional",
+    "overall": "compositional",
+    "reason": "\"Break\" keeps its ordinary meaning of causing something to fracture, and \"down\" indicates moving the broken material into smaller pieces or reducing it downward in size."
+  },
+  {
+    "pv": "break down",
+    "sentence": "Talks between the two sides broke down after an hour.",
+    "verb_contribution": 0.2,
+    "particle_function": "idiomatic",
+    "overall": "non-compositional",
+    "reason": "Here break means 'cease/suffer failure' rather than literal physical breaking, and down contributes the conventional sense of collapse or failure, not direction."
+  },
+  {
+    "pv": "wipe out",
+    "sentence": "She wiped out the inside of the fridge with a damp cloth.",
+    "verb_contribution": 0.9,
+    "particle_function": "spatial-directional",
+    "overall": "compositional",
+    "reason": "'Wipe' keeps its literal meaning of cleaning by rubbing, and 'out' indicates the inside surface being cleaned out/away from residue rather than adding an idiomatic or purely aspectual sense."
+  },
+  {
+    "pv": "wipe out",
+    "sentence": "One bad quarter wiped out the firm's entire cash reserve.",
+    "verb_contribution": 0.6,
+    "particle_function": "aspectual-completive",
+    "overall": "partially-compositional",
+    "reason": "\"Wipe\" still conveys the basic idea of removing, but \"out\" marks total completion/result: the cash reserve is completely eliminated."
+  }
+]
