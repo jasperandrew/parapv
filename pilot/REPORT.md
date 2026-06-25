@@ -92,8 +92,8 @@ annotation engine, calibrated against independent human gold. Feasibility breaks
 | 1 | Representation is well-posed & covers all PV types | **✅ done** | `TYPOLOGY.md`; ran on ~150 PVs incl. aspectual/idiomatic; particle typology is an independent dimension (not a relabel of comp) |
 | 2 | LLM annotates at/above human reliability (type-level) | **✅ done** | human ceiling ≈0.47 Spearman / κ≈0.39 (`anno_ceiling.py`); model verb-axis 0.459, derived overall 0.535 — at/above ceiling |
 | 3 | Works token-level (the dataset format), sense pinned | **🟡 partial** | 8 hand-written minimal pairs separated cleanly (`typology_token_demo.json`) — but constructed, not naturalistic; no quantitative token check |
-| 4 | Token-level agreement vs gold | **✅ done** | two blind human-validated slices: slice 1 (n=74) verb Spearman 0.56 / overall 61% / qwκ 0.55; fresh slice (n=50) verb 76% 3-way / overall **78%** / **qwκ 0.70** — confirmed out of sample |
-| 5 | Particle-function axis validated | **✅ done (88% fresh)** | axis-bleed fixed via decoupled v2 (`refine_particle.py`): 57%→70% in-sample, **88% on a fresh non-overlapping slice** (`fresh_slice.py`); residual = spatial↔aspectual gradient only, no bleed |
+| 4 | Token-level agreement vs gold | **✅ done** | two blind human-validated slices: slice 1 (n=74) verb Spearman 0.56 / overall 61% / qwκ 0.52; fresh slice (n=50) verb 76% 3-way / overall **78%** / **qwκ 0.70** — confirmed out of sample |
+| 5 | Particle-function axis validated | **✅ done (88% fresh)** | axis-bleed fixed via the decoupled prompt (developed in the `refine_particle.py` A/B, now promoted to `typology.py`): 57%→70% in-sample, **88% on a fresh non-overlapping slice** (`fresh_slice.py`); residual = spatial↔aspectual gradient only, no bleed |
 | 6 | Provenance/operational sourcing at scale | **🟡 in progress** | open corpora mapped (`DATASETS.md`); GUM (CC BY) pulled, 211 `compound:prt` occurrences — dry-run below |
 | 7 | Cost | **✅ fine** | ~450 calls so far; full study is a linear scale-up |
 
@@ -130,10 +130,10 @@ scored (1 ambiguous excluded). Results (`results/corpus/corpus_blind_metrics.jso
 | verb sense | 3-way exact agreement | 69% | solid |
 | **particle function** | 3-way exact agreement | **57%** | weak — the soft spot |
 | derived **overall** | exact agreement | 61% | moderate |
-| derived overall | quadratic-weighted κ | 0.55 | moderate |
+| derived overall | quadratic-weighted κ | 0.52 | moderate |
 
 - An **early-n optimism effect** is worth noting for the lead: at n=29 the overall read 79% /
-  qwκ 0.79; the full n=74 settled to 61% / 0.55 as harder cases entered. The full number is the
+  qwκ 0.79; the full n=74 settled to 61% / 0.52 as harder cases entered. The full number is the
   honest one — finishing the sheet mattered.
 - The **verb / compositionality axis is validated.** Its rank-correlation against the model's
   continuous score (0.56) is *above* the human inter-annotator ceiling and *rose* with more
@@ -168,7 +168,11 @@ particle-axis rubric iteration** (decouple it from the verb judgment; allow grad
 on the spatial–aspectual boundary), then a re-validation pass on a fresh GUM slice. The
 closed-particle extraction filter (item 6) remains a cheap, flagged build task.
 
-### Particle-axis fix (EXECUTED — `refine_particle.py`)
+### Particle-axis fix (EXECUTED — decoupled prompt, now in `typology.py`)
+
+> The A/B below was run in a since-removed `refine_particle.py`; the winning v2 prompt + schema
+> are now the production `typology.py` `SYSTEM_TOKEN`/`SCHEMA`/`elicit` (the v2/v3 caches it
+> produced remain under `results/corpus/`).
 
 Acted on the diagnosis: re-ran the **same 74 items** with a **decoupled** prompt that (a)
 analyses the particle *first*, in its own field, before the verb is mentioned, and (b)
@@ -207,7 +211,7 @@ the item level — v2 was never tuned against them), v2 run blind, annotated bli
 | verb sense | 3-way agreement | 69% | 76% | solid |
 | verb sense | Spearman vs continuous vc | 0.56 | **0.41** | dipped below ceiling — range restriction (see below) |
 | derived overall | agreement | 61% | 78% | improved |
-| derived overall | quadratic-weighted κ | 0.55 | **0.70** | improved |
+| derived overall | quadratic-weighted κ | 0.52 | **0.70** | improved |
 
 - **The decoupling fix generalizes.** 88% out of sample is the strong form of confirmation
   (the prompt never saw these items). **None of the 6 particle disagreements are the old

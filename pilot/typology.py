@@ -15,6 +15,13 @@ Why this scheme (see pilot/CALIBRATION.md):
       particle_function  vs Bannard part_entails_frac   (spatial>aspectual>idiomatic)
       derived overall    vs McCarthy mean (graded) + Bannard majority (3-way).
 
+Elicitation is DECOUPLED (promoted from the refine_particle.py A/B): the particle is judged
+first, in its own field, holding the verb constant, then the verb separately. This blocks the
+"axis-bleed" that capped a single-shared-reason prompt at 57% particle agreement; the decoupled
+token prompt validated at 88% on a fresh GUM slice (REPORT.md). The cached type-level ratings
+(typology_ratings_type.jsonl) predate this change but are unaffected — validate() reads only
+verb_contribution / particle_function / overall, which the decoupling does not redefine.
+
 Modes:
   type  : rate a PV FORM (dominant sense) — used for gold validation.
   token : rate a PV IN A SENTENCE — the dataset format; pins the sense (kills the
@@ -42,42 +49,56 @@ METRICS_PATH = C.RESULTS_TYPOLOGY / "typology_metrics.json"
 PARTICLE_FUNCS = ["idiomatic", "aspectual-completive", "spatial-directional"]  # low->high literal
 PF_ORD = {f: i for i, f in enumerate(PARTICLE_FUNCS)}
 
+# DECOUPLED schema (promoted from the refine_particle.py A/B): the particle is reasoned +
+# labelled FIRST in its own field, then the verb. Separate justifications (no single shared
+# `reason`) stop the verb's idiomaticity from bleeding onto the particle label — the failure
+# mode that capped the coupled prompt at 57% (see REPORT.md "Particle-axis fix").
 SCHEMA = {
     "type": "object",
     "properties": {
-        "verb_contribution": {"type": "number", "minimum": 0, "maximum": 1},
+        "particle_analysis": {"type": "string"},
         "particle_function": {"enum": PARTICLE_FUNCS},
-        "reason": {"type": "string"},
+        "verb_analysis": {"type": "string"},
+        "verb_contribution": {"type": "number", "minimum": 0, "maximum": 1},
     },
-    "required": ["verb_contribution", "particle_function", "reason"],
+    "required": ["particle_analysis", "particle_function", "verb_analysis", "verb_contribution"],
     "additionalProperties": False,
 }
 
-_FUNC_DEFS = (
-    "particle_function (the role the PARTICLE plays):\n"
-    "- spatial-directional: it denotes literal direction, path, or position "
-    "(up=upward, out=outward/away, off=away, down=downward).\n"
-    "- aspectual-completive: it marks aspect / Aktionsart — completion, result, "
-    "intensification, or continuation (the 'up' of 'eat up', the 'on' of 'talk on') — "
-    "NOT a literal direction.\n"
-    "- idiomatic: its contribution is conventionalized and not recoverable as either a "
-    "literal direction or a regular aspectual function.\n"
-)
-SYSTEM_TYPE = (
-    "You are a linguist decomposing an English phrasal verb for its most typical/dominant "
-    "sense. Emit two independent judgments and a one-clause reason.\n"
-    "verb_contribution: a number 0.0-1.0 — how fully the VERB keeps its own ordinary literal "
-    "meaning (1.0 = fully literal, 0.0 = the verb's meaning is idiomatic/unrecoverable).\n"
-    + _FUNC_DEFS + "Reply only with JSON."
-)
-SYSTEM_TOKEN = (
-    "You are a linguist decomposing the phrasal verb AS USED IN THE GIVEN SENTENCE (judge the "
-    "sense in this context, not the word in general). Emit two independent judgments and a "
-    "one-clause reason.\n"
-    "verb_contribution: a number 0.0-1.0 — how fully the VERB keeps its own ordinary literal "
-    "meaning here (1.0 = fully literal, 0.0 = idiomatic/unrecoverable).\n"
-    + _FUNC_DEFS + "Reply only with JSON."
-)
+
+def _decoupled_system(target_phrase: str, verb_scope: str) -> str:
+    """Build the decoupled system prompt: judge the particle ALONE first, then the verb."""
+    return (
+        f"You are a linguist decomposing {target_phrase} into two INDEPENDENT judgments. "
+        "Judge the particle FIRST, then the verb.\n\n"
+        "STEP 1 — particle_function (judge the PARTICLE ALONE, holding the verb constant):\n"
+        "Ask only: what does THIS PARTICLE contribute? Do NOT let the verb's meaning decide "
+        "this. A verb can be fully idiomatic while its particle still has a clear, ordinary "
+        "function — that is the normal case, not the exception.\n"
+        "- spatial-directional: marks a literal direction / path / position "
+        "(up=upward, out=outward/away, off=away, down=downward, in=inward).\n"
+        "- aspectual-completive: marks aspect/Aktionsart — completion, result, "
+        "intensification, or continuation — while contributing no literal direction (the 'up' "
+        "of 'eat up'/'stand up for', the 'out' of 'turn out'/'try out', the 'on' of 'talk "
+        "on').\n"
+        "- idiomatic: ONLY when the PARTICLE'S OWN contribution is genuinely unrecoverable as "
+        "either a direction OR an aspectual role. This is a last resort. Do NOT choose it "
+        "merely because the whole phrasal verb, or the verb, is idiomatic.\n"
+        "Tie-break: if the particle plausibly marks any completion/result/intensification, "
+        "choose aspectual-completive over idiomatic.\n\n"
+        f"STEP 2 — verb_contribution: a number 0.0-1.0, how fully the VERB keeps its own "
+        f"ordinary literal meaning {verb_scope} (1.0 = fully literal, 0.0 = "
+        "idiomatic/unrecoverable). This is separate; a low verb_contribution does NOT force "
+        "the particle to be idiomatic.\n\n"
+        "Reply only with JSON."
+    )
+
+
+SYSTEM_TYPE = _decoupled_system(
+    "an English phrasal verb for its most typical/dominant sense", "in that dominant sense")
+SYSTEM_TOKEN = _decoupled_system(
+    "a phrasal verb AS USED IN THE GIVEN SENTENCE (judge the sense in this context, not the "
+    "word in general)", "here")
 
 
 def derive_overall(verb_contribution: float, particle_function: str) -> str:
@@ -135,7 +156,9 @@ def elicit(system, user, model):
     vc = max(0.0, min(1.0, float(out["verb_contribution"])))
     pf = out["particle_function"]
     return {"verb_contribution": vc, "particle_function": pf,
-            "overall": derive_overall(vc, pf), "reason": out.get("reason", "")}
+            "overall": derive_overall(vc, pf),
+            "particle_analysis": out.get("particle_analysis", ""),
+            "verb_analysis": out.get("verb_analysis", "")}
 
 
 def rate_types(model):
@@ -154,7 +177,7 @@ def rate_types(model):
                     rec = {"pv": pv, "verb": v, "particle": p, **elicit(SYSTEM_TYPE, user, model)}
                 except Exception as e:
                     rec = {"pv": pv, "verb": v, "particle": p, "overall": "ERROR",
-                           "particle_function": "ERROR", "reason": str(e)[:200]}
+                           "particle_function": "ERROR", "particle_analysis": str(e)[:200]}
                 fh.write(json.dumps(rec) + "\n"); fh.flush()
                 cache[pv] = rec
                 print(f"  [{i}/{len(todo)}] {pv:16s} vc={rec.get('verb_contribution','?'):<4} "
@@ -221,13 +244,14 @@ def token_demo(model):
         try:
             r = elicit(SYSTEM_TOKEN, user, model)
         except Exception as e:
-            r = {"verb_contribution": "?", "particle_function": "ERROR",
-                 "overall": "ERROR", "reason": str(e)[:120]}
+            r = {"verb_contribution": "?", "particle_function": "ERROR", "overall": "ERROR",
+                 "particle_analysis": str(e)[:120], "verb_analysis": ""}
         results.append({"pv": pv, "sentence": sent, **r})
         print(f"  {pv:11s} | {sent}")
         print(f"    -> verb_contribution={r['verb_contribution']}  "
               f"particle_function={r['particle_function']}  overall={r['overall']}")
-        print(f"       {r['reason']}\n")
+        print(f"       particle: {r.get('particle_analysis','')}")
+        print(f"       verb:     {r.get('verb_analysis','')}\n")
     (C.RESULTS_TYPOLOGY / "typology_token_demo.json").write_text(json.dumps(results, indent=2))
     print(f"wrote {C.RESULTS_TYPOLOGY / 'typology_token_demo.json'}")
 

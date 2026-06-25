@@ -16,9 +16,8 @@ from __future__ import annotations
 import csv, json, random, sys
 from collections import defaultdict
 import common as C
-from typology import derive_overall, PARTICLE_FUNCS
+from typology import derive_overall, PARTICLE_FUNCS, SYSTEM_TOKEN, elicit
 from calibrate import quadratic_weighted_kappa, spearman, ORD
-from refine_particle import SYSTEM_V2, elicit
 from blind_validate import (NOISE, RUBRIC, _norm_pf, _norm_verb, _model_verb_label,
                             VERB_ORD, VERB_VC, VERB_SCALE)
 
@@ -79,8 +78,11 @@ def make():
     with open(FRESH_V2, "a") as fh:
         for i, r in enumerate(todo, 1):
             try:
+                user = (f'Sentence: "{r["sentence"]}"\nTarget phrasal verb: "{r["pv"]}" '
+                        f'(verb="{r["verb"]}" appearing as "{r.get("verb_surface", r["verb"])}", '
+                        f'particle="{r["particle"]}"). Decompose its use in this sentence.')
                 rec = {"id": r["id"], "pv": r["pv"], "sentence": r["sentence"],
-                       **elicit(SYSTEM_V2, r["sentence"], r["pv"], r["verb"], r["particle"], model)}
+                       **elicit(SYSTEM_TOKEN, user, model)}
             except Exception as e:
                 rec = {"id": r["id"], "pv": r["pv"], "sentence": r["sentence"],
                        "particle_function": "ERROR", "verb_contribution": "?",

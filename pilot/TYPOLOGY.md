@@ -99,6 +99,6 @@ aspectual → telicity/completion; idiomatic → fixed) — the actionable handl
 
 ## Artifacts
 - `pilot/typology.py` · `pilot/anno_ceiling.py`
-- `pilot/results/typology/typology_ratings_type.jsonl` — per-PV structured ratings (+ reasons)
+- `pilot/results/typology/typology_ratings_type.jsonl` — per-PV structured ratings (+ per-part analyses)
 - `pilot/results/typology/typology_metrics.json` — per-axis validation
 - `pilot/results/typology/typology_token_demo.json` — token-level minimal-pair demo

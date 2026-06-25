@@ -21,13 +21,14 @@ llm.py               provider-agnostic LLM access (gpt | gemini); JSON out; keys
 # phase 2 — compositionality (active)
 calibrate.py         model rates classic-gold PVs 3-way; --mode holistic|decomposed, --score
 anno_ceiling.py      human inter-annotator ceiling from McCarthy's 3 judges (no API)
-typology.py          decomposed + particle-function scheme; type-level + --token-demo
+typology.py          decomposed + particle-function scheme (DECOUPLED token prompt); type-level + --token-demo
 particle_axis_check.py   is the particle typology independent of compositionality? (no API)
 extract_pvs.py       pull naturalistic PV occurrences from GUM (compound:prt)
 run_corpus.py        token-level typology over the GUM sample
 score_corpus.py      read back the verdict sheet (ok/fix vs shown model) -> agreement
 blind_validate.py    blind independent annotation (no model shown) -> agreement; --make / --score
-annotate.py          interactive one-at-a-time prompt that fills the blind sheet (no spreadsheet)
+annotate.py          interactive one-at-a-time prompt that fills the blind sheet; --fresh drives the re-validation slice
+fresh_slice.py       out-of-sample re-validation of the token prompt on a fresh non-overlapping GUM slice; --make / --score
 
 # phase 1 — binary (superseded)
 generate.py          config + seeds -> minimal-pair dialogues -> data/items.jsonl
@@ -40,6 +41,7 @@ data/                inputs
   actions.yaml         per-PV action options (phase 1, probe_action)
   items.jsonl          generated binary pilot items (phase 1)
   corpus_items.jsonl   sampled GUM PV occurrences (phase 2)
+  corpus_items_fresh.jsonl  non-overlapping re-validation slice (phase 2)
   corpus_pvs.jsonl     full GUM extraction (phase 2)
 
 docs (this folder)   README.md · REPORT.md · CALIBRATION.md · TYPOLOGY.md
@@ -78,6 +80,10 @@ python pilot/annotate.py                       #   prompts each item, fills the 
 python pilot/blind_validate.py --score         #   (annotate.py also prints this on quit)
 #   alternatives: edit results/corpus/corpus_blind.csv by hand (blind_validate.py --make),
 #   or the quicker verdict protocol vs the shown model output (score_corpus.py).
+#   out-of-sample re-validation of the (decoupled) token prompt on a fresh slice:
+python pilot/fresh_slice.py --make             #   sample fresh non-overlapping items + run
+python pilot/annotate.py --fresh               #   annotate them blind, then:
+python pilot/fresh_slice.py --score            #   agreement vs the promoted prompt
 
 # phase 1 (superseded; kept for reproducibility)
 python pilot/generate.py && python pilot/validate.py && python pilot/probe.py

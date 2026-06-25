@@ -45,7 +45,7 @@ GUM occurrences **blind** (model output hidden), independently on both axes:
 |---|---|---|
 | **Verb / compositionality** (rank corr. vs model's graded score) | **0.56 Spearman** | **Above** the human ceiling (0.47) — validated |
 | Particle function (3-way) | **57%** | Weak here — *fixed to 70%, then 88% on a fresh slice (below)* |
-| Derived overall | 61% (qwκ 0.55) | Moderate (fresh slice: 78%, qwκ 0.70) |
+| Derived overall | 61% (qwκ 0.52) | Moderate (fresh slice: 78%, qwκ 0.70) |
 
 The verb/compositionality axis holds on real text. The particle axis underperformed for a
 *diagnosed* reason: the model collapsed the particle label onto the verb's idiomaticity

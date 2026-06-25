@@ -51,7 +51,7 @@ def main():
                 r = T.elicit(T.SYSTEM_TOKEN, user, model)
             except Exception as e:
                 r = {"verb_contribution": None, "particle_function": "ERROR",
-                     "overall": "ERROR", "reason": str(e)[:150]}
+                     "overall": "ERROR", "particle_analysis": str(e)[:150], "verb_analysis": ""}
             rec = {"id": it["id"], "pv": it["pv"], "sentence": it["sentence"], **r}
             fh.write(json.dumps(rec) + "\n"); fh.flush()
             done[it["id"]] = rec
@@ -64,11 +64,12 @@ def main():
     with open(OUT_CSV, "w", newline="") as f:
         w = csv.writer(f)
         w.writerow(["id", "pv", "sentence", "verb_contribution", "particle_function",
-                    "overall", "reason",
+                    "overall", "particle_analysis", "verb_analysis",
                     "human_verdict(ok/fix)", "human_verb_ok(y/n)", "human_particle_function"])
         for r in recs:
             w.writerow([r["id"], r["pv"], r["sentence"], r["verb_contribution"],
-                        r["particle_function"], r["overall"], r.get("reason", ""), "", "", ""])
+                        r["particle_function"], r["overall"],
+                        r.get("particle_analysis", ""), r.get("verb_analysis", ""), "", "", ""])
 
     # readable summary
     dist = defaultdict(int)
