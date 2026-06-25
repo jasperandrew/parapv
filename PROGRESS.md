@@ -55,7 +55,10 @@ The verb/compositionality axis holds on real text. The particle axis underperfor
 (judge the particle first, in its own field; "a bleached verb does not make the particle
 idiomatic"). Particle agreement jumped **+14 points to 70%**, recovering 9 of 17 bleed cases. A
 follow-up ablation confirmed the *remaining* gap is **genuine aspectual↔idiomatic fuzziness**,
-not a prompt bug.
+not a prompt bug. The decoupling also re-elicits `verb_contribution`, so it lifted the **verb and
+overall axes too** (verb 69%→77%, overall 61%→69% on corpus 1 — see the consolidated table
+below); the original A/B only *scored* the particle axis, which is why that was the only number
+reported at the time.
 
 **Fresh-slice re-validation — the fix holds out of sample at 88%.** Ran the decoupled prompt
 blind on a **fresh 50-item GUM slice** it had never seen (non-overlapping with the original 80),
@@ -67,6 +70,24 @@ particle labels, so that category is rare in running text and remains effectivel
 (2) the verb rank-correlation dipped to 0.41 (range restriction — 36/50 verbs are `literal`),
 though the categorical verb agreement (76%, qwκ 0.70) is solid and improved. This clears the
 last feasibility blocker.
+
+**All axes, side by side.** Scoring **v2 on the original 74 items** (corpus 1) against the same
+blind gold is a clean A/B — only the prompt changes — and shows the decoupling improved **every**
+axis, not just particle function (the old in-sample A/B only *scored* the particle axis, so the
+verb/overall gains went unmeasured). v2's verb_contribution differs from v1 on 58/74 items
+(mean |Δ| 0.18), so the verb and overall axes were never actually held constant.
+
+| axis | metric | prompt v1, corpus 1 | prompt v2, corpus 1 | prompt v2, corpus 2 |
+|---|---|---:|---:|---:|
+| particle function | 3-way agreement | 57% | **70%** | **88%** |
+| verb sense | 3-way agreement | 69% | **77%** | 76% |
+| verb sense | Spearman vs continuous vc | 0.56 | **0.64** | 0.41 |
+| derived overall | agreement | 61% | **69%** | 78% |
+| derived overall | quadratic-weighted κ | 0.52 | **0.53** | 0.70 |
+
+(Corpus 1 = original 74-item GUM slice the prompt was iterated on; corpus 2 = the fresh
+50-item out-of-sample slice. The corpus-2 verb Spearman dip to 0.41 is range restriction —
+36/50 verbs are `literal` — not a regression: v2 on the wider-range corpus 1 is 0.64.)
 
 ## Feasibility status
 

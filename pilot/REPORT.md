@@ -194,6 +194,21 @@ is the normal case"). Human gold fixed → clean A/B.
   "ended up filed", *take over* = "transfer of control"), a defensible linguistic call. The
   human and model are drawing a fuzzy line in slightly different places; more prompt-tuning
   against these same 74 single-annotator labels would be **overfitting**, not improvement.
+- **The A/B above scored the particle axis only** — but the decoupled prompt re-elicits
+  `verb_contribution` too, and it moved on **58/74 items** (mean |Δ| 0.18). Re-scoring **all
+  axes** of v2 against the same blind gold (`corpus_typology_v2.jsonl` vs `corpus_blind.csv`)
+  shows the decoupling improved every axis, not just the particle:
+
+  | axis | metric | v1 (coupled) | v2 (decoupled) |
+  |---|---|---:|---:|
+  | particle function | 3-way agreement | 57% | **70%** |
+  | verb sense | 3-way agreement | 69% | **77%** |
+  | verb sense | Spearman vs continuous vc | 0.56 | **0.64** |
+  | derived overall | agreement | 61% | **69%** |
+  | derived overall | quadratic-weighted κ | 0.52 | **0.53** |
+
+  So the earlier "v2 changed only the particle stats" was an artifact of what was *scored*, not
+  what changed; decoupling the particle judgment also tightened the verb axis.
 - **Net:** v2 is adopted as the token-level production prompt. The honest particle number is
   **~70%** pending confirmation on a *fresh* GUM slice (and, ideally, a second annotator on the
   aspectual↔idiomatic boundary — the one place a single annotator is least reliable).
@@ -205,13 +220,16 @@ Ran the out-of-sample test the qualified-go verdict was waiting on: 50 GUM occur
 the item level — v2 was never tuned against them), v2 run blind, annotated blind on both axes
 (`corpus_blind_fresh.csv`, n=50, **0 ambiguous**). Results (`corpus_blind_fresh_metrics.json`):
 
-| axis | metric | in-sample | **fresh** | read |
+Both columns are **v2** (the in-sample column re-scores v2 on corpus 1 across all axes, so this
+is a clean v2-vs-v2 generalization check, not the v1/v2 mix the older draft showed):
+
+| axis | metric | v2 in-sample (corpus 1) | **v2 fresh (corpus 2)** | read |
 |---|---|---:|---:|---|
 | **particle function** | 3-way agreement | 70% | **88%** | **held — rose out of sample** |
-| verb sense | 3-way agreement | 69% | 76% | solid |
-| verb sense | Spearman vs continuous vc | 0.56 | **0.41** | dipped below ceiling — range restriction (see below) |
-| derived overall | agreement | 61% | 78% | improved |
-| derived overall | quadratic-weighted κ | 0.52 | **0.70** | improved |
+| verb sense | 3-way agreement | 77% | 76% | held |
+| verb sense | Spearman vs continuous vc | 0.64 | **0.41** | dipped below ceiling — range restriction (see below) |
+| derived overall | agreement | 69% | 78% | improved |
+| derived overall | quadratic-weighted κ | 0.53 | **0.70** | improved |
 
 - **The decoupling fix generalizes.** 88% out of sample is the strong form of confirmation
   (the prompt never saw these items). **None of the 6 particle disagreements are the old
@@ -224,7 +242,8 @@ the item level — v2 was never tuned against them), v2 run blind, annotated bli
   resort" rule against the annotator's *own* behavior, but it also leaves idiomatic-particle
   reliability genuinely unmeasured. Idiomatic particles may simply be rare in running text; a
   slice enriched for them (or a second annotator) would close this.
-- **Caveat 2 — the verb Spearman dip (0.41 < 0.47) is range restriction, not regression.** The
+- **Caveat 2 — the verb Spearman dip (0.41 < 0.47) is range restriction, not regression.** v2 on
+  the wider-range corpus 1 is **0.64**; the drop is the fresh slice, not the prompt. The
   annotator labeled 36/50 verbs `literal`, leaving little spread for a rank statistic. All 12
   verb disagreements are **adjacent off-by-one** calls on the literal↔partly-bleached edge
   (`carry on`, `go in`, `take over`…); only `stick out` is a 2-step miss. The categorical reads
