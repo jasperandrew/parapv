@@ -13,32 +13,43 @@ supersedes the first.
 
 ## Layout
 
+**One script per test/phase**, each with subcommands (`python pilot/<script>.py <subcommand>`).
+Shared infra (`common.py`, `llm.py`) stays separate.
+
 ```
 config.yaml          single source of truth (PVs, domains, readings, k, model/params)
 common.py            shared paths + helpers (config load, id derivation, rendering)
 llm.py               provider-agnostic LLM access (gpt | gemini); JSON out; keys from ../.env
 
-# phase 2 — compositionality (active)
-calibrate.py         model rates classic-gold PVs 3-way; --mode holistic|decomposed, --score
-anno_ceiling.py      human inter-annotator ceiling from McCarthy's 3 judges (no API)
-typology.py          decomposed + particle-function scheme (DECOUPLED token prompt); type-level + --token-demo
-particle_axis_check.py   is the particle typology independent of compositionality? (no API)
-extract_pvs.py       pull naturalistic PV occurrences from GUM (compound:prt)
-run_corpus.py        token-level typology over the GUM sample
-score_corpus.py      read back the verdict sheet (ok/fix vs shown model) -> agreement
-blind_validate.py    blind independent annotation (no model shown) -> agreement; --make / --score
-annotate.py          interactive one-at-a-time prompt that fills the blind sheet; --fresh drives the re-validation slice
-fresh_slice.py       out-of-sample re-validation of the token prompt on a fresh non-overlapping GUM slice; --make / --score
+binary.py            # phase 1 — binary figurative/literal (SUPERSEDED)
+    generate [PV…]     config + seeds -> minimal-pair dialogues -> data/items.jsonl
+    validate           schema + balance + minimal-pair + PV-presence checks
+    probe              classify items figurative/literal -> results/binary/
+    probe-action       label-vs-action variant probe -> results/binary/
 
-# phase 1 — binary (superseded)
-generate.py          config + seeds -> minimal-pair dialogues -> data/items.jsonl
-validate.py          schema + balance + minimal-pair + PV-presence checks
-probe.py             classify items figurative/literal -> results/binary/
-probe_action.py      label-vs-action variant probe -> results/binary/
+calibration.py       # phase 2 — calibrate the scheme vs classic human gold
+    calibrate [--mode holistic|decomposed] [--score]   model rates gold PVs 3-way vs Bannard/McCarthy
+    ceiling            human inter-annotator ceiling from McCarthy's 3 judges (no API)
+
+typology.py          # phase 2 — the decomposed + particle-function representation
+    validate [--score]   type-level rate + per-axis validation vs gold (DECOUPLED token prompt)
+    token-demo         token-level minimal-pair demo
+    axis-check         is particle_function independent of compositionality? (no API)
+
+corpus.py            # phase 2 — token-level validation on naturalistic GUM text
+    extract            pull naturalistic PV occurrences from GUM (compound:prt) (no API)
+    run                token-level typology over the GUM sample
+    verdict            read back the ok/fix sheet (vs shown model) -> agreement (no API)
+    blind --make|--score   blind independent annotation (no model shown) -> agreement
+    annotate [--fresh]   interactive one-at-a-time prompt that fills the blind sheet
+    fresh --make|--score   out-of-sample re-validation of the token prompt on a fresh GUM slice
+
+bannard_replicate.py # replicate Bannard et al. 2003 entailment experiment with the model
+                       model as annotator on 40 VPCs x 5 BNC sentences; vs human majority; --score
 
 data/                inputs
   seeds.yaml           per-PV glosses + verb inflections (phase 1)
-  actions.yaml         per-PV action options (phase 1, probe_action)
+  actions.yaml         per-PV action options (phase 1, probe-action)
   items.jsonl          generated binary pilot items (phase 1)
   corpus_items.jsonl   sampled GUM PV occurrences (phase 2)
   corpus_items_fresh.jsonl  non-overlapping re-validation slice (phase 2)
@@ -48,9 +59,10 @@ docs (this folder)   README.md · REPORT.md · CALIBRATION.md · TYPOLOGY.md
 
 results/
   binary/            phase-1 predictions + metrics (+ report_generated.md)
-  calibration/       calibrate.py ratings + metrics (holistic, decomposed)
-  typology/          typology.py ratings, metrics, token demo
-  corpus/            run_corpus.py output + corpus_validation.csv (human sheet)
+  calibration/       calibrate ratings + metrics (holistic, decomposed)
+  typology/          typology ratings, metrics, token demo
+  corpus/            corpus run output + corpus_validation.csv (human sheet)
+  bannard/           bannard_replicate ratings + metrics
 ```
 
 External human gold + corpora live under `../data/external/` (McCarthy, Bannard, GUM);
@@ -69,27 +81,31 @@ Switch model in `config.yaml` (`gpt` or `gemini`); add a provider by extending `
 conda activate pv
 
 # phase 2 (active)
-python pilot/calibrate.py --mode decomposed   # calibrate vs gold (LLM calls)
-python pilot/anno_ceiling.py                   # human ceiling (no API)
-python pilot/typology.py                       # scheme + per-axis validation (LLM calls)
-python pilot/typology.py --token-demo          # token-level minimal-pair demo
-python pilot/extract_pvs.py                    # GUM -> data/corpus_*.jsonl (no API)
-python pilot/run_corpus.py                     # token-level dry-run (LLM calls)
+python pilot/calibration.py calibrate --mode decomposed   # calibrate vs gold (LLM calls)
+python pilot/calibration.py ceiling                       # human ceiling (no API)
+python pilot/typology.py validate                         # scheme + per-axis validation (LLM calls)
+python pilot/typology.py token-demo                       # token-level minimal-pair demo
+python pilot/corpus.py extract                            # GUM -> data/corpus_*.jsonl (no API)
+python pilot/corpus.py run                                # token-level dry-run (LLM calls)
 #   validation (no API) — recommended: interactive, blind, model hidden:
-python pilot/annotate.py                       #   prompts each item, fills the blind sheet
-python pilot/blind_validate.py --score         #   (annotate.py also prints this on quit)
-#   alternatives: edit results/corpus/corpus_blind.csv by hand (blind_validate.py --make),
-#   or the quicker verdict protocol vs the shown model output (score_corpus.py).
+python pilot/corpus.py annotate                           #   prompts each item, fills the blind sheet
+python pilot/corpus.py blind --score                      #   (annotate also prints this on quit)
+#   alternatives: edit results/corpus/corpus_blind.csv by hand (corpus.py blind --make),
+#   or the quicker verdict protocol vs the shown model output (corpus.py verdict).
 #   out-of-sample re-validation of the (decoupled) token prompt on a fresh slice:
-python pilot/fresh_slice.py --make             #   sample fresh non-overlapping items + run
-python pilot/annotate.py --fresh               #   annotate them blind, then:
-python pilot/fresh_slice.py --score            #   agreement vs the promoted prompt
+python pilot/corpus.py fresh --make                       #   sample fresh non-overlapping items + run
+python pilot/corpus.py annotate --fresh                   #   annotate them blind, then:
+python pilot/corpus.py fresh --score                      #   agreement vs the promoted prompt
+
+# replicate Bannard et al. 2003 entailment experiment with the model
+python pilot/bannard_replicate.py                         # 40 VPCs (LLM calls); --score re-scores
 
 # phase 1 (superseded; kept for reproducibility)
-python pilot/generate.py && python pilot/validate.py && python pilot/probe.py
+python pilot/binary.py generate && python pilot/binary.py validate && python pilot/binary.py probe
 ```
 
-`--score` (calibrate, typology) re-scores from cached ratings without any API calls.
+`--score` (calibration calibrate, typology validate, corpus blind/fresh, bannard_replicate)
+re-scores from cached ratings without any API calls.
 
 ## Changing scope (phase 1)
 Edit `config.yaml` only — swap a PV, add a domain, set `k: 2`. Item ids, the expected set,

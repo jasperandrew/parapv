@@ -171,7 +171,7 @@ def score(gold, cache):
         cls_agree += (mc == hc)
 
     # correlation of the model's yes(1)/no(0) against the human ENTAILMENT FRACTION
-    from calibrate import spearman
+    from calibration import spearman
     vb_spear = spearman([1.0 if yes(m["verb_implies"]) else 0.0 for _, m, _ in rows],
                         [g["verb_frac"] for _, _, g in rows])
     pf_spear = spearman([1.0 if yes(m["particle_implies"]) else 0.0 for _, m, _ in rows],

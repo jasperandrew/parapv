@@ -1,32 +1,30 @@
-"""Calibrate the model's 3-way compositionality judgment against independent human gold.
+"""Phase 2 — calibration: does the model's compositionality judgment match human gold?
 
-Rationale (avoids the circularity trap): before trusting model-generated compositionality
-ratings at scale, check that they agree with human gold that does NOT come from any LLM.
+One script, two subcommands:
 
-Two gold sets (data/external/, type/form-level):
-  - Bannard, Baldwin & Lascarides (2003): `majority` is already a 3-way label
-    (fully-compositional / particle-only / non-compositional).
-  - McCarthy, Keller & Carroll (2003): graded mean 0-10 (10=compositional, 0=idiomatic);
-    binned into terciles for a 3-way accuracy + used continuously for rank correlation.
+  python pilot/calibration.py calibrate                      # holistic (LLM calls)
+  python pilot/calibration.py calibrate --mode decomposed    # decomposed (LLM calls)
+  python pilot/calibration.py calibrate --mode decomposed --score   # re-score cache, no API
+  python pilot/calibration.py ceiling                        # human inter-annotator ceiling (no API)
 
-Two elicitation MODES (the experiment):
-  - holistic   : model gives the overall 3-way rating directly (one judgment).
-  - decomposed : model decides per-part whether the VERB and the PARTICLE each keep a
-                 literal meaning; the 3-way is DERIVED (#literal parts: 2->comp, 1->partial,
-                 0->non-comp). This mirrors how Bannard's gold was actually constructed and
-                 forces commitment instead of a central-tendency hedge.
+`calibrate` rates the classic-gold PVs on a 3-way compositionality scale and scores them
+against independent human gold (Bannard majority + McCarthy graded mean) — the circularity
+check before trusting model-generated compositionality at scale. Two elicitation MODES:
+holistic (one overall judgment) vs decomposed (per-part verb/particle literal -> derived 3-way,
+mirroring how Bannard's gold was built). `ceiling` computes McCarthy's human-human agreement
+(the noise ceiling the model is benchmarked against).
+
+This module also exports the shared metric helpers (spearman, quadratic_weighted_kappa,
+_tercile, ORD, SCALE) + gold loaders used by typology.py / corpus.py / bannard_replicate.py.
 
 No lexical examples appear in any prompt, so no gold labels leak. Ratings are cached/resumable.
-
-Run:  python pilot/calibrate.py                       # holistic
-      python pilot/calibrate.py --mode decomposed     # decomposed
-      python pilot/calibrate.py --mode decomposed --score   # re-score cache, no API calls
 """
 from __future__ import annotations
 
+import argparse
 import csv
 import json
-import sys
+from itertools import combinations
 
 import common as C
 import llm
@@ -232,7 +230,6 @@ def score_set(gold: dict, ratings: dict) -> dict:
     return res
 
 
-# --------------------------------------------------------------------------- #
 def load_cache(path):
     cache = {}
     if path.exists():
@@ -243,7 +240,10 @@ def load_cache(path):
     return cache
 
 
-def main(mode: str = "holistic", score_only: bool = False):
+# --------------------------------------------------------------------------- #
+# subcommand: calibrate
+# --------------------------------------------------------------------------- #
+def run_calibrate(mode: str = "holistic", score_only: bool = False):
     if mode not in MODES:
         raise SystemExit(f"--mode must be one of {list(MODES)}")
     system, schema, build_prompt, derive = MODES[mode]
@@ -292,9 +292,74 @@ def main(mode: str = "holistic", score_only: bool = False):
     print(f"\nwrote {metrics_path}")
 
 
+# --------------------------------------------------------------------------- #
+# subcommand: ceiling  (McCarthy's 3 raw judges -> human noise ceiling, no API)
+# --------------------------------------------------------------------------- #
+def _load_judges():
+    rows = []
+    with open(MCCARTHY) as f:
+        for r in csv.DictReader(f):
+            js = []
+            for k in ("j1", "j2", "j3"):
+                v = r[k].strip()
+                js.append(float(v) if v else None)
+            rows.append(js)
+    return rows
+
+
+def run_ceiling():
+    rows = _load_judges()
+    print(f"items: {len(rows)}")
+    for a, b in combinations(range(3), 2):
+        xy = [(r[a], r[b]) for r in rows if r[a] is not None and r[b] is not None]
+        xs = [x for x, _ in xy]
+        ys = [y for _, y in xy]
+        sp = spearman(xs, ys)
+        tg = [ORD[_tercile(x)] for x in xs]
+        tp = [ORD[_tercile(y)] for y in ys]
+        exact = sum(p == q for p, q in zip(tg, tp)) / len(tg)
+        kap = quadratic_weighted_kappa(tg, tp)
+        print(f"  j{a+1}-j{b+1}  n={len(xy):3d}  spearman={sp:.3f}  "
+              f"tercile-exact={exact:.0%}  qwκ={kap:.3f}")
+
+    # one judge vs the mean of the other two (closest analogue to model-vs-consensus)
+    print("\n  each judge vs mean(other two):")
+    sps, exs, kps = [], [], []
+    for a in range(3):
+        others = [j for j in range(3) if j != a]
+        xy = [(r[a], (r[others[0]] + r[others[1]]) / 2)
+              for r in rows if all(r[j] is not None for j in range(3))]
+        xs = [x for x, _ in xy]
+        ys = [y for _, y in xy]
+        sp = spearman(xs, ys)
+        tg = [ORD[_tercile(x)] for x in xs]
+        tp = [ORD[_tercile(y)] for y in ys]
+        exact = sum(p == q for p, q in zip(tg, tp)) / len(tg)
+        kap = quadratic_weighted_kappa(tg, tp)
+        sps.append(sp); exs.append(exact); kps.append(kap)
+        print(f"  j{a+1} vs mean(others) n={len(xy)}  spearman={sp:.3f}  "
+              f"tercile-exact={exact:.0%}  qwκ={kap:.3f}")
+    print(f"\n  AVG human-vs-consensus: spearman={sum(sps)/3:.3f}  "
+          f"tercile-exact={sum(exs)/3:.0%}  qwκ={sum(kps)/3:.3f}")
+    print("  (compare model decomposed vs McCarthy mean: spearman≈0.66, "
+          "3-way acc 60%, qwκ 0.63)")
+
+
+# --------------------------------------------------------------------------- #
+def main():
+    ap = argparse.ArgumentParser(description="Phase-2 calibration vs human gold.")
+    sub = ap.add_subparsers(dest="cmd", required=True)
+    pc = sub.add_parser("calibrate", help="rate classic-gold PVs 3-way + score vs gold")
+    pc.add_argument("--mode", choices=list(MODES), default="holistic")
+    pc.add_argument("--score", action="store_true", help="re-score cache, no API calls")
+    sub.add_parser("ceiling", help="McCarthy human inter-annotator ceiling (no API)")
+    args = ap.parse_args()
+
+    if args.cmd == "calibrate":
+        run_calibrate(mode=args.mode, score_only=args.score)
+    elif args.cmd == "ceiling":
+        run_ceiling()
+
+
 if __name__ == "__main__":
-    args = sys.argv[1:]
-    mode = "holistic"
-    if "--mode" in args:
-        mode = args[args.index("--mode") + 1]
-    main(mode=mode, score_only="--score" in args)
+    main()

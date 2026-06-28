@@ -5,6 +5,13 @@ Per phrasal-verb occurrence the model emits a STRUCTURED rep (not a single bucke
   - particle_function  : spatial-directional | aspectual-completive | idiomatic
   - overall            : DERIVED 3-way (kept only as a coarse view; the structure is primary)
 
+One script, four subcommands:
+
+  python pilot/typology.py validate      # type-level rate + per-axis validation vs gold (LLM calls)
+  python pilot/typology.py validate --score   # re-score type cache, no API calls
+  python pilot/typology.py token-demo    # token-level minimal-pair demo (LLM calls)
+  python pilot/typology.py axis-check     # is particle_function independent of comp? (no API)
+
 Why this scheme (see pilot/CALIBRATION.md):
   - decomposition (verb vs particle) put model↔human agreement *above* the human ceiling;
   - the particle TYPOLOGY says *why* a PV is (non)compositional and covers all PVs
@@ -15,31 +22,28 @@ Why this scheme (see pilot/CALIBRATION.md):
       particle_function  vs Bannard part_entails_frac   (spatial>aspectual>idiomatic)
       derived overall    vs McCarthy mean (graded) + Bannard majority (3-way).
 
-Elicitation is DECOUPLED (promoted from the refine_particle.py A/B): the particle is judged
-first, in its own field, holding the verb constant, then the verb separately. This blocks the
-"axis-bleed" that capped a single-shared-reason prompt at 57% particle agreement; the decoupled
-token prompt validated at 88% on a fresh GUM slice (REPORT.md). The cached type-level ratings
-(typology_ratings_type.jsonl) predate this change but are unaffected — validate() reads only
-verb_contribution / particle_function / overall, which the decoupling does not redefine.
+Elicitation is DECOUPLED: the particle is judged first, in its own field, holding the verb
+constant, then the verb separately. This blocks the "axis-bleed" that capped a single-shared-
+reason prompt at 57% particle agreement; the decoupled token prompt validated at 88% on a fresh
+GUM slice (REPORT.md). The cached type-level ratings (typology_ratings_type.jsonl) predate this
+change but are unaffected — validate() reads only verb_contribution / particle_function / overall.
 
 Modes:
   type  : rate a PV FORM (dominant sense) — used for gold validation.
   token : rate a PV IN A SENTENCE — the dataset format; pins the sense (kills the
           dominant-sense confound). A small built-in demo set illustrates it.
-
-Run:  python pilot/typology.py                # type-level + validate vs gold
-      python pilot/typology.py --token-demo   # token-level demo on minimal pairs
-      python pilot/typology.py --score        # re-score type cache, no API calls
 """
 from __future__ import annotations
 
+import argparse
 import csv
 import json
-import sys
+import statistics as st
+from collections import defaultdict
 
 import common as C
 import llm
-from calibrate import spearman, quadratic_weighted_kappa, _tercile, SCALE, ORD
+from calibration import spearman, quadratic_weighted_kappa, _tercile, SCALE, ORD
 
 MCCARTHY = C.PROJECT_DIR / "data" / "external" / "mccarthy2003" / "mccarthy_gs.csv"
 BANNARD = C.PROJECT_DIR / "data" / "external" / "bannard2003" / "bannard_table1.csv"
@@ -49,10 +53,9 @@ METRICS_PATH = C.RESULTS_TYPOLOGY / "typology_metrics.json"
 PARTICLE_FUNCS = ["idiomatic", "aspectual-completive", "spatial-directional"]  # low->high literal
 PF_ORD = {f: i for i, f in enumerate(PARTICLE_FUNCS)}
 
-# DECOUPLED schema (promoted from the refine_particle.py A/B): the particle is reasoned +
-# labelled FIRST in its own field, then the verb. Separate justifications (no single shared
-# `reason`) stop the verb's idiomaticity from bleeding onto the particle label — the failure
-# mode that capped the coupled prompt at 57% (see REPORT.md "Particle-axis fix").
+# DECOUPLED schema: the particle is reasoned + labelled FIRST in its own field, then the verb.
+# Separate justifications (no single shared `reason`) stop the verb's idiomaticity from bleeding
+# onto the particle label — the failure mode that capped the coupled prompt at 57% (REPORT.md).
 SCHEMA = {
     "type": "object",
     "properties": {
@@ -221,6 +224,38 @@ def validate(mcc, ban, rated):
     return out
 
 
+def run_validate(score_only=False):
+    C.RESULTS_TYPOLOGY.mkdir(parents=True, exist_ok=True)
+    model = C.load_config()["probe"]["model"]
+    if score_only:
+        cache = load_cache(RATINGS_PATH)
+        rated = {pv: r for pv, r in cache.items() if r["overall"] in ORD}
+        mcc, ban = load_mccarthy(), load_bannard()
+    else:
+        mcc, ban, rated = rate_types(model)
+    metrics = validate(mcc, ban, rated)
+    METRICS_PATH.write_text(json.dumps(metrics, indent=2))
+
+    m, b = metrics["mccarthy"], metrics["bannard"]
+    print("\n=== typology: per-axis validation vs human gold ===")
+    print(f"\nBannard per-axis (n={b['n']}):")
+    print(f"  verb_contribution  ↔ verb_entails_frac   spearman = "
+          f"{b['verb_contribution_vs_verb_entails_spearman']}")
+    print(f"  particle_function  ↔ part_entails_frac   spearman = "
+          f"{b['particle_function_vs_part_entails_spearman']}")
+    print(f"  particle_function distribution: {b['particle_function_distribution']}")
+    print(f"  derived overall: exact-3way={b['derived_overall_exact_3way']:.0%}  "
+          f"qwκ={b['derived_overall_qwk']}")
+    print(f"\nMcCarthy derived overall (n={m['n']}):")
+    print(f"  vs graded mean  spearman = {m['derived_overall_vs_mean_spearman']}")
+    print(f"  exact-3way = {m['derived_overall_exact_3way']:.0%}  "
+          f"qwκ = {m['derived_overall_qwk']}")
+    print(f"\nwrote {METRICS_PATH}")
+    print("(ceiling: human↔consensus spearman≈0.47, qwκ≈0.39)")
+
+
+# --------------------------------------------------------------------------- #
+# subcommand: token-demo
 # --------------------------------------------------------------------------- #
 TOKEN_DEMO = [
     ("pay off",   "After ten years of steady payments, she finally paid off the mortgage."),
@@ -257,38 +292,66 @@ def token_demo(model):
 
 
 # --------------------------------------------------------------------------- #
-def main():
-    C.RESULTS_TYPOLOGY.mkdir(parents=True, exist_ok=True)
-    model = C.load_config()["probe"]["model"]
-    args = sys.argv[1:]
-    if "--token-demo" in args:
-        token_demo(model)
-        return
-    if "--score" in args:
-        cache = load_cache(RATINGS_PATH)
-        rated = {pv: r for pv, r in cache.items() if r["overall"] in ORD}
-        mcc, ban = load_mccarthy(), load_bannard()
-    else:
-        mcc, ban, rated = rate_types(model)
-    metrics = validate(mcc, ban, rated)
-    METRICS_PATH.write_text(json.dumps(metrics, indent=2))
+# subcommand: axis-check  (is particle_function independent of compositionality? no API)
+# --------------------------------------------------------------------------- #
+def run_axis_check():
+    rats = [json.loads(l) for l in RATINGS_PATH.read_text().splitlines() if l.strip()]
+    rats = [r for r in rats if r.get("particle_function") in PF_ORD]
 
-    m, b = metrics["mccarthy"], metrics["bannard"]
-    print("\n=== typology: per-axis validation vs human gold ===")
-    print(f"\nBannard per-axis (n={b['n']}):")
-    print(f"  verb_contribution  ↔ verb_entails_frac   spearman = "
-          f"{b['verb_contribution_vs_verb_entails_spearman']}")
-    print(f"  particle_function  ↔ part_entails_frac   spearman = "
-          f"{b['particle_function_vs_part_entails_spearman']}")
-    print(f"  particle_function distribution: {b['particle_function_distribution']}")
-    print(f"  derived overall: exact-3way={b['derived_overall_exact_3way']:.0%}  "
-          f"qwκ={b['derived_overall_qwk']}")
-    print(f"\nMcCarthy derived overall (n={m['n']}):")
-    print(f"  vs graded mean  spearman = {m['derived_overall_vs_mean_spearman']}")
-    print(f"  exact-3way = {m['derived_overall_exact_3way']:.0%}  "
-          f"qwκ = {m['derived_overall_qwk']}")
-    print(f"\nwrote {METRICS_PATH}")
-    print("(ceiling: human↔consensus spearman≈0.47, qwκ≈0.39)")
+    mcc = {}
+    with open(MCCARTHY) as f:
+        for row in csv.DictReader(f):
+            mcc[f'{row["verb"]} {row["particle"]}'] = float(row["mean_comp"])
+
+    # Test 1: particle lexeme -> set of functions
+    by_part = defaultdict(set)
+    examples = defaultdict(lambda: defaultdict(list))
+    for r in rats:
+        by_part[r["particle"]].add(r["particle_function"])
+        examples[r["particle"]][r["particle_function"]].append(r["pv"])
+    multi = {p: fs for p, fs in by_part.items() if len(fs) >= 2}
+    print("Test 1 — same particle, multiple functions:")
+    print(f"  {len(multi)}/{len(by_part)} particle lexemes take >=2 functions.")
+    for p in sorted(multi, key=lambda p: -len(by_part[p]))[:6]:
+        bits = []
+        for fn in ("spatial-directional", "aspectual-completive", "idiomatic"):
+            ex = examples[p][fn]
+            if ex:
+                bits.append(f"{fn.split('-')[0]}={ex[0]}" + (f"(+{len(ex)-1})" if len(ex) > 1 else ""))
+        print(f"    '{p}': " + "  ".join(bits))
+
+    # Test 2: per-function distribution of OVERALL (McCarthy) compositionality
+    print("\nTest 2 — McCarthy overall comp (0-10) by particle_function:")
+    joined = [(r, mcc[r["pv"]]) for r in rats if r["pv"] in mcc]
+    for fn in ("spatial-directional", "aspectual-completive", "idiomatic"):
+        vals = [m for r, m in joined if r["particle_function"] == fn]
+        if vals:
+            print(f"  {fn:20s} n={len(vals):3d}  mean={st.mean(vals):.2f}  "
+                  f"sd={(st.pstdev(vals)):.2f}  range=[{min(vals):.1f},{max(vals):.1f}]")
+    sp = spearman([float(PF_ORD[r["particle_function"]]) for r, _ in joined],
+                  [m for _, m in joined])
+    print(f"  spearman(particle_function, overall comp) = {sp:.3f}  "
+          f"(verb_contribution↔overall would be the comparison)")
+
+
+# --------------------------------------------------------------------------- #
+def main():
+    ap = argparse.ArgumentParser(description="Decomposed + particle-function typology.")
+    sub = ap.add_subparsers(dest="cmd")
+    pv = sub.add_parser("validate", help="type-level rate + per-axis validation vs gold")
+    pv.add_argument("--score", action="store_true", help="re-score type cache, no API calls")
+    sub.add_parser("token-demo", help="token-level minimal-pair demo (LLM calls)")
+    sub.add_parser("axis-check", help="is particle_function independent of comp? (no API)")
+    args = ap.parse_args()
+
+    model = C.load_config()["probe"]["model"]
+    if args.cmd in (None, "validate"):
+        run_validate(score_only=getattr(args, "score", False))
+    elif args.cmd == "token-demo":
+        C.RESULTS_TYPOLOGY.mkdir(parents=True, exist_ok=True)
+        token_demo(model)
+    elif args.cmd == "axis-check":
+        run_axis_check()
 
 
 if __name__ == "__main__":

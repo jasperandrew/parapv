@@ -4,7 +4,7 @@
 model's judgments agree with **independent human gold** (no LLM in the loop)? This is the
 circularity gate for the reframed task (3-way compositionality, replacing figurative/literal).
 
-**Setup** (`pilot/calibrate.py`): the model rates ~150 PV *forms* (McCarthy 116 ∪ Bannard 40,
+**Setup** (`pilot/calibration.py calibrate`): the model rates ~150 PV *forms* (McCarthy 116 ∪ Bannard 40,
 deduped) on the 3-way scale **compositional / partially-compositional / non-compositional**.
 No lexical examples appear in any prompt (so no gold labels leak). Gold:
 
@@ -65,7 +65,7 @@ Model: `gpt` (config `probe.model` = `gpt-5.4-mini-2026-03-17`).
 3. **Tercile cutoffs for McCarthy are a modeling choice**; the rank correlations (κ-free) are
    the more robust read and they agree with the accuracy story.
 
-## The human ceiling reframes the result (`pilot/anno_ceiling.py`)
+## The human ceiling reframes the result (`pilot/calibration.py ceiling`)
 
 McCarthy ships its three raw judge columns, so we can measure how well humans agree with
 *each other* — the noise ceiling for any compositionality label.
@@ -97,7 +97,7 @@ Two consequences:
   remove the dominant-sense confound — and that is exactly the format the large dataset needs.
 
 ## Artifacts
-- `pilot/calibrate.py` — `--mode holistic|decomposed`, `--score` (re-score cache, no API calls)
+- `pilot/calibration.py calibrate` — `--mode holistic|decomposed`, `--score` (re-score cache, no API calls)
 - `pilot/results/calibration/calibration_ratings_{holistic,decomposed}.jsonl` — per-PV ratings (+ reasons;
   decomposed also stores `verb_literal` / `particle_literal`)
 - `pilot/results/calibration/calibration_metrics_{holistic,decomposed}.json` — full metrics + confusion +

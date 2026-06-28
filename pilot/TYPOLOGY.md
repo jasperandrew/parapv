@@ -16,7 +16,7 @@ overall           : DERIVED 3-way (coarse view only; the structure is the produc
   figurative/literal binary had no home for.*
 - **idiomatic** — conventionalized, not recoverable as direction or regular aspect.
 
-Implementation: `pilot/typology.py` (`--token-demo`, `--score`). Model = `gpt` (config
+Implementation: `pilot/typology.py` (`validate`, `token-demo`; `validate --score`). Model = `gpt` (config
 `probe.model`).
 
 ## Why this scheme (evidence chain — see `CALIBRATION.md`)
@@ -65,7 +65,7 @@ It also makes linguistically correct fine calls unprompted: idiomatic *pay off t
 and *wipe out the reserve* are tagged **aspectual-completive** (settled/eliminated-completely),
 not idiom. The graded `verb_contribution` (1.0→0.2) is the signal a discrete label discards.
 
-## Is the particle typology independent of compositionality, or a relabel? (`particle_axis_check.py`)
+## Is the particle typology independent of compositionality, or a relabel? (`typology.py axis-check`)
 
 Tested on the cached ratings (no API). **Verdict: correlated but partially orthogonal — a
 real carve of the particle's usage space, not a renaming of comp/partial/non.**
@@ -98,7 +98,7 @@ aspectual → telicity/completion; idiomatic → fixed) — the actionable handl
   small human-labeled particle-function set, or a tighter rubric/few-shot, would lift the 0.356.
 
 ## Artifacts
-- `pilot/typology.py` · `pilot/anno_ceiling.py`
+- `pilot/typology.py` · `pilot/calibration.py ceiling`
 - `pilot/results/typology/typology_ratings_type.jsonl` — per-PV structured ratings (+ per-part analyses)
 - `pilot/results/typology/typology_metrics.json` — per-axis validation
 - `pilot/results/typology/typology_token_demo.json` — token-level minimal-pair demo
