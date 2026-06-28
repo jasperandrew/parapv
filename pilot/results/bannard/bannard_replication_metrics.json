@@ -1,0 +1,172 @@
+{
+  "n": 40,
+  "verb_axis_agreement_vs_majority": 0.65,
+  "particle_axis_agreement_vs_majority": 0.675,
+  "fourway_class_agreement": 0.525,
+  "verb_yes_vs_frac_spearman": 0.463,
+  "particle_yes_vs_frac_spearman": 0.406,
+  "model_class_distribution": {
+    "fully-compositional": 20,
+    "verb-only": 13,
+    "non-compositional": 4,
+    "particle-only": 3
+  },
+  "human_class_distribution": {
+    "fully-compositional": 21,
+    "particle-only": 9,
+    "non-compositional": 10
+  },
+  "class_confusion_human_to_model": {
+    "fully-compositional": {
+      "fully-compositional": 17,
+      "verb-only": 3,
+      "non-compositional": 1
+    },
+    "particle-only": {
+      "verb-only": 6,
+      "fully-compositional": 2,
+      "particle-only": 1
+    },
+    "non-compositional": {
+      "non-compositional": 3,
+      "verb-only": 4,
+      "particle-only": 2,
+      "fully-compositional": 1
+    }
+  },
+  "disagreements": [
+    {
+      "pv": "move off",
+      "verb": "ok",
+      "particle": "model=dont-know / human_maj=yes (frac=0.73)",
+      "model_verb_reason": "In the dominant sense here, 'move off' means to depart or set out. If something moved off, it necessarily moved.",
+      "model_particle_reason": "In this sense, 'off' contributes the idea of going away/departing, but it does not entail a simple spatial 'off' state of the subject or object in the way particles like 'up' or 'out' can; the sentences only show departure."
+    },
+    {
+      "pv": "pay off",
+      "verb": "model=yes / human_maj=no (frac=0.42)",
+      "particle": "model=no / human_maj=yes (frac=0.62)",
+      "model_verb_reason": "In the dominant sense here, 'pay off' means to pay a debt or settle an amount, which is a kind of paying. Even in the non-financial examples ('the investment is paying off', 'paid off' meaning succeeded), the set is mostly the financial 'pay a debt' sense, so the verb 'pay' is entailed.",
+      "model_particle_reason": "The particle 'off' is not entailed by the relevant senses. In financial uses, paying off a debt does not mean anything is literally or logically going 'off'; in the success sense ('the investment is paying off'), 'off' is idiomatic and does not by itself describe a state/direction that necessarily holds independently."
+    },
+    {
+      "pv": "seek out",
+      "verb": "model=yes / human_maj=no (frac=0.5)",
+      "particle": "model=no / human_maj=yes (frac=0.58)",
+      "model_verb_reason": "In the dominant sense here, 'seek out' means to seek/search for and then locate or go after someone or something. That entails the act of seeking.",
+      "model_particle_reason": "The particle 'out' does not contribute an entailed direction or final state in these uses; 'seek out' is largely idiomatic and does not mean the person/object ends up 'out'."
+    },
+    {
+      "pv": "sell off",
+      "verb": "ok",
+      "particle": "model=no / human_maj=yes (frac=0.62)",
+      "model_verb_reason": "In the dominant sense here, 'sell off' means dispose of by selling. If something is sold off, it has been sold.",
+      "model_particle_reason": "The particle 'off' does not clearly contribute a literal endpoint/state that the object ends up 'off'; it mainly adds the sense of disposal or liquidation."
+    },
+    {
+      "pv": "trail off",
+      "verb": "model=yes / human_maj=no (frac=0.31)",
+      "particle": "ok",
+      "model_verb_reason": "In the dominant sense here, 'trail off' means to gradually become less audible or less complete. That involves a trailing/giving way of the voice, so the base verb 'trail' is entailed.",
+      "model_particle_reason": "The construction indicates something diminishing or fading away, but not literally moving to or ending up 'off' in a directional/state sense. So 'off' is not clearly entailed as a standalone particle meaning."
+    },
+    {
+      "pv": "throw in",
+      "verb": "ok",
+      "particle": "model=no / human_maj=yes (frac=0.5)",
+      "model_verb_reason": "The dominant sense here is idiomatic 'throw in' meaning add/include (e.g. throw in a gratuitous defection, throw in the towel), which does involve an act of throwing in the broad metaphorical sense, so the base verb action is present.",
+      "model_particle_reason": "In the most frequent sense, 'throw in' means add/include, but it does not entail any literal or resultant being 'in' a location/state; the particle is part of the idiom rather than an entailed direction/state."
+    },
+    {
+      "pv": "put off",
+      "verb": "model=yes / human_maj=no (frac=0.31)",
+      "particle": "ok",
+      "model_verb_reason": "In the dominant sense here, 'put off' means 'postpone' or 'delay' (e.g. 'putting off the moment of reckoning', 'put off the facing of her ghosts'). That uses 'put' in the sense of causing something to be in a later time, so the simple verb 'put' is part of the action.",
+      "model_particle_reason": "In this dominant sense, 'off' contributes the meaning of delay/postponement rather than a literal spatial direction, so the event does not entail that something ends up 'off'."
+    },
+    {
+      "pv": "shake off",
+      "verb": "model=yes / human_maj=no (frac=0.46)",
+      "particle": "ok",
+      "model_verb_reason": "In the dominant sense here, 'shake off' means to get rid of or free oneself from something by shaking it away. That event includes shaking as the manner of removal.",
+      "model_particle_reason": "In this sense, the thing being shaken off is no longer attached/remaining with the subject; it ends up away from or removed, which matches the idea of 'off'."
+    },
+    {
+      "pv": "carry away",
+      "verb": "ok",
+      "particle": "model=yes / human_maj=no (frac=0.23)",
+      "model_verb_reason": "In the predominant sense here, \"carry away\" means to be swept along or become excited/overcome, not necessarily to physically carry something. So the simple verb \"carry\" is not entailed.",
+      "model_particle_reason": "The sense used is the movement/being taken away sense, which does entail removal or motion away from some location/state."
+    },
+    {
+      "pv": "brighten up",
+      "verb": "model=yes / human_maj=no (frac=0.35)",
+      "particle": "model=no / human_maj=yes (frac=0.62)",
+      "model_verb_reason": "In the dominant sense here, 'brighten up' means to make something brighter or more cheerful. That necessarily involves brightening it, so the base verb is entailed.",
+      "model_particle_reason": "In these sentences, 'up' does not seem to contribute a literal directional or state meaning that must hold independently; 'brighten up' just means 'brighten' / 'make brighter or livelier'."
+    },
+    {
+      "pv": "map out",
+      "verb": "model=yes / human_maj=no (frac=0.35)",
+      "particle": "ok",
+      "model_verb_reason": "In the dominant sense here, 'map out' means to plan, outline, or delineate in detail. That does involve 'mapping' in the sense of representing or charting something, so the verb component is entailed.",
+      "model_particle_reason": "The particle 'out' is part of the idiomatic meaning 'lay out fully / in detail,' but the event does not necessarily make something literally or conceptually 'out' in a way independent of the phrase. So the particle itself is not clearly entailed."
+    },
+    {
+      "pv": "slow down",
+      "verb": "model=yes / human_maj=no (frac=0.42)",
+      "particle": "model=no / human_maj=yes (frac=0.73)",
+      "model_verb_reason": "In the dominant sense here, 'slow down' means to become slower or make something slower, which entails slowing.",
+      "model_particle_reason": "The particle 'down' in 'slow down' is part of an idiomatic directional aspect meaning decrease in speed; it does not entail any object or subject ending up literally 'down'."
+    },
+    {
+      "pv": "sort out",
+      "verb": "model=yes / human_maj=no (frac=0.23)",
+      "particle": "ok",
+      "model_verb_reason": "In the dominant sense here, 'sort out' means resolve, fix, or organize something. That action involves sorting in the ordinary sense of arranging or dealing with it, so the verb component is entailed.",
+      "model_particle_reason": "The particle 'out' in 'sort out' does not contribute a literal outward/directional result here; it functions as part of the idiom meaning resolve/clear up. Nothing is necessarily made 'out'."
+    },
+    {
+      "pv": "bite off",
+      "verb": "model=no / human_maj=yes (frac=0.58)",
+      "particle": "model=no / human_maj=yes (frac=0.62)",
+      "model_verb_reason": "The dominant sense here is the idiomatic 'bite someone's head off / bite his hand off' meaning to respond sharply or eagerly accept an offer, not literal biting. Since that sense doesn't require actual biting, 'bite off' does not reliably entail 'bite' in this set.",
+      "model_particle_reason": "In the literal sentence about the fish, 'bite one off' does involve separating something off, but in the dominant idiomatic uses ('bite his head off', 'bite his hand off') there is no real 'off' result. So the phrasal verb does not entail 'off' overall."
+    },
+    {
+      "pv": "add up",
+      "verb": "model=yes / human_maj=no (frac=0.46)",
+      "particle": "model=no / human_maj=yes (frac=0.73)",
+      "model_verb_reason": "In the dominant sense here, 'add up' means 'calculate the sum of' or 'total,' which clearly involves adding. It does not look like the idiomatic 'make sense' sense is the main one in this set.",
+      "model_particle_reason": "The particle 'up' does not contribute a literal directional/state meaning in this sense. Something can be added up without anything ending up 'up'."
+    },
+    {
+      "pv": "mark out",
+      "verb": "model=yes / human_maj=no (frac=0.5)",
+      "particle": "model=no / human_maj=yes (frac=0.54)",
+      "model_verb_reason": "In the dominant sense here, 'mark out' means to mark something so it is distinguished or delineated. If something is marked out, it has been marked.",
+      "model_particle_reason": "The particle 'out' in this use contributes the sense of distinguishing or setting apart, not a literal outward direction or resulting state. Marking out something does not entail that it ends up 'out'."
+    },
+    {
+      "pv": "lay out",
+      "verb": "model=yes / human_maj=no (frac=0.42)",
+      "particle": "model=yes / human_maj=no (frac=0.38)",
+      "model_verb_reason": "In the dominant sense here, 'lay out' means to arrange, display, or spread something out. That use clearly involves laying/placing something, so the underlying verb is entailed.",
+      "model_particle_reason": "In this sense, what is laid out is arranged in an expanded or externalized way, i.e. spread out or set out, so the particle meaning is also entailed."
+    },
+    {
+      "pv": "catch up",
+      "verb": "ok",
+      "particle": "model=yes / human_maj=no (frac=0.27)",
+      "model_verb_reason": "In these examples, 'catch up' is used mostly in the sense of reaching someone or something that is ahead, not in the sense of seizing/grabbing them. You can catch up to a person without catching them.",
+      "model_particle_reason": "The dominant sense is reaching parity or becoming level with someone/something that was ahead. That does entail a change toward being 'up' in the comparative sense of no longer behind, though not necessarily spatially upward. Given the particle's role in this phrasal verb, the event does imply the 'up' component."
+    },
+    {
+      "pv": "run up",
+      "verb": "model=yes / human_maj=no (frac=0.46)",
+      "particle": "ok",
+      "model_verb_reason": "The dominant sense in these sentences is literal motion upward or along an upward path (ran up an alleyway, running up the Dee, ran up the house steps), which clearly involves running.",
+      "model_particle_reason": "In the dominant sense, the motion is upward/ascending or toward a higher point (up an alleyway/steps, up the Dee). The financial sense in sentence 5 also involves an increase, which is likewise a kind of upward result."
+    }
+  ]
+}
