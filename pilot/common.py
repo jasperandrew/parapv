@@ -27,6 +27,7 @@ RESULTS_BINARY = RESULTS_DIR / "binary"
 RESULTS_CALIB = RESULTS_DIR / "calibration"
 RESULTS_TYPOLOGY = RESULTS_DIR / "typology"
 RESULTS_CORPUS = RESULTS_DIR / "corpus"
+RESULTS_PARAPHRASE = RESULTS_DIR / "paraphrase"
 
 DOMAIN_PREFIX = {"financial": "fin", "general": "gen"}
 READING_PREFIX = {"figurative": "fig", "literal": "lit"}

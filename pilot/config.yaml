@@ -29,3 +29,11 @@ generation:
 probe:
   model: gpt           # provider key: gpt | gemini
   shots: [0, 2]        # zero-shot and 2-shot
+
+# paraphrase-substitution probe: rate how well single-verb rewrites preserve a PV's
+# in-context meaning. Candidates per item = 1 correct + the distractor types below.
+# Switch the mix without code edits: [topical, topical] = pure synonym-vs-distractor,
+# [wrong-sense, wrong-sense] = pure multi-sense, [wrong-sense, topical] = hybrid.
+paraphrase:
+  model: gpt                           # generation + evaluation model (model under study)
+  distractor_types: [wrong-sense, topical]

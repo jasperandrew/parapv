@@ -1,0 +1,31 @@
+id,pv,original_sentence,sense_here,cid,intended_type,rewrite_verb,rewrite_sentence,human_preserves(y/n)
+para_000,pay off,"After months of missed payments, she finally paid off the loan.",repay a debt in full,c0,correct,repay,"After months of missed payments, she finally repaid the loan.",y
+para_000,pay off,"After months of missed payments, she finally paid off the loan.",repay a debt in full,c1,wrong-sense,succeed,"After months of missed payments, she finally succeeded the loan.",n
+para_000,pay off,"After months of missed payments, she finally paid off the loan.",repay a debt in full,c2,topical,refinance,"After months of missed payments, she finally refinanced the loan.",n
+para_001,put down,She carefully put down the heavy box by the door.,set down; place (something) on a surface,c0,correct,placed,She carefully placed the heavy box by the door.,y
+para_001,put down,She carefully put down the heavy box by the door.,set down; place (something) on a surface,c1,wrong-sense,criticized,She carefully criticized the heavy box by the door.,n
+para_001,put down,She carefully put down the heavy box by the door.,set down; place (something) on a surface,c2,topical,lifted,She carefully lifted the heavy box by the door.,n
+para_002,make out,It was so foggy that we could barely make out the road ahead.,perceive or discern with difficulty,c0,correct,discern,It was so foggy that we could barely discern the road ahead.,y
+para_002,make out,It was so foggy that we could barely make out the road ahead.,perceive or discern with difficulty,c1,wrong-sense,embrace,It was so foggy that we could barely embrace the road ahead.,n
+para_002,make out,It was so foggy that we could barely make out the road ahead.,perceive or discern with difficulty,c2,topical,navigate,It was so foggy that we could barely navigate the road ahead.,n
+para_003,take up,She took up painting in the year after she retired.,begin or start (a hobby or activity),c0,correct,begin,She began painting in the year after she retired.,y
+para_003,take up,She took up painting in the year after she retired.,begin or start (a hobby or activity),c1,wrong-sense,occupy,She occupied painting in the year after she retired.,n
+para_003,take up,She took up painting in the year after she retired.,begin or start (a hobby or activity),c2,topical,display,She displayed painting in the year after she retired.,n
+para_004,turn out,"Against all odds, the experiment turned out perfectly.",end up; prove to be the case in the end,c0,correct,prove,"Against all odds, the experiment proved perfect.",y
+para_004,turn out,"Against all odds, the experiment turned out perfectly.",end up; prove to be the case in the end,c1,wrong-sense,manufacture,"Against all odds, the experiment manufactured perfectly.",n
+para_004,turn out,"Against all odds, the experiment turned out perfectly.",end up; prove to be the case in the end,c2,topical,perform,"Against all odds, the experiment performed perfectly.",n
+para_005,set off,"At first light, the expedition set off across the frozen lake.",depart; begin a journey,c0,correct,depart,"At first light, the expedition departed across the frozen lake.",y
+para_005,set off,"At first light, the expedition set off across the frozen lake.",depart; begin a journey,c1,wrong-sense,detonate,"At first light, the expedition detonated across the frozen lake.",n
+para_005,set off,"At first light, the expedition set off across the frozen lake.",depart; begin a journey,c2,topical,skated,"At first light, the expedition skated across the frozen lake.",n
+para_006,run up,By December he had run up an enormous credit-card bill.,accumulate (a debt or charge) rapidly,c0,correct,accumulate,By December he had accumulated an enormous credit-card bill.,y
+para_006,run up,By December he had run up an enormous credit-card bill.,accumulate (a debt or charge) rapidly,c1,wrong-sense,ascend,By December he had ascended an enormous credit-card bill.,n
+para_006,run up,By December he had run up an enormous credit-card bill.,accumulate (a debt or charge) rapidly,c2,topical,charge,By December he had charged an enormous credit-card bill.,n
+para_007,turn down,"After much thought, she turned down the prestigious job offer.",reject; decline (an offer or request),c0,correct,declined,"After much thought, she declined the prestigious job offer.",y
+para_007,turn down,"After much thought, she turned down the prestigious job offer.",reject; decline (an offer or request),c1,wrong-sense,lowered,"After much thought, she lowered the prestigious job offer.",n
+para_007,turn down,"After much thought, she turned down the prestigious job offer.",reject; decline (an offer or request),c2,topical,accepted,"After much thought, she accepted the prestigious job offer.",n
+para_008,break down,The old car broke down on the highway during rush hour.,stop functioning; cease to operate (of a machine or vehicle),c0,correct,malfunction,The old car malfunctioned on the highway during rush hour.,y
+para_008,break down,The old car broke down on the highway during rush hour.,stop functioning; cease to operate (of a machine or vehicle),c1,wrong-sense,disassembled,The old car disassembled on the highway during rush hour.,n
+para_008,break down,The old car broke down on the highway during rush hour.,stop functioning; cease to operate (of a machine or vehicle),c2,topical,swerved,The old car swerved on the highway during rush hour.,n
+para_009,draw up,The lawyer drew up the contract overnight.,compose or prepare (a formal document),c0,correct,prepared,The lawyer prepared the contract overnight.,y
+para_009,draw up,The lawyer drew up the contract overnight.,compose or prepare (a formal document),c1,wrong-sense,stopped,The lawyer stopped the contract overnight.,n
+para_009,draw up,The lawyer drew up the contract overnight.,compose or prepare (a formal document),c2,topical,signed,The lawyer signed the contract overnight.,n

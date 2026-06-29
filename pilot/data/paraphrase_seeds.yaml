@@ -1,0 +1,80 @@
+# Curated items for the paraphrase-substitution probe (paraphrase.py).
+# Each is a POLYSEMOUS phrasal verb in a context that selects ONE sense, so a
+# "wrong-sense" distractor (a correct paraphrase of a DIFFERENT sense of the same PV)
+# is always constructible. Span: literal/spatial -> aspectual -> idiomatic.
+#
+# fields:
+#   sense_here  : the sense the SENTENCE selects (the paraphrase target)
+#   other_sense : a different, well-known sense of the same PV (basis for the wrong-sense distractor)
+#   reading     : rough compositionality of the in-context use (for analysis only)
+
+items:
+  - id: para_000
+    pv: pay off
+    sentence: "After months of missed payments, she finally paid off the loan."
+    sense_here: "repay a debt in full"
+    other_sense: "yield a good result; succeed"
+    reading: aspectual
+
+  - id: para_001
+    pv: put down
+    sentence: "She carefully put down the heavy box by the door."
+    sense_here: "set down; place (something) on a surface"
+    other_sense: "criticize or belittle (someone)"
+    reading: literal
+
+  - id: para_002
+    pv: make out
+    sentence: "It was so foggy that we could barely make out the road ahead."
+    sense_here: "perceive or discern with difficulty"
+    other_sense: "kiss and embrace amorously"
+    reading: idiomatic
+
+  - id: para_003
+    pv: take up
+    sentence: "She took up painting in the year after she retired."
+    sense_here: "begin or start (a hobby or activity)"
+    other_sense: "occupy or fill (space or time)"
+    reading: aspectual
+
+  - id: para_004
+    pv: turn out
+    sentence: "Against all odds, the experiment turned out perfectly."
+    sense_here: "end up; prove to be the case in the end"
+    other_sense: "produce or manufacture (goods)"
+    reading: aspectual
+
+  - id: para_005
+    pv: set off
+    sentence: "At first light, the expedition set off across the frozen lake."
+    sense_here: "depart; begin a journey"
+    other_sense: "trigger or detonate (cause to explode/activate)"
+    reading: aspectual
+
+  - id: para_006
+    pv: run up
+    sentence: "By December he had run up an enormous credit-card bill."
+    sense_here: "accumulate (a debt or charge) rapidly"
+    other_sense: "ascend something at a run"
+    reading: idiomatic
+
+  - id: para_007
+    pv: turn down
+    sentence: "After much thought, she turned down the prestigious job offer."
+    sense_here: "reject; decline (an offer or request)"
+    other_sense: "reduce the level of (volume, heat, light)"
+    reading: idiomatic
+
+  - id: para_008
+    pv: break down
+    sentence: "The old car broke down on the highway during rush hour."
+    sense_here: "stop functioning; cease to operate (of a machine or vehicle)"
+    other_sense: "separate into parts; analyze or itemize"
+    reading: literal
+
+  - id: para_009
+    pv: draw up
+    sentence: "The lawyer drew up the contract overnight."
+    sense_here: "compose or prepare (a formal document)"
+    other_sense: "(of a vehicle) come to a stop"
+    reading: idiomatic

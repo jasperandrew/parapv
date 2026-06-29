@@ -44,6 +44,11 @@ corpus.py            # phase 2 — token-level validation on naturalistic GUM te
     annotate [--fresh]   interactive one-at-a-time prompt that fills the blind sheet
     fresh --make|--score   out-of-sample re-validation of the token prompt on a fresh GUM slice
 
+paraphrase.py        # quiz: rate how well single-verb rewrites preserve a PV's in-context meaning
+    generate           LLM proposes correct + wrong-sense + topical rewrites for the seeds (LLM calls)
+    validate           read the filled sheet -> human gold (no API)
+    evaluate           model rates each rewrite 0-100 -> top-1 / margin / fooling-by-type metrics
+
 bannard_replicate.py # replicate Bannard et al. 2003 entailment experiment with the model
                        model as annotator on 40 VPCs x 5 BNC sentences; vs human majority; --score
 
@@ -54,8 +59,9 @@ data/                inputs
   corpus_items.jsonl   sampled GUM PV occurrences (phase 2)
   corpus_items_fresh.jsonl  non-overlapping re-validation slice (phase 2)
   corpus_pvs.jsonl     full GUM extraction (phase 2)
+  paraphrase_seeds.yaml  10 curated polysemous-PV items for the paraphrase probe
 
-docs (this folder)   README.md · REPORT.md · CALIBRATION.md · TYPOLOGY.md
+docs (this folder)   README.md · REPORT.md · CALIBRATION.md · TYPOLOGY.md · PARAPHRASE.md
 
 results/
   binary/            phase-1 predictions + metrics (+ report_generated.md)
@@ -63,6 +69,7 @@ results/
   typology/          typology ratings, metrics, token demo
   corpus/            corpus run output + corpus_validation.csv (human sheet)
   bannard/           bannard_replicate ratings + metrics
+  paraphrase/        candidates + validation sheet + gold + eval metrics
 ```
 
 External human gold + corpora live under `../data/external/` (McCarthy, Bannard, GUM);
@@ -96,6 +103,12 @@ python pilot/corpus.py blind --score                      #   (annotate also pri
 python pilot/corpus.py fresh --make                       #   sample fresh non-overlapping items + run
 python pilot/corpus.py annotate --fresh                   #   annotate them blind, then:
 python pilot/corpus.py fresh --score                      #   agreement vs the promoted prompt
+
+# paraphrase-substitution probe (curated seeds; human validates gold)
+python pilot/paraphrase.py generate                       # propose rewrites + write validation sheet (LLM)
+#   then mark human_preserves (y/n) in results/paraphrase/paraphrase_validation.csv
+python pilot/paraphrase.py validate                       # filled sheet -> gold (no API)
+python pilot/paraphrase.py evaluate                       # model rates rewrites 0-100 -> metrics (LLM)
 
 # replicate Bannard et al. 2003 entailment experiment with the model
 python pilot/bannard_replicate.py                         # 40 VPCs (LLM calls); --score re-scores
