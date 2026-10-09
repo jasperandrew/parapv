@@ -10,15 +10,16 @@ DEFAULT_OUTPUT_DIR = Path(__file__).resolve().parent
 REQUIRED_COLUMNS = {"id", "sentence1", "sentence2", "label"}
 _STANZA_NLP = None
 _STANZA_DEVICE = None
+_VPC_CACHE: dict[str, list[str]] = {}
+DEFAULT_BATCH_SIZE = 128
 
 
-def progress(current, total, update=True):
-    if update or current == total:
-        print(
-            f"\r{current:,}/{total:,} ({current / total * 100:.1f}%)",
-            end="",
-            flush=True,
-        )
+def progress(current, total):
+    print(
+        f"\r{current:,}/{total:,} ({current / total * 100:.2f}%)",
+        end="",
+        flush=True,
+    )
 
 
 def discover_paws_sets(paws_dir: Path) -> dict[str, dict[str, list[Path]]]:
@@ -50,8 +51,8 @@ def resolve_paws_root(paws_dir: Path) -> Path:
     return paws_dir
 
 
-def sentence_vpcs(text: str) -> list[str]:
-    """Return Stanza-detected verb-particle combinations in token order."""
+def load_stanza_pipeline():
+    """Load the shared Stanza pipeline on the available CUDA device when possible."""
     global _STANZA_NLP, _STANZA_DEVICE
     if _STANZA_NLP is None:
         try:
@@ -65,9 +66,12 @@ def sentence_vpcs(text: str) -> list[str]:
             verbose=False,
         )
         _STANZA_DEVICE = str(_STANZA_NLP.device)
-        print(f"Stanza device: {_STANZA_NLP.device}", flush=True)
+        print(f"\r{" "*100}\rStanza device: {_STANZA_NLP.device}", flush=True)
+    return _STANZA_NLP
 
-    doc = _STANZA_NLP(text)
+
+def extract_sentence_vpcs(doc) -> list[str]:
+    """Return Stanza-detected verb-particle combinations in token order."""
     vpcs = []
     for sentence in doc.sentences:
         words = sentence.words
@@ -83,13 +87,32 @@ def sentence_vpcs(text: str) -> list[str]:
     return vpcs
 
 
+def parse_sentence_batch(texts: list[str], batch_size: int) -> int:
+    """Parse uncached unique texts in Stanza batches; return the number parsed."""
+    missing = list(dict.fromkeys(text for text in texts if text not in _VPC_CACHE))
+    if not missing:
+        return 0
+
+    nlp = load_stanza_pipeline()
+    for start in range(0, len(missing), batch_size):
+        batch = missing[start:start + batch_size]
+        docs = nlp.bulk_process(batch)
+        if len(docs) != len(batch):
+            raise RuntimeError("Stanza returned a different number of documents than requested")
+        for text, doc in zip(batch, docs):
+            _VPC_CACHE[text] = extract_sentence_vpcs(doc)
+        if _STANZA_DEVICE and _STANZA_DEVICE.startswith("cuda"):
+            import torch
+            torch.cuda.synchronize(nlp.device)
+    return len(missing)
+
+
 def identify_pv(sentence1: str, sentence2: str) -> str | None:
     """Return a VPC from the pair, unless absent on both sides or shared."""
-    vpcs1 = sentence_vpcs(sentence1)
-    vpcs2 = sentence_vpcs(sentence2)
-    if _STANZA_DEVICE and _STANZA_DEVICE.startswith("cuda"):
-        import torch
-        torch.cuda.synchronize(_STANZA_NLP.device)
+    if sentence1 not in _VPC_CACHE or sentence2 not in _VPC_CACHE:
+        parse_sentence_batch([sentence1, sentence2], batch_size=2)
+    vpcs1 = _VPC_CACHE[sentence1]
+    vpcs2 = _VPC_CACHE[sentence2]
     if not vpcs1 and not vpcs2:
         return None
     if set(vpcs1) & set(vpcs2):
@@ -99,7 +122,12 @@ def identify_pv(sentence1: str, sentence2: str) -> str | None:
     return next(iter(dict.fromkeys(vpcs1 + vpcs2)))
 
 
-def process_paws(paws_root: Path, output_path: Path, selected_set: str) -> dict:
+def process_paws(
+    paws_root: Path,
+    output_path: Path,
+    selected_set: str,
+    row_batch_size: int,
+) -> None:
     """
     Step 0: Combine all PAWS splits into one dataset.
     Step 1: Filter out non-paraphrase pairs.
@@ -130,60 +158,68 @@ def process_paws(paws_root: Path, output_path: Path, selected_set: str) -> dict:
         for _, _, files in sources
         for path in files
     )
-
     output_path.parent.mkdir(parents=True, exist_ok=True)
-    source_counts: dict[str, int] = {}
-    distinct_pvs: set[str] = set()
-    sentence1_word_total = 0
-    sentence2_word_total = 0
+    resume_ids: dict[tuple[str, str], int] = {}
 
-    with output_path.open("w", encoding="utf-8") as output:
+    # Resume each source split after its latest ID in the output.
+    if output_path.exists():
+        with output_path.open(encoding="utf-8") as existing_output:
+            for line_number, line in enumerate(existing_output, start=1):
+                try:
+                    row = json.loads(line)
+                    source = (row["src_set"], row["src_split"])
+                    source_id = int(row["src_id"])
+                except (json.JSONDecodeError, KeyError, TypeError, ValueError) as exc:
+                    raise SystemExit(
+                        f"Invalid existing output row at {output_path}:{line_number}: {exc}"
+                    ) from exc
+                resume_ids[source] = max(resume_ids.get(source, source_id), source_id)
+
+    with output_path.open("a", encoding="utf-8") as output:
         for config_dir_name, split, files in sources:
-            source_key = f"{config_dir_name}/{split}"
-            source_counts[source_key] = 0
             for parquet_path in files:
                 try:
                     frame = pd.read_parquet(parquet_path)
                 except ImportError as exc:
                     raise SystemExit("A Parquet engine is required; install pyarrow in the active environment") from exc
 
-                for record in frame.to_dict(orient="records"):
-                    if int(record["label"]) == 0:
-                        rows_processed += 1
-                        progress(rows_processed, total_rows, False)
-                        continue
+                records = frame.to_dict(orient="records")
+                resume_id = resume_ids.get((config_dir_name, split), -1)
+                for start in range(0, len(records), row_batch_size):
+                    batch = records[start:start + row_batch_size]
+                    new_records = []
+                    for record in batch:
+                        if int(record["id"]) <= resume_id:
+                            continue
+                        else:
+                            new_records.append(record)
+                    positive_records = [record for record in new_records if int(record["label"]) != 0]
+                    sentence_texts = [
+                        text
+                        for record in positive_records
+                        for text in (record["sentence1"], record["sentence2"])
+                    ]
+                    parse_sentence_batch(sentence_texts, batch_size=row_batch_size * 2)
 
-                    pv = identify_pv(record["sentence1"], record["sentence2"])
-                    if not pv:
-                        rows_processed += 1
-                        progress(rows_processed, total_rows, False)
-                        continue
+                    for record in positive_records:
+                        pv = identify_pv(record["sentence1"], record["sentence2"])
+                        if not pv:
+                            continue
 
-                    row = {
-                        "src_set": config_dir_name,
-                        "src_split": split,
-                        "src_id": int(record["id"]),
-                        "sentence1": record["sentence1"],
-                        "sentence2": record["sentence2"],
-                        "label": int(record["label"]),
-                        "pv": pv
-                    }
-                    output.write(json.dumps(row, ensure_ascii=False) + "\n")
-                    source_counts[source_key] += 1
-                    distinct_pvs.add(pv)
-                    sentence1_word_total += len(record["sentence1"].split())
-                    sentence2_word_total += len(record["sentence2"].split())
+                        row = {
+                            "src_set": config_dir_name,
+                            "src_split": split,
+                            "src_id": int(record["id"]),
+                            "sentence1": record["sentence1"],
+                            "sentence2": record["sentence2"],
+                            "label": int(record["label"]),
+                            "pv": pv
+                        }
+                        output.write(json.dumps(row, ensure_ascii=False) + "\n")
 
-                    rows_processed += 1
+                    rows_processed += len(batch)
                     progress(rows_processed, total_rows)
     print()
-
-    return {
-        "source_counts": source_counts,
-        "distinct_pvs": distinct_pvs,
-        "sentence1_word_total": sentence1_word_total,
-        "sentence2_word_total": sentence2_word_total,
-    }
 
 
 def main() -> None:
@@ -208,7 +244,15 @@ def main() -> None:
         default=DEFAULT_OUTPUT_DIR,
         help=f"Output directory (default: {DEFAULT_OUTPUT_DIR})",
     )
+    parser.add_argument(
+        "--batch-size",
+        type=int,
+        default=DEFAULT_BATCH_SIZE,
+        help=f"PAWS rows per processing batch (default: {DEFAULT_BATCH_SIZE})",
+    )
     args = parser.parse_args()
+    if args.batch_size < 1:
+        parser.error("--batch-size must be at least 1")
 
     paws_root = resolve_paws_root(args.paws_dir)
     available_sets = discover_paws_sets(paws_root)
@@ -217,18 +261,8 @@ def main() -> None:
             f"unknown set {args.set!r}; available sets: {', '.join(sorted(available_sets))}"
         )
     output_path = args.out_dir / f"paws-{args.set}-pvs.jsonl"
-    stats = process_paws(paws_root, output_path, args.set)
-    source_counts = stats["source_counts"]
-    total = sum(source_counts.values())
-    print(f"Wrote {total:,} PAWS pairs to {output_path}")
-    for source, count in source_counts.items():
-        print(f"  {source}: {count:,}")
-    print(f"Distinct PVs: {len(stats['distinct_pvs']):,}")
-    if total:
-        avg_sentence1 = stats["sentence1_word_total"] / total
-        avg_sentence2 = stats["sentence2_word_total"] / total
-        print(f"Average sentence1 length: {avg_sentence1:.2f} words")
-        print(f"Average sentence2 length: {avg_sentence2:.2f} words")
+    process_paws(paws_root, output_path, args.set, args.batch_size)
+    print(f"Finished writing curated pairs to {output_path}")
 
 
 if __name__ == "__main__":
