@@ -1,0 +1,1148 @@
+{
+  "open_0001": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 3,
+    "candidate_index": 2
+  },
+  "open_0002": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 11,
+    "candidate_index": 1
+  },
+  "open_0003": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 13,
+    "candidate_index": 1
+  },
+  "open_0004": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 14,
+    "candidate_index": 2
+  },
+  "open_0005": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 7,
+    "candidate_index": 1
+  },
+  "open_0006": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 6,
+    "candidate_index": 3
+  },
+  "open_0007": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 4,
+    "candidate_index": 3
+  },
+  "open_0008": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 13,
+    "candidate_index": 1
+  },
+  "open_0009": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 0,
+    "candidate_index": 3
+  },
+  "open_0010": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 19,
+    "candidate_index": 2
+  },
+  "open_0011": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 8,
+    "candidate_index": 0
+  },
+  "open_0012": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 19,
+    "candidate_index": 3
+  },
+  "open_0013": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 9,
+    "candidate_index": 2
+  },
+  "open_0014": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 16,
+    "candidate_index": 4
+  },
+  "open_0015": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 5,
+    "candidate_index": 0
+  },
+  "open_0016": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 15,
+    "candidate_index": 0
+  },
+  "open_0017": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 12,
+    "candidate_index": 4
+  },
+  "open_0018": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 19,
+    "candidate_index": 4
+  },
+  "open_0019": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 6,
+    "candidate_index": 0
+  },
+  "open_0020": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 19,
+    "candidate_index": 1
+  },
+  "open_0021": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 2,
+    "candidate_index": 4
+  },
+  "open_0022": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 3,
+    "candidate_index": 3
+  },
+  "open_0023": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 9,
+    "candidate_index": 3
+  },
+  "open_0024": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 16,
+    "candidate_index": 4
+  },
+  "open_0025": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 0,
+    "candidate_index": 2
+  },
+  "open_0026": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 12,
+    "candidate_index": 3
+  },
+  "open_0027": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 15,
+    "candidate_index": 4
+  },
+  "open_0028": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 11,
+    "candidate_index": 4
+  },
+  "open_0029": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 10,
+    "candidate_index": 3
+  },
+  "open_0030": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 12,
+    "candidate_index": 0
+  },
+  "open_0031": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 4,
+    "candidate_index": 3
+  },
+  "open_0032": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 19,
+    "candidate_index": 4
+  },
+  "open_0033": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 14,
+    "candidate_index": 2
+  },
+  "open_0034": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 15,
+    "candidate_index": 2
+  },
+  "open_0035": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 0,
+    "candidate_index": 1
+  },
+  "open_0036": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 8,
+    "candidate_index": 0
+  },
+  "open_0037": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 18,
+    "candidate_index": 3
+  },
+  "open_0038": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 1,
+    "candidate_index": 0
+  },
+  "open_0039": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 13,
+    "candidate_index": 2
+  },
+  "open_0040": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 17,
+    "candidate_index": 2
+  },
+  "open_0041": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 10,
+    "candidate_index": 2
+  },
+  "open_0042": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 10,
+    "candidate_index": 2
+  },
+  "open_0043": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 2,
+    "candidate_index": 3
+  },
+  "open_0044": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 2,
+    "candidate_index": 4
+  },
+  "open_0045": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 1,
+    "candidate_index": 2
+  },
+  "open_0046": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 0,
+    "candidate_index": 1
+  },
+  "open_0047": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 19,
+    "candidate_index": 0
+  },
+  "open_0048": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 8,
+    "candidate_index": 4
+  },
+  "open_0049": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 7,
+    "candidate_index": 4
+  },
+  "open_0050": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 17,
+    "candidate_index": 4
+  },
+  "open_0051": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 2,
+    "candidate_index": 2
+  },
+  "open_0052": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 3,
+    "candidate_index": 3
+  },
+  "open_0053": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 13,
+    "candidate_index": 4
+  },
+  "open_0054": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 9,
+    "candidate_index": 1
+  },
+  "open_0055": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 9,
+    "candidate_index": 0
+  },
+  "open_0056": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 11,
+    "candidate_index": 0
+  },
+  "open_0057": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 2,
+    "candidate_index": 0
+  },
+  "open_0058": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 18,
+    "candidate_index": 0
+  },
+  "open_0059": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 1,
+    "candidate_index": 1
+  },
+  "open_0060": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 17,
+    "candidate_index": 3
+  },
+  "open_0061": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 12,
+    "candidate_index": 1
+  },
+  "open_0062": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 8,
+    "candidate_index": 4
+  },
+  "open_0063": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 4,
+    "candidate_index": 1
+  },
+  "open_0064": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 4,
+    "candidate_index": 2
+  },
+  "open_0065": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 9,
+    "candidate_index": 3
+  },
+  "open_0066": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 5,
+    "candidate_index": 4
+  },
+  "open_0067": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 2,
+    "candidate_index": 1
+  },
+  "open_0068": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 7,
+    "candidate_index": 0
+  },
+  "open_0069": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 0,
+    "candidate_index": 2
+  },
+  "open_0070": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 5,
+    "candidate_index": 4
+  },
+  "open_0071": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 1,
+    "candidate_index": 2
+  },
+  "open_0072": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 6,
+    "candidate_index": 3
+  },
+  "open_0073": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 13,
+    "candidate_index": 3
+  },
+  "open_0074": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 3,
+    "candidate_index": 0
+  },
+  "open_0075": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 8,
+    "candidate_index": 2
+  },
+  "open_0076": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 18,
+    "candidate_index": 4
+  },
+  "open_0077": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 9,
+    "candidate_index": 1
+  },
+  "open_0078": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 12,
+    "candidate_index": 4
+  },
+  "open_0079": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 11,
+    "candidate_index": 3
+  },
+  "open_0080": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 19,
+    "candidate_index": 3
+  },
+  "open_0081": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 6,
+    "candidate_index": 0
+  },
+  "open_0082": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 10,
+    "candidate_index": 4
+  },
+  "open_0083": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 3,
+    "candidate_index": 4
+  },
+  "open_0084": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 6,
+    "candidate_index": 4
+  },
+  "open_0085": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 2,
+    "candidate_index": 0
+  },
+  "open_0086": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 11,
+    "candidate_index": 0
+  },
+  "open_0087": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 16,
+    "candidate_index": 3
+  },
+  "open_0088": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 13,
+    "candidate_index": 3
+  },
+  "open_0089": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 10,
+    "candidate_index": 1
+  },
+  "open_0090": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 17,
+    "candidate_index": 4
+  },
+  "open_0091": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 11,
+    "candidate_index": 4
+  },
+  "open_0092": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 18,
+    "candidate_index": 1
+  },
+  "open_0093": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 19,
+    "candidate_index": 2
+  },
+  "open_0094": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 18,
+    "candidate_index": 2
+  },
+  "open_0095": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 4,
+    "candidate_index": 0
+  },
+  "open_0096": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 16,
+    "candidate_index": 1
+  },
+  "open_0097": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 17,
+    "candidate_index": 3
+  },
+  "open_0098": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 15,
+    "candidate_index": 3
+  },
+  "open_0099": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 1,
+    "candidate_index": 4
+  },
+  "open_0100": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 12,
+    "candidate_index": 1
+  },
+  "open_0101": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 6,
+    "candidate_index": 4
+  },
+  "open_0102": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 14,
+    "candidate_index": 0
+  },
+  "open_0103": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 16,
+    "candidate_index": 0
+  },
+  "open_0104": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 0,
+    "candidate_index": 4
+  },
+  "open_0105": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 1,
+    "candidate_index": 3
+  },
+  "open_0106": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 16,
+    "candidate_index": 2
+  },
+  "open_0107": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 7,
+    "candidate_index": 2
+  },
+  "open_0108": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 15,
+    "candidate_index": 1
+  },
+  "open_0109": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 6,
+    "candidate_index": 1
+  },
+  "open_0110": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 14,
+    "candidate_index": 4
+  },
+  "open_0111": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 8,
+    "candidate_index": 1
+  },
+  "open_0112": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 10,
+    "candidate_index": 0
+  },
+  "open_0113": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 13,
+    "candidate_index": 4
+  },
+  "open_0114": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 15,
+    "candidate_index": 3
+  },
+  "open_0115": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 2,
+    "candidate_index": 2
+  },
+  "open_0116": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 8,
+    "candidate_index": 1
+  },
+  "open_0117": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 7,
+    "candidate_index": 4
+  },
+  "open_0118": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 15,
+    "candidate_index": 1
+  },
+  "open_0119": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 9,
+    "candidate_index": 2
+  },
+  "open_0120": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 17,
+    "candidate_index": 1
+  },
+  "open_0121": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 9,
+    "candidate_index": 4
+  },
+  "open_0122": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 5,
+    "candidate_index": 2
+  },
+  "open_0123": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 14,
+    "candidate_index": 0
+  },
+  "open_0124": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 4,
+    "candidate_index": 0
+  },
+  "open_0125": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 1,
+    "candidate_index": 1
+  },
+  "open_0126": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 8,
+    "candidate_index": 3
+  },
+  "open_0127": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 14,
+    "candidate_index": 1
+  },
+  "open_0128": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 6,
+    "candidate_index": 2
+  },
+  "open_0129": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 15,
+    "candidate_index": 0
+  },
+  "open_0130": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 18,
+    "candidate_index": 1
+  },
+  "open_0131": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 5,
+    "candidate_index": 3
+  },
+  "open_0132": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 5,
+    "candidate_index": 2
+  },
+  "open_0133": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 18,
+    "candidate_index": 4
+  },
+  "open_0134": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 16,
+    "candidate_index": 3
+  },
+  "open_0135": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 4,
+    "candidate_index": 1
+  },
+  "open_0136": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 10,
+    "candidate_index": 0
+  },
+  "open_0137": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 3,
+    "candidate_index": 1
+  },
+  "open_0138": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 7,
+    "candidate_index": 2
+  },
+  "open_0139": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 12,
+    "candidate_index": 2
+  },
+  "open_0140": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 11,
+    "candidate_index": 2
+  },
+  "open_0141": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 9,
+    "candidate_index": 4
+  },
+  "open_0142": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 3,
+    "candidate_index": 2
+  },
+  "open_0143": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 17,
+    "candidate_index": 0
+  },
+  "open_0144": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 12,
+    "candidate_index": 3
+  },
+  "open_0145": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 17,
+    "candidate_index": 2
+  },
+  "open_0146": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 5,
+    "candidate_index": 3
+  },
+  "open_0147": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 0,
+    "candidate_index": 0
+  },
+  "open_0148": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 0,
+    "candidate_index": 4
+  },
+  "open_0149": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 4,
+    "candidate_index": 4
+  },
+  "open_0150": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 0,
+    "candidate_index": 3
+  },
+  "open_0151": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 8,
+    "candidate_index": 2
+  },
+  "open_0152": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 3,
+    "candidate_index": 1
+  },
+  "open_0153": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 19,
+    "candidate_index": 0
+  },
+  "open_0154": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 7,
+    "candidate_index": 0
+  },
+  "open_0155": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 3,
+    "candidate_index": 0
+  },
+  "open_0156": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 18,
+    "candidate_index": 0
+  },
+  "open_0157": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 8,
+    "candidate_index": 3
+  },
+  "open_0158": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 10,
+    "candidate_index": 3
+  },
+  "open_0159": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 12,
+    "candidate_index": 0
+  },
+  "open_0160": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 16,
+    "candidate_index": 2
+  },
+  "open_0161": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 2,
+    "candidate_index": 3
+  },
+  "open_0162": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 18,
+    "candidate_index": 2
+  },
+  "open_0163": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 14,
+    "candidate_index": 3
+  },
+  "open_0164": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 9,
+    "candidate_index": 0
+  },
+  "open_0165": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 4,
+    "candidate_index": 2
+  },
+  "open_0166": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 17,
+    "candidate_index": 1
+  },
+  "open_0167": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 3,
+    "candidate_index": 4
+  },
+  "open_0168": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 5,
+    "candidate_index": 1
+  },
+  "open_0169": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 16,
+    "candidate_index": 1
+  },
+  "open_0170": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 7,
+    "candidate_index": 3
+  },
+  "open_0171": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 11,
+    "candidate_index": 3
+  },
+  "open_0172": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 7,
+    "candidate_index": 3
+  },
+  "open_0173": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 13,
+    "candidate_index": 0
+  },
+  "open_0174": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 12,
+    "candidate_index": 2
+  },
+  "open_0175": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 5,
+    "candidate_index": 0
+  },
+  "open_0176": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 17,
+    "candidate_index": 0
+  },
+  "open_0177": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 14,
+    "candidate_index": 3
+  },
+  "open_0178": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 7,
+    "candidate_index": 1
+  },
+  "open_0179": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 6,
+    "candidate_index": 1
+  },
+  "open_0180": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 11,
+    "candidate_index": 1
+  },
+  "open_0181": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 10,
+    "candidate_index": 1
+  },
+  "open_0182": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 18,
+    "candidate_index": 3
+  },
+  "open_0183": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 4,
+    "candidate_index": 4
+  },
+  "open_0184": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 15,
+    "candidate_index": 4
+  },
+  "open_0185": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 1,
+    "candidate_index": 0
+  },
+  "open_0186": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 5,
+    "candidate_index": 1
+  },
+  "open_0187": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 6,
+    "candidate_index": 2
+  },
+  "open_0188": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 13,
+    "candidate_index": 2
+  },
+  "open_0189": {
+    "source_file": "gemma-3-12b-it-20260925T060938Z.json",
+    "model": "google/gemma-3-12b-it",
+    "batch_index": 2,
+    "candidate_index": 1
+  },
+  "open_0190": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 1,
+    "candidate_index": 4
+  },
+  "open_0191": {
+    "source_file": "qwen3-14b-20260925T060936Z.json",
+    "model": "Qwen/Qwen3-14B",
+    "batch_index": 0,
+    "candidate_index": 0
+  }
+}

@@ -12,6 +12,7 @@ dependencies:
   - pip:
       - openai          # GPT (Responses API)
       - google-genai    # Gemini (unified SDK)
+      - stanza          # VPC filtering in pilot/open_generation_oneshot.py
       # - anthropic           # add back if you wire up a Claude provider in llm.py
 
   # --- dataset-collection track only (PLAN.md), currently paused ---

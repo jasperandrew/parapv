@@ -38,5 +38,9 @@ Thumbs.db
 # remove the line below to track it.
 data/external/
 
+# Candidate index derived locally from the suspect-provenance PV workbook.
+# It contains no definitions/examples but is still not a distributable source.
+pilot/data/suspect_xlsx_multisense_candidates.json
+
 # NOTE: pilot/results/ IS tracked on purpose — corpus_blind*.csv hold hand annotations,
 # and the cached *.jsonl model outputs represent real API spend. Don't ignore them.

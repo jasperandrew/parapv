@@ -10,10 +10,18 @@ One script, the whole corpus pipeline as subcommands:
   python pilot/corpus.py annotate [--fresh]       # interactive blind annotator (no API)
   python pilot/corpus.py fresh --make             # sample a fresh non-overlapping slice + run v2 (LLM)
   python pilot/corpus.py fresh --score            # score the fresh slice vs v2 (no API)
+  python pilot/corpus.py pairs --make             # enumerate repeated PV lemmas in GUM (no API)
+  python pilot/corpus.py pairs --run              # annotate every enumerated token (LLM calls)
+  python pilot/corpus.py pairs --select           # retain strict high/low within-PV contrasts (no API)
+  python pilot/corpus.py pairs --review           # make blinded human review sheet (no API)
 
 `blind`/`annotate` give the anchoring-free agreement number (model output hidden); `verdict` is
 the quicker ok/fix protocol vs the shown model; `fresh` is the out-of-sample re-validation of the
 decoupled (v2) token prompt.
+
+`pairs` is the corpus-first minimal-pair workflow. It never asks an LLM to invent a
+pair: it groups naturally occurring GUM tokens by PV lemma, scores each token with
+the fixed typology prompt, then selects only opposing compositionality ratings.
 """
 from __future__ import annotations
 
@@ -24,6 +32,7 @@ import random
 import re
 import sys
 from collections import defaultdict
+from concurrent.futures import ThreadPoolExecutor, as_completed
 
 import common as C
 from typology import derive_overall, PARTICLE_FUNCS, SYSTEM_TOKEN, elicit
@@ -38,8 +47,11 @@ CORPUS_TYPOLOGY_JSONL = C.RESULTS_CORPUS / "corpus_typology.jsonl"
 # =========================================================================== #
 GUM = C.PROJECT_DIR / "data" / "external" / "gum"
 GUM_FILES = [GUM / "en_gum-ud-dev.conllu", GUM / "en_gum-ud-test.conllu"]
+# Kept separate from GUM_FILES so the validated dev/test pilot artifacts remain stable.
+DISCOVERY_GUM_FILES = [GUM / "en_gum-ud-train.conllu", *GUM_FILES]
 FULL_OUT = C.DATA_DIR / "corpus_pvs.jsonl"
 SAMPLE_OUT = C.DATA_DIR / "corpus_items.jsonl"
+DISCOVERY_OUT = C.DATA_DIR / "corpus_discovery_pvs.jsonl"
 N_SAMPLE = 80
 
 
@@ -65,10 +77,10 @@ def parse_conllu(path):
         yield sid, text, toks
 
 
-def extract():
+def extract(files=GUM_FILES):
     out = []
     seen = set()
-    for path in GUM_FILES:
+    for path in files:
         for sid, text, toks in parse_conllu(path):
             for t in toks.values():
                 if t["deprel"] != "compound:prt":
@@ -299,6 +311,204 @@ def _model_verb_label(vc):
 
 def _norm_pf(s): return PF_ALIASES.get(s.strip().lower())
 def _norm_verb(s): return VERB_ALIASES.get(s.strip().lower())
+
+
+# =========================================================================== #
+# subcommand: pairs  (corpus-first same-PV contrast discovery)
+# =========================================================================== #
+PAIR_ITEMS = C.DATA_DIR / "corpus_multisense_items.jsonl"
+PAIR_RATINGS = C.RESULTS_CORPUS / "corpus_multisense_typology.jsonl"
+PAIR_CANDIDATES = C.RESULTS_CORPUS / "corpus_multisense_pair_candidates.jsonl"
+PAIR_REVIEW = C.RESULTS_CORPUS / "corpus_multisense_pair_review.csv"
+PAIR_REVIEW_INSTRUCTIONS = C.RESULTS_CORPUS / "corpus_multisense_pair_review_INSTRUCTIONS.md"
+
+
+def _pair_paths(full_corpus):
+    """Keep full-corpus discovery separate from the validated dev/test pilot."""
+    if not full_corpus:
+        return PAIR_ITEMS, PAIR_RATINGS, PAIR_CANDIDATES, PAIR_REVIEW, PAIR_REVIEW_INSTRUCTIONS
+    return (
+        C.DATA_DIR / "corpus_discovery_multisense_items.jsonl",
+        C.RESULTS_CORPUS / "corpus_discovery_multisense_typology.jsonl",
+        C.RESULTS_CORPUS / "corpus_discovery_pair_candidates.jsonl",
+        C.RESULTS_CORPUS / "corpus_discovery_pair_review.csv",
+        C.RESULTS_CORPUS / "corpus_discovery_pair_review_INSTRUCTIONS.md",
+    )
+
+
+def _pair_load_ratings(ratings_path):
+    if not ratings_path.exists():
+        return {}
+    return {r["id"]: r for r in
+            (json.loads(line) for line in ratings_path.read_text().splitlines() if line.strip())}
+
+
+def pairs_make(full_corpus=False):
+    """Enumerate every non-noise GUM token whose PV lemma occurs at least twice."""
+    items_path, _, _, _, _ = _pair_paths(full_corpus)
+    if items_path.exists():
+        print(f"REFUSING to overwrite {items_path.name}; remove it to regenerate.")
+        return
+    source = FULL_OUT
+    if full_corpus:
+        if not DISCOVERY_OUT.exists():
+            missing = [p.name for p in DISCOVERY_GUM_FILES if not p.exists()]
+            if missing:
+                print(f"Missing GUM files: {', '.join(missing)}")
+                return
+            extracted = extract(DISCOVERY_GUM_FILES)
+            DISCOVERY_OUT.write_text("\n".join(json.dumps(r) for r in extracted) + "\n")
+            print(f"wrote {DISCOVERY_OUT.name}: {len(extracted)} all-split GUM PV occurrences")
+        source = DISCOVERY_OUT
+    rows = [r for r in C.load_items(source) if r["particle"] not in NOISE]
+    counts = defaultdict(int)
+    for r in rows:
+        counts[r["pv"]] += 1
+    selected = [r for r in rows if counts[r["pv"]] >= 2]
+    for i, r in enumerate(selected):
+        r["id"] = f"gum_ms_{i:03d}"
+    items_path.write_text("\n".join(json.dumps(r) for r in selected) + "\n")
+    print(f"wrote {items_path.name}: {len(selected)} occurrences from "
+          f"{len({r['pv'] for r in selected})} repeated PV lemmas")
+    print("These are corpus candidates, not yet sense-distinct or human-validated.")
+
+
+def pairs_run(limit=None, full_corpus=False, workers=1):
+    """Score the enumerated corpus candidates, appending only missing IDs."""
+    items_path, ratings_path, _, _, _ = _pair_paths(full_corpus)
+    if not items_path.exists():
+        print(f"{items_path.name} not found; run: python pilot/corpus.py pairs --make" +
+              (" --full" if full_corpus else ""))
+        return
+    C.RESULTS_CORPUS.mkdir(parents=True, exist_ok=True)
+    model = C.load_config()["probe"]["model"]
+    items = C.load_items(items_path)
+    done = _pair_load_ratings(ratings_path)
+    todo = [r for r in items if r["id"] not in done or done[r["id"]].get("particle_function") == "ERROR"]
+    if limit is not None:
+        todo = todo[:limit]
+    n_ok = len(done) - sum(r.get("particle_function") == "ERROR" for r in done.values())
+    print(f"[pairs] scoring {len(todo)} tokens (cached {n_ok}; retrying errors); model={model}")
+    def score(it):
+        try:
+            user = (f'Sentence: "{it["sentence"]}"\nTarget phrasal verb: "{it["pv"]}" '
+                    f'(verb="{it["verb"]}" appearing as "{it.get("verb_surface", it["verb"])}", '
+                    f'particle="{it["particle"]}"). Decompose its use in this sentence.')
+            return {**it, **elicit(SYSTEM_TOKEN, user, model), "model": model}
+        except Exception as e:
+            return {**it, "verb_contribution": None, "particle_function": "ERROR",
+                    "overall": "ERROR", "particle_analysis": str(e)[:160],
+                    "verb_analysis": "", "model": model}
+
+    with open(ratings_path, "a") as fh, ThreadPoolExecutor(max_workers=workers) as pool:
+        futures = [pool.submit(score, it) for it in todo]
+        for i, future in enumerate(as_completed(futures), 1):
+            rec = future.result()
+            fh.write(json.dumps(rec) + "\n"); fh.flush()
+            print(f"  [{i}/{len(todo)}] {rec['pv']:16s} vc={rec['verb_contribution']}  "
+                  f"{rec['particle_function']:<20} -> {rec['overall']}")
+
+
+def _is_high_contrast(r):
+    return (isinstance(r.get("verb_contribution"), (int, float)) and
+            r["verb_contribution"] >= 0.67 and
+            r.get("particle_function") == "spatial-directional" and
+            r.get("overall") == "compositional")
+
+
+def _is_low_contrast(r):
+    return (isinstance(r.get("verb_contribution"), (int, float)) and
+            r["verb_contribution"] <= 0.33 and
+            r.get("particle_function") in {"aspectual-completive", "idiomatic"} and
+            r.get("overall") == "non-compositional")
+
+
+def pairs_select(same_surface=False, full_corpus=False):
+    """Write all strict within-lemma high/low corpus contrasts, ranked by score gap."""
+    items_path, ratings_path, candidates_path, _, _ = _pair_paths(full_corpus)
+    if not items_path.exists() or not ratings_path.exists():
+        print("Need corpus candidates and ratings first: pairs --make, then pairs --run.")
+        return
+    groups = defaultdict(list)
+    for r in _pair_load_ratings(ratings_path).values():
+        if _is_high_contrast(r) or _is_low_contrast(r):
+            groups[r["pv"]].append(r)
+    candidates = []
+    for pv, rows in groups.items():
+        for high in (r for r in rows if _is_high_contrast(r)):
+            for low in (r for r in rows if _is_low_contrast(r)):
+                if same_surface and high.get("verb_surface", "").lower() != low.get("verb_surface", "").lower():
+                    continue
+                candidates.append({
+                    "pv": pv,
+                    "same_verb_surface": high.get("verb_surface", "").lower() == low.get("verb_surface", "").lower(),
+                    "verb_contribution_gap": round(high["verb_contribution"] - low["verb_contribution"], 3),
+                    "high": high,
+                    "low": low,
+                })
+    candidates.sort(key=lambda r: (-r["verb_contribution_gap"], r["pv"], r["high"]["id"], r["low"]["id"]))
+    # One GUM sentence can contain the same PV more than once. Keep its strongest
+    # token-level contrast once, rather than presenting duplicated sentence pairs.
+    unique = {}
+    for candidate in candidates:
+        key = (candidate["pv"], candidate["high"]["sentence"], candidate["low"]["sentence"])
+        unique.setdefault(key, candidate)
+    # A high-frequency PV may yield many equivalent high×low combinations. The
+    # study unit is one strongest contrast per lemma, not every cross-product.
+    best_by_pv = {}
+    for candidate in unique.values():
+        pv = candidate["pv"]
+        if (pv not in best_by_pv or
+                candidate["verb_contribution_gap"] > best_by_pv[pv]["verb_contribution_gap"]):
+            best_by_pv[pv] = candidate
+    candidates = sorted(best_by_pv.values(),
+                        key=lambda r: (-r["verb_contribution_gap"], r["pv"]))
+    candidates_path.write_text("\n".join(json.dumps(r) for r in candidates) +
+                               ("\n" if candidates else ""))
+    mode = "same verb surface only" if same_surface else "all inflections"
+    print(f"wrote {len(candidates)} strict high/low pairs -> {candidates_path.name} ({mode})")
+    print("Next: blind human annotation of selected pairs before training or evaluation.")
+
+
+def pairs_review(full_corpus=False):
+    """Make a blinded human review sheet for the deterministic candidate set."""
+    _, ratings_path, candidates_path, review_path, instructions_path = _pair_paths(full_corpus)
+    if not candidates_path.exists():
+        print("No selected candidates yet; run: python pilot/corpus.py pairs --select")
+        return
+    if review_path.exists():
+        print(f"REFUSING to overwrite {review_path.name}; remove it to regenerate.")
+        return
+    candidates = [json.loads(line) for line in candidates_path.read_text().splitlines() if line.strip()]
+    rng = random.Random(0)
+    with open(review_path, "w", newline="") as fh:
+        writer = csv.writer(fh)
+        writer.writerow(["id", "pv", "verb", "particle", "sentence_a", "sentence_b",
+                         "a_particle_function", "a_verb_sense", "b_particle_function",
+                         "b_verb_sense", "different_senses(y/n)",
+                         "same_verb_particle_construction(y/n)", "notes"])
+        for i, candidate in enumerate(candidates):
+            left, right = candidate["high"], candidate["low"]
+            if rng.choice((False, True)):
+                left, right = right, left
+            verb, particle = C.split_pv(candidate["pv"])
+            writer.writerow([f"pair_{i:03d}", candidate["pv"], verb, particle,
+                             left["sentence"], right["sentence"], "", "", "", "", "", "", ""])
+    instructions_path.write_text(f"""# Blinded Candidate Review
+
+Do not inspect `{ratings_path.name}` or `{candidates_path.name}`
+while completing this sheet. For each sentence independently, apply the corpus blind rubric:
+
+- `particle_function`: spatial-directional | aspectual-completive | idiomatic
+- `verb_sense`: literal | partly-bleached | idiomatic
+
+Then mark whether the two sentences select different senses and whether they use the same
+verb-particle construction. Mark the latter `n` if one use requires an added preposition or
+complement construction that changes the target (for example, `come up with`). Leave genuinely
+ambiguous cases blank and explain why in `notes`.
+""")
+    print(f"wrote blinded review sheet -> {review_path.name}")
+    print(f"wrote instructions -> {instructions_path.name}")
 
 
 RUBRIC = """\
@@ -726,6 +936,18 @@ def main():
     pf = sub.add_parser("fresh", help="out-of-sample re-validation: --make / --score")
     pf.add_argument("--make", action="store_true")
     pf.add_argument("--score", action="store_true")
+    pp = sub.add_parser("pairs", help="corpus-first same-PV contrast discovery")
+    pp.add_argument("--make", action="store_true", help="enumerate repeated PV lemmas (no API)")
+    pp.add_argument("--run", action="store_true", help="score enumerated tokens (LLM calls)")
+    pp.add_argument("--limit", type=int, help="with --run, score at most this many uncached tokens")
+    pp.add_argument("--workers", type=int, default=1,
+                    help="with --run, concurrent API calls (default: 1)")
+    pp.add_argument("--select", action="store_true", help="select strict high/low contrasts (no API)")
+    pp.add_argument("--review", action="store_true", help="write blinded human review sheet (no API)")
+    pp.add_argument("--full", action="store_true",
+                    help="use all local GUM splits; writes separate discovery artifacts")
+    pp.add_argument("--same-surface", action="store_true",
+                    help="with --select, require the same inflected verb surface")
     args = ap.parse_args()
 
     if args.cmd == "extract":
@@ -750,6 +972,24 @@ def main():
             fresh_score()
         else:
             ap.error("fresh needs --make or --score")
+    elif args.cmd == "pairs":
+        actions = sum((args.make, args.run, args.select, args.review))
+        if actions != 1:
+            ap.error("pairs needs exactly one of --make, --run, --select, or --review")
+        if args.same_surface and not args.select:
+            ap.error("--same-surface requires pairs --select")
+        if args.limit is not None and (not args.run or args.limit < 1):
+            ap.error("--limit needs pairs --run and a positive value")
+        if args.workers < 1:
+            ap.error("--workers must be positive")
+        if args.make:
+            pairs_make(full_corpus=args.full)
+        elif args.run:
+            pairs_run(limit=args.limit, full_corpus=args.full, workers=args.workers)
+        elif args.select:
+            pairs_select(same_surface=args.same_surface, full_corpus=args.full)
+        else:
+            pairs_review(full_corpus=args.full)
 
 
 if __name__ == "__main__":

@@ -1,0 +1,762 @@
+{
+  "run_id": "20260925T060936Z",
+  "status": "complete",
+  "started_at_utc": "2026-09-25T06:09:36.118164+00:00",
+  "model": "Qwen/Qwen3-14B",
+  "model_revision": "40c069824f4251a91eefaf281ebe4c544efd3e18",
+  "parameters": {
+    "n_batches": 20,
+    "pairs_per_batch": 5,
+    "temperature": 0.8,
+    "max_new_tokens": 1024
+  },
+  "environment": {
+    "transformers": "5.17.0",
+    "torch": "2.11.0+cu128",
+    "gpu": "NVIDIA L4"
+  },
+  "prompt": "Generate 5 distinct English minimal-pair candidates involving phrasal verbs.\n\nRequirements:\n- Choose a different two-word verb-particle form for each candidate.\n- Within each candidate, both sentences must contain the exact same contiguous verb-particle surface form exactly once. The shared form may be inflected, but it must be identical in both sentences.\n- Copy that exact shared string into surface_form. Use pv for its lemma.\n- The two sentences must use different senses of that same phrasal verb, with one likely compositional and the other likely non-compositional. Do not identify which is which.\n- Keep each sentence under 20 words.\n- Do not use a phrasal-prepositional construction. A candidate is invalid if the target form is immediately followed by a preposition, such as 'with', 'into', or 'after'.\n- Return JSON only: an array of objects. Each object has exactly these keys: pv, surface_form, sentence_a, sentence_b.\n",
+  "batches": [
+    {
+      "batch_index": 0,
+      "seed": 10000,
+      "raw_response": "```json\n[\n  {\n    \"pv\": \"blow up\",\n    \"surface_form\": \"blow up\",\n    \"sentence_a\": \"The scientist decided to blow up the old building to make way for a new library.\",\n    \"sentence_b\": \"The argument between the two friends blew up into a full-blown fight.\"\n  },\n  {\n    \"pv\": \"run into\",\n    \"surface_form\": \"run into\",\n    \"sentence_a\": \"I ran into an old friend while traveling in Europe.\",\n    \"sentence_b\": \"The software bug caused the system to run into an error and crash.\"\n  },\n  {\n    \"pv\": \"set off\",\n    \"surface_form\": \"set off\",\n    \"sentence_a\": \"The alarm set off a fire drill in the office building.\",\n    \"sentence_b\": \"She set off on a solo journey across the desert.\"\n  },\n  {\n    \"pv\": \"give away\",\n    \"surface_form\": \"give away\",\n    \"sentence_a\": \"He gave away all his old clothes to charity.\",\n    \"sentence_b\": \"The magician gave away the secret of his trick during the performance.\"\n  },\n  {\n    \"pv\": \"take down\",\n    \"surface_form\": \"take down\",\n    \"sentence_a\": \"The crew took down the scaffolding after the construction was finished.\",\n    \"sentence_b\": \"The critic took down the celebrity in a scathing review.\"\n  }\n]\n```",
+      "candidates": [
+        {
+          "pv": "blow up",
+          "surface_form": "blow up",
+          "sentence_a": "The scientist decided to blow up the old building to make way for a new library.",
+          "sentence_b": "The argument between the two friends blew up into a full-blown fight."
+        },
+        {
+          "pv": "run into",
+          "surface_form": "run into",
+          "sentence_a": "I ran into an old friend while traveling in Europe.",
+          "sentence_b": "The software bug caused the system to run into an error and crash."
+        },
+        {
+          "pv": "set off",
+          "surface_form": "set off",
+          "sentence_a": "The alarm set off a fire drill in the office building.",
+          "sentence_b": "She set off on a solo journey across the desert."
+        },
+        {
+          "pv": "give away",
+          "surface_form": "give away",
+          "sentence_a": "He gave away all his old clothes to charity.",
+          "sentence_b": "The magician gave away the secret of his trick during the performance."
+        },
+        {
+          "pv": "take down",
+          "surface_form": "take down",
+          "sentence_a": "The crew took down the scaffolding after the construction was finished.",
+          "sentence_b": "The critic took down the celebrity in a scathing review."
+        }
+      ]
+    },
+    {
+      "batch_index": 1,
+      "seed": 10001,
+      "raw_response": "[\n  {\n    \"pv\": \"run out\",\n    \"surface_form\": \"run out\",\n    \"sentence_a\": \"The candle ran out just as the power went off.\",\n    \"sentence_b\": \"We need to run out before the store closes.\"\n  },\n  {\n    \"pv\": \"break down\",\n    \"surface_form\": \"break down\",\n    \"sentence_a\": \"The old car broke down on the highway.\",\n    \"sentence_b\": \"The argument broke down after hours of discussion.\"\n  },\n  {\n    \"pv\": \"get over\",\n    \"surface_form\": \"get over\",\n    \"sentence_a\": \"She finally got over her fear of flying.\",\n    \"sentence_b\": \"I need to get over this cold by tomorrow.\"\n  },\n  {\n    \"pv\": \"give up\",\n    \"surface_form\": \"give up\",\n    \"sentence_a\": \"He gave up his job to pursue art.\",\n    \"sentence_b\": \"Don't give up on your dreams.\"\n  },\n  {\n    \"pv\": \"take off\",\n    \"surface_form\": \"take off\",\n    \"sentence_a\": \"The plane took off just after noon.\",\n    \"sentence_b\": \"She took off her hat to show respect.\"\n  }\n]",
+      "candidates": [
+        {
+          "pv": "run out",
+          "surface_form": "run out",
+          "sentence_a": "The candle ran out just as the power went off.",
+          "sentence_b": "We need to run out before the store closes."
+        },
+        {
+          "pv": "break down",
+          "surface_form": "break down",
+          "sentence_a": "The old car broke down on the highway.",
+          "sentence_b": "The argument broke down after hours of discussion."
+        },
+        {
+          "pv": "get over",
+          "surface_form": "get over",
+          "sentence_a": "She finally got over her fear of flying.",
+          "sentence_b": "I need to get over this cold by tomorrow."
+        },
+        {
+          "pv": "give up",
+          "surface_form": "give up",
+          "sentence_a": "He gave up his job to pursue art.",
+          "sentence_b": "Don't give up on your dreams."
+        },
+        {
+          "pv": "take off",
+          "surface_form": "take off",
+          "sentence_a": "The plane took off just after noon.",
+          "sentence_b": "She took off her hat to show respect."
+        }
+      ]
+    },
+    {
+      "batch_index": 2,
+      "seed": 10002,
+      "raw_response": "[\n  {\n    \"pv\": \"blow up\",\n    \"surface_form\": \"blow up\",\n    \"sentence_a\": \"The scientist blew up the balloon with a pump.\",\n    \"sentence_b\": \"The argument between them blew up into a shouting match.\"\n  },\n  {\n    \"pv\": \"run into\",\n    \"surface_form\": \"run into\",\n    \"sentence_a\": \"I ran into an old friend while traveling.\",\n    \"sentence_b\": \"The car ran into a tree and was totaled.\"\n  },\n  {\n    \"pv\": \"give away\",\n    \"surface_form\": \"give away\",\n    \"sentence_a\": \"She gave away her old clothes to charity.\",\n    \"sentence_b\": \"He gave away the secret under pressure.\"\n  },\n  {\n    \"pv\": \"break down\",\n    \"surface_form\": \"break down\",\n    \"sentence_a\": \"The car broke down on the highway.\",\n    \"sentence_b\": \"The argument broke down after hours of discussion.\"\n  },\n  {\n    \"pv\": \"set off\",\n    \"surface_form\": \"set off\",\n    \"sentence_a\": \"The alarm set off a fire drill.\",\n    \"sentence_b\": \"She set off on a journey at dawn.\"\n  }\n]",
+      "candidates": [
+        {
+          "pv": "blow up",
+          "surface_form": "blow up",
+          "sentence_a": "The scientist blew up the balloon with a pump.",
+          "sentence_b": "The argument between them blew up into a shouting match."
+        },
+        {
+          "pv": "run into",
+          "surface_form": "run into",
+          "sentence_a": "I ran into an old friend while traveling.",
+          "sentence_b": "The car ran into a tree and was totaled."
+        },
+        {
+          "pv": "give away",
+          "surface_form": "give away",
+          "sentence_a": "She gave away her old clothes to charity.",
+          "sentence_b": "He gave away the secret under pressure."
+        },
+        {
+          "pv": "break down",
+          "surface_form": "break down",
+          "sentence_a": "The car broke down on the highway.",
+          "sentence_b": "The argument broke down after hours of discussion."
+        },
+        {
+          "pv": "set off",
+          "surface_form": "set off",
+          "sentence_a": "The alarm set off a fire drill.",
+          "sentence_b": "She set off on a journey at dawn."
+        }
+      ]
+    },
+    {
+      "batch_index": 3,
+      "seed": 10003,
+      "raw_response": "[\n  {\n    \"pv\": \"give up\",\n    \"surface_form\": \"gave up\",\n    \"sentence_a\": \"She gave up her dream after years of struggle.\",\n    \"sentence_b\": \"He gave up the password when asked by the police.\"\n  },\n  {\n    \"pv\": \"take on\",\n    \"surface_form\": \"take on\",\n    \"sentence_a\": \"The company took on new employees last month.\",\n    \"sentence_b\": \"She took on the role of manager unexpectedly.\"\n  },\n  {\n    \"pv\": \"run into\",\n    \"surface_form\": \"ran into\",\n    \"sentence_a\": \"I ran into an old friend while traveling.\",\n    \"sentence_b\": \"The project ran into delays due to funding issues.\"\n  },\n  {\n    \"pv\": \"set back\",\n    \"surface_form\": \"set back\",\n    \"sentence_a\": \"The storm set back the construction by a week.\",\n    \"sentence_b\": \"His illness set back his training progress.\"\n  },\n  {\n    \"pv\": \"look after\",\n    \"surface_form\": \"look after\",\n    \"sentence_a\": \"Can you look after my dog while I'm away?\",\n    \"sentence_b\": \"The nurse was looking after the patient all night.\"\n  }\n]",
+      "candidates": [
+        {
+          "pv": "give up",
+          "surface_form": "gave up",
+          "sentence_a": "She gave up her dream after years of struggle.",
+          "sentence_b": "He gave up the password when asked by the police."
+        },
+        {
+          "pv": "take on",
+          "surface_form": "take on",
+          "sentence_a": "The company took on new employees last month.",
+          "sentence_b": "She took on the role of manager unexpectedly."
+        },
+        {
+          "pv": "run into",
+          "surface_form": "ran into",
+          "sentence_a": "I ran into an old friend while traveling.",
+          "sentence_b": "The project ran into delays due to funding issues."
+        },
+        {
+          "pv": "set back",
+          "surface_form": "set back",
+          "sentence_a": "The storm set back the construction by a week.",
+          "sentence_b": "His illness set back his training progress."
+        },
+        {
+          "pv": "look after",
+          "surface_form": "look after",
+          "sentence_a": "Can you look after my dog while I'm away?",
+          "sentence_b": "The nurse was looking after the patient all night."
+        }
+      ]
+    },
+    {
+      "batch_index": 4,
+      "seed": 10004,
+      "raw_response": "```json\n[\n  {\n    \"pv\": \"break down\",\n    \"surface_form\": \"break down\",\n    \"sentence_a\": \"The engine broke down on the highway.\",\n    \"sentence_b\": \"They broke down the problem into smaller parts.\"\n  },\n  {\n    \"pv\": \"run out\",\n    \"surface_form\": \"run out\",\n    \"sentence_a\": \"We ran out of time to finish the project.\",\n    \"sentence_b\": \"The candle ran out after the power went off.\"\n  },\n  {\n    \"pv\": \"back up\",\n    \"surface_form\": \"back up\",\n    \"sentence_a\": \"Please back up your files before the update.\",\n    \"sentence_b\": \"The car backed up into the parking lot.\"\n  },\n  {\n    \"pv\": \"give up\",\n    \"surface_form\": \"give up\",\n    \"sentence_a\": \"He gave up his seat to the elderly woman.\",\n    \"sentence_b\": \"She decided to give up her old habits.\"\n  },\n  {\n    \"pv\": \"set off\",\n    \"surface_form\": \"set off\",\n    \"sentence_a\": \"The alarm set off the fire sprinklers.\",\n    \"sentence_b\": \"They set off on a journey at dawn.\"\n  }\n]\n```",
+      "candidates": [
+        {
+          "pv": "break down",
+          "surface_form": "break down",
+          "sentence_a": "The engine broke down on the highway.",
+          "sentence_b": "They broke down the problem into smaller parts."
+        },
+        {
+          "pv": "run out",
+          "surface_form": "run out",
+          "sentence_a": "We ran out of time to finish the project.",
+          "sentence_b": "The candle ran out after the power went off."
+        },
+        {
+          "pv": "back up",
+          "surface_form": "back up",
+          "sentence_a": "Please back up your files before the update.",
+          "sentence_b": "The car backed up into the parking lot."
+        },
+        {
+          "pv": "give up",
+          "surface_form": "give up",
+          "sentence_a": "He gave up his seat to the elderly woman.",
+          "sentence_b": "She decided to give up her old habits."
+        },
+        {
+          "pv": "set off",
+          "surface_form": "set off",
+          "sentence_a": "The alarm set off the fire sprinklers.",
+          "sentence_b": "They set off on a journey at dawn."
+        }
+      ]
+    },
+    {
+      "batch_index": 5,
+      "seed": 10005,
+      "raw_response": "```json\n[\n  {\n    \"pv\": \"give up\",\n    \"surface_form\": \"give up\",\n    \"sentence_a\": \"She gave up her job to pursue art full-time.\",\n    \"sentence_b\": \"He gave up the password after being threatened.\"\n  },\n  {\n    \"pv\": \"run into\",\n    \"surface_form\": \"run into\",\n    \"sentence_a\": \"I ran into an old friend while traveling.\",\n    \"sentence_b\": \"The car ran into a tree on the highway.\"\n  },\n  {\n    \"pv\": \"set off\",\n    \"surface_form\": \"set off\",\n    \"sentence_a\": \"They set off on their hiking trip at dawn.\",\n    \"sentence_b\": \"The alarm set off the smoke detector in the kitchen.\"\n  },\n  {\n    \"pv\": \"take on\",\n    \"surface_form\": \"take on\",\n    \"sentence_a\": \"She took on a new project at work.\",\n    \"sentence_b\": \"The company took on extra staff for the season.\"\n  },\n  {\n    \"pv\": \"turn down\",\n    \"surface_form\": \"turn down\",\n    \"sentence_a\": \"He turned down the job offer to stay in school.\",\n    \"sentence_b\": \"Please turn down the volume on the speaker.\"\n  }\n]\n```",
+      "candidates": [
+        {
+          "pv": "give up",
+          "surface_form": "give up",
+          "sentence_a": "She gave up her job to pursue art full-time.",
+          "sentence_b": "He gave up the password after being threatened."
+        },
+        {
+          "pv": "run into",
+          "surface_form": "run into",
+          "sentence_a": "I ran into an old friend while traveling.",
+          "sentence_b": "The car ran into a tree on the highway."
+        },
+        {
+          "pv": "set off",
+          "surface_form": "set off",
+          "sentence_a": "They set off on their hiking trip at dawn.",
+          "sentence_b": "The alarm set off the smoke detector in the kitchen."
+        },
+        {
+          "pv": "take on",
+          "surface_form": "take on",
+          "sentence_a": "She took on a new project at work.",
+          "sentence_b": "The company took on extra staff for the season."
+        },
+        {
+          "pv": "turn down",
+          "surface_form": "turn down",
+          "sentence_a": "He turned down the job offer to stay in school.",
+          "sentence_b": "Please turn down the volume on the speaker."
+        }
+      ]
+    },
+    {
+      "batch_index": 6,
+      "seed": 10006,
+      "raw_response": "[  \n  {  \n    \"pv\": \"blow up\",  \n    \"surface_form\": \"blow up\",  \n    \"sentence_a\": \"The scientist decided to blow up the old building to make way for the new park.\",  \n    \"sentence_b\": \"The argument between them blew up into a full-blown fight in the hallway.\"  \n  },  \n  {  \n    \"pv\": \"run into\",  \n    \"surface_form\": \"run into\",  \n    \"sentence_a\": \"I ran into an old friend while traveling in Paris last week.\",  \n    \"sentence_b\": \"The car ran into a tree and caused a major accident on the highway.\"  \n  },  \n  {  \n    \"pv\": \"give up\",  \n    \"surface_form\": \"give up\",  \n    \"sentence_a\": \"She finally gave up her quest to find the lost city after years of searching.\",  \n    \"sentence_b\": \"He gave up his seat on the bus to an elderly woman in need.\"  \n  },  \n  {  \n    \"pv\": \"break down\",  \n    \"surface_form\": \"break down\",  \n    \"sentence_a\": \"The car broke down on the highway, leaving us stranded for hours.\",  \n    \"sentence_b\": \"After the long meeting, the team finally broke down and started laughing.\"  \n  },  \n  {  \n    \"pv\": \"set off\",  \n    \"surface_form\": \"set off\",  \n    \"sentence_a\": \"They set off on their journey at dawn with only a backpack and a map.\",  \n    \"sentence_b\": \"The alarm set off the fire sprinklers, causing a minor flood in the kitchen.\"  \n  }  \n]",
+      "candidates": [
+        {
+          "pv": "blow up",
+          "surface_form": "blow up",
+          "sentence_a": "The scientist decided to blow up the old building to make way for the new park.",
+          "sentence_b": "The argument between them blew up into a full-blown fight in the hallway."
+        },
+        {
+          "pv": "run into",
+          "surface_form": "run into",
+          "sentence_a": "I ran into an old friend while traveling in Paris last week.",
+          "sentence_b": "The car ran into a tree and caused a major accident on the highway."
+        },
+        {
+          "pv": "give up",
+          "surface_form": "give up",
+          "sentence_a": "She finally gave up her quest to find the lost city after years of searching.",
+          "sentence_b": "He gave up his seat on the bus to an elderly woman in need."
+        },
+        {
+          "pv": "break down",
+          "surface_form": "break down",
+          "sentence_a": "The car broke down on the highway, leaving us stranded for hours.",
+          "sentence_b": "After the long meeting, the team finally broke down and started laughing."
+        },
+        {
+          "pv": "set off",
+          "surface_form": "set off",
+          "sentence_a": "They set off on their journey at dawn with only a backpack and a map.",
+          "sentence_b": "The alarm set off the fire sprinklers, causing a minor flood in the kitchen."
+        }
+      ]
+    },
+    {
+      "batch_index": 7,
+      "seed": 10007,
+      "raw_response": "```json\n[\n  {\n    \"pv\": \"blow up\",\n    \"surface_form\": \"blow up\",\n    \"sentence_a\": \"The chemist accidentally blew up the lab during the experiment.\",\n    \"sentence_b\": \"The crowd began to blow up the balloons for the party.\"\n  },\n  {\n    \"pv\": \"run into\",\n    \"surface_form\": \"run into\",\n    \"sentence_a\": \"I ran into an old friend while traveling in Europe.\",\n    \"sentence_b\": \"The runner had to run into the wall to stop suddenly.\"\n  },\n  {\n    \"pv\": \"give away\",\n    \"surface_form\": \"give away\",\n    \"sentence_a\": \"She gave away all her old clothes to charity.\",\n    \"sentence_b\": \"The magician gave away the secret of the trick.\"\n  },\n  {\n    \"pv\": \"back out\",\n    \"surface_form\": \"back out\",\n    \"sentence_a\": \"He decided to back out of the deal at the last minute.\",\n    \"sentence_b\": \"The horse backed out of the gate before the race started.\"\n  },\n  {\n    \"pv\": \"take off\",\n    \"surface_form\": \"take off\",\n    \"sentence_a\": \"The plane took off just after noon.\",\n    \"sentence_b\": \"She took off her hat and waved to the crowd.\"\n  }\n]\n```",
+      "candidates": [
+        {
+          "pv": "blow up",
+          "surface_form": "blow up",
+          "sentence_a": "The chemist accidentally blew up the lab during the experiment.",
+          "sentence_b": "The crowd began to blow up the balloons for the party."
+        },
+        {
+          "pv": "run into",
+          "surface_form": "run into",
+          "sentence_a": "I ran into an old friend while traveling in Europe.",
+          "sentence_b": "The runner had to run into the wall to stop suddenly."
+        },
+        {
+          "pv": "give away",
+          "surface_form": "give away",
+          "sentence_a": "She gave away all her old clothes to charity.",
+          "sentence_b": "The magician gave away the secret of the trick."
+        },
+        {
+          "pv": "back out",
+          "surface_form": "back out",
+          "sentence_a": "He decided to back out of the deal at the last minute.",
+          "sentence_b": "The horse backed out of the gate before the race started."
+        },
+        {
+          "pv": "take off",
+          "surface_form": "take off",
+          "sentence_a": "The plane took off just after noon.",
+          "sentence_b": "She took off her hat and waved to the crowd."
+        }
+      ]
+    },
+    {
+      "batch_index": 8,
+      "seed": 10008,
+      "raw_response": "```json\n[\n  {\n    \"pv\": \"break down\",\n    \"surface_form\": \"break down\",\n    \"sentence_a\": \"The old car finally broke down on the highway.\",\n    \"sentence_b\": \"They broke down the problem into smaller parts.\"\n  },\n  {\n    \"pv\": \"look up\",\n    \"surface_form\": \"look up\",\n    \"sentence_a\": \"I need to look up the meaning of this word.\",\n    \"sentence_b\": \"She looked up from her book when she heard her name.\"\n  },\n  {\n    \"pv\": \"give up\",\n    \"surface_form\": \"give up\",\n    \"sentence_a\": \"He decided to give up his job and travel the world.\",\n    \"sentence_b\": \"Don't give up on your dreams so easily.\"\n  },\n  {\n    \"pv\": \"run into\",\n    \"surface_form\": \"run into\",\n    \"sentence_a\": \"I ran into an old friend while traveling.\",\n    \"sentence_b\": \"The system ran into an error and crashed.\"\n  },\n  {\n    \"pv\": \"set off\",\n    \"surface_form\": \"set off\",\n    \"sentence_a\": \"They set off on their journey at dawn.\",\n    \"sentence_b\": \"The alarm set off the smoke detector in the kitchen.\"\n  }\n]\n```",
+      "candidates": [
+        {
+          "pv": "break down",
+          "surface_form": "break down",
+          "sentence_a": "The old car finally broke down on the highway.",
+          "sentence_b": "They broke down the problem into smaller parts."
+        },
+        {
+          "pv": "look up",
+          "surface_form": "look up",
+          "sentence_a": "I need to look up the meaning of this word.",
+          "sentence_b": "She looked up from her book when she heard her name."
+        },
+        {
+          "pv": "give up",
+          "surface_form": "give up",
+          "sentence_a": "He decided to give up his job and travel the world.",
+          "sentence_b": "Don't give up on your dreams so easily."
+        },
+        {
+          "pv": "run into",
+          "surface_form": "run into",
+          "sentence_a": "I ran into an old friend while traveling.",
+          "sentence_b": "The system ran into an error and crashed."
+        },
+        {
+          "pv": "set off",
+          "surface_form": "set off",
+          "sentence_a": "They set off on their journey at dawn.",
+          "sentence_b": "The alarm set off the smoke detector in the kitchen."
+        }
+      ]
+    },
+    {
+      "batch_index": 9,
+      "seed": 10009,
+      "raw_response": "[  \n  {  \n    \"pv\": \"break down\",  \n    \"surface_form\": \"break down\",  \n    \"sentence_a\": \"The machine broke down during the presentation.\",  \n    \"sentence_b\": \"The team had to break down the problem into smaller parts.\"  \n  },  \n  {  \n    \"pv\": \"run out\",  \n    \"surface_form\": \"run out\",  \n    \"sentence_a\": \"We ran out of time before finishing the task.\",  \n    \"sentence_b\": \"The store ran out of milk by noon.\"  \n  },  \n  {  \n    \"pv\": \"give up\",  \n    \"surface_form\": \"give up\",  \n    \"sentence_a\": \"She decided to give up her old habits.\",  \n    \"sentence_b\": \"He gave up the keys to the car after the accident.\"  \n  },  \n  {  \n    \"pv\": \"hold on\",  \n    \"surface_form\": \"hold on\",  \n    \"sentence_a\": \"Hold on to the railing as you cross the bridge.\",  \n    \"sentence_b\": \"I need to hold on the phone while I get a cup of coffee.\"  \n  },  \n  {  \n    \"pv\": \"set off\",  \n    \"surface_form\": \"set off\",  \n    \"sentence_a\": \"The alarm set off the smoke detectors in the building.\",  \n    \"sentence_b\": \"They set off on a hiking trip at dawn.\"  \n  }  \n]",
+      "candidates": [
+        {
+          "pv": "break down",
+          "surface_form": "break down",
+          "sentence_a": "The machine broke down during the presentation.",
+          "sentence_b": "The team had to break down the problem into smaller parts."
+        },
+        {
+          "pv": "run out",
+          "surface_form": "run out",
+          "sentence_a": "We ran out of time before finishing the task.",
+          "sentence_b": "The store ran out of milk by noon."
+        },
+        {
+          "pv": "give up",
+          "surface_form": "give up",
+          "sentence_a": "She decided to give up her old habits.",
+          "sentence_b": "He gave up the keys to the car after the accident."
+        },
+        {
+          "pv": "hold on",
+          "surface_form": "hold on",
+          "sentence_a": "Hold on to the railing as you cross the bridge.",
+          "sentence_b": "I need to hold on the phone while I get a cup of coffee."
+        },
+        {
+          "pv": "set off",
+          "surface_form": "set off",
+          "sentence_a": "The alarm set off the smoke detectors in the building.",
+          "sentence_b": "They set off on a hiking trip at dawn."
+        }
+      ]
+    },
+    {
+      "batch_index": 10,
+      "seed": 10010,
+      "raw_response": "[\n  {\n    \"pv\": \"back down\",\n    \"surface_form\": \"back down\",\n    \"sentence_a\": \"He finally back down from his demand for a raise.\",\n    \"sentence_b\": \"The dog back down from the aggressive posture it had taken.\"\n  },\n  {\n    \"pv\": \"get over\",\n    \"surface_form\": \"get over\",\n    \"sentence_a\": \"She needs to get over her fear of public speaking.\",\n    \"sentence_b\": \"I got over the flu in a few days.\"\n  },\n  {\n    \"pv\": \"take on\",\n    \"surface_form\": \"take on\",\n    \"sentence_a\": \"The company is ready to take on new projects.\",\n    \"sentence_b\": \"He took on a lot of responsibility in a short time.\"\n  },\n  {\n    \"pv\": \"blow up\",\n    \"surface_form\": \"blow up\",\n    \"sentence_a\": \"The argument blew up in the middle of the meeting.\",\n    \"sentence_b\": \"The balloon blew up during the science experiment.\"\n  },\n  {\n    \"pv\": \"run into\",\n    \"surface_form\": \"run into\",\n    \"sentence_a\": \"I ran into an old friend while traveling.\",\n    \"sentence_b\": \"The car ran into a tree on the highway.\"\n  }\n]",
+      "candidates": [
+        {
+          "pv": "back down",
+          "surface_form": "back down",
+          "sentence_a": "He finally back down from his demand for a raise.",
+          "sentence_b": "The dog back down from the aggressive posture it had taken."
+        },
+        {
+          "pv": "get over",
+          "surface_form": "get over",
+          "sentence_a": "She needs to get over her fear of public speaking.",
+          "sentence_b": "I got over the flu in a few days."
+        },
+        {
+          "pv": "take on",
+          "surface_form": "take on",
+          "sentence_a": "The company is ready to take on new projects.",
+          "sentence_b": "He took on a lot of responsibility in a short time."
+        },
+        {
+          "pv": "blow up",
+          "surface_form": "blow up",
+          "sentence_a": "The argument blew up in the middle of the meeting.",
+          "sentence_b": "The balloon blew up during the science experiment."
+        },
+        {
+          "pv": "run into",
+          "surface_form": "run into",
+          "sentence_a": "I ran into an old friend while traveling.",
+          "sentence_b": "The car ran into a tree on the highway."
+        }
+      ]
+    },
+    {
+      "batch_index": 11,
+      "seed": 10011,
+      "raw_response": "```json\n[\n  {\n    \"pv\": \"run out\",\n    \"surface_form\": \"run out\",\n    \"sentence_a\": \"The candles ran out during the power outage.\",\n    \"sentence_b\": \"He ran out of patience after the long meeting.\"\n  },\n  {\n    \"pv\": \"take off\",\n    \"surface_form\": \"take off\",\n    \"sentence_a\": \"The plane took off just after sunset.\",\n    \"sentence_b\": \"She took off her jacket as the room warmed up.\"\n  },\n  {\n    \"pv\": \"break down\",\n    \"surface_form\": \"break down\",\n    \"sentence_a\": \"The car broke down on the highway.\",\n    \"sentence_b\": \"The argument broke down after hours of discussion.\"\n  },\n  {\n    \"pv\": \"get up\",\n    \"surface_form\": \"get up\",\n    \"sentence_a\": \"I got up early to catch the train.\",\n    \"sentence_b\": \"The child got up from the table after dinner.\"\n  },\n  {\n    \"pv\": \"set back\",\n    \"surface_form\": \"set back\",\n    \"sentence_a\": \"The delay set back the project by a week.\",\n    \"sentence_b\": \"His actions set back the team's progress.\"\n  }\n]\n```",
+      "candidates": [
+        {
+          "pv": "run out",
+          "surface_form": "run out",
+          "sentence_a": "The candles ran out during the power outage.",
+          "sentence_b": "He ran out of patience after the long meeting."
+        },
+        {
+          "pv": "take off",
+          "surface_form": "take off",
+          "sentence_a": "The plane took off just after sunset.",
+          "sentence_b": "She took off her jacket as the room warmed up."
+        },
+        {
+          "pv": "break down",
+          "surface_form": "break down",
+          "sentence_a": "The car broke down on the highway.",
+          "sentence_b": "The argument broke down after hours of discussion."
+        },
+        {
+          "pv": "get up",
+          "surface_form": "get up",
+          "sentence_a": "I got up early to catch the train.",
+          "sentence_b": "The child got up from the table after dinner."
+        },
+        {
+          "pv": "set back",
+          "surface_form": "set back",
+          "sentence_a": "The delay set back the project by a week.",
+          "sentence_b": "His actions set back the team's progress."
+        }
+      ]
+    },
+    {
+      "batch_index": 12,
+      "seed": 10012,
+      "raw_response": "```json\n[\n  {\n    \"pv\": \"give up\",\n    \"surface_form\": \"give up\",\n    \"sentence_a\": \"She decided to give up her old habits and start fresh.\",\n    \"sentence_b\": \"He gave up his seat on the bus to an elderly woman.\"\n  },\n  {\n    \"pv\": \"break down\",\n    \"surface_form\": \"break down\",\n    \"sentence_a\": \"The old car finally broke down on the highway.\",\n    \"sentence_b\": \"The team's plan broke down under pressure from the opposition.\"\n  },\n  {\n    \"pv\": \"run out\",\n    \"surface_form\": \"run out\",\n    \"sentence_a\": \"We ran out of time before finishing the project.\",\n    \"sentence_b\": \"The store ran out of milk by noon on Saturday.\"\n  },\n  {\n    \"pv\": \"take off\",\n    \"surface_form\": \"take off\",\n    \"sentence_a\": \"The plane took off just after noon.\",\n    \"sentence_b\": \"She took off her coat as the room warmed up.\"\n  },\n  {\n    \"pv\": \"look up\",\n    \"surface_form\": \"look up\",\n    \"sentence_a\": \"I need to look up the definition of this word.\",\n    \"sentence_b\": \"The pilot looked up from the controls and saw the storm approaching.\"\n  }\n]\n```",
+      "candidates": [
+        {
+          "pv": "give up",
+          "surface_form": "give up",
+          "sentence_a": "She decided to give up her old habits and start fresh.",
+          "sentence_b": "He gave up his seat on the bus to an elderly woman."
+        },
+        {
+          "pv": "break down",
+          "surface_form": "break down",
+          "sentence_a": "The old car finally broke down on the highway.",
+          "sentence_b": "The team's plan broke down under pressure from the opposition."
+        },
+        {
+          "pv": "run out",
+          "surface_form": "run out",
+          "sentence_a": "We ran out of time before finishing the project.",
+          "sentence_b": "The store ran out of milk by noon on Saturday."
+        },
+        {
+          "pv": "take off",
+          "surface_form": "take off",
+          "sentence_a": "The plane took off just after noon.",
+          "sentence_b": "She took off her coat as the room warmed up."
+        },
+        {
+          "pv": "look up",
+          "surface_form": "look up",
+          "sentence_a": "I need to look up the definition of this word.",
+          "sentence_b": "The pilot looked up from the controls and saw the storm approaching."
+        }
+      ]
+    },
+    {
+      "batch_index": 13,
+      "seed": 10013,
+      "raw_response": "```json\n[\n  {\n    \"pv\": \"break down\",\n    \"surface_form\": \"break down\",\n    \"sentence_a\": \"The engine broke down on the highway.\",\n    \"sentence_b\": \"They broke down the problem into smaller parts.\"\n  },\n  {\n    \"pv\": \"run out\",\n    \"surface_form\": \"run out\",\n    \"sentence_a\": \"We ran out of time before finishing the project.\",\n    \"sentence_b\": \"The store ran out of stock for that item.\"\n  },\n  {\n    \"pv\": \"look up\",\n    \"surface_form\": \"look up\",\n    \"sentence_a\": \"She looked up the word in the dictionary.\",\n    \"sentence_b\": \"The bird looked up at the sky.\"\n  },\n  {\n    \"pv\": \"give up\",\n    \"surface_form\": \"give up\",\n    \"sentence_a\": \"He gave up his job to start a new business.\",\n    \"sentence_b\": \"Don't give up on your dreams.\"\n  },\n  {\n    \"pv\": \"take off\",\n    \"surface_form\": \"take off\",\n    \"sentence_a\": \"The plane took off at 10:00 AM.\",\n    \"sentence_b\": \"She took off her coat as the room warmed up.\"\n  }\n]\n```",
+      "candidates": [
+        {
+          "pv": "break down",
+          "surface_form": "break down",
+          "sentence_a": "The engine broke down on the highway.",
+          "sentence_b": "They broke down the problem into smaller parts."
+        },
+        {
+          "pv": "run out",
+          "surface_form": "run out",
+          "sentence_a": "We ran out of time before finishing the project.",
+          "sentence_b": "The store ran out of stock for that item."
+        },
+        {
+          "pv": "look up",
+          "surface_form": "look up",
+          "sentence_a": "She looked up the word in the dictionary.",
+          "sentence_b": "The bird looked up at the sky."
+        },
+        {
+          "pv": "give up",
+          "surface_form": "give up",
+          "sentence_a": "He gave up his job to start a new business.",
+          "sentence_b": "Don't give up on your dreams."
+        },
+        {
+          "pv": "take off",
+          "surface_form": "take off",
+          "sentence_a": "The plane took off at 10:00 AM.",
+          "sentence_b": "She took off her coat as the room warmed up."
+        }
+      ]
+    },
+    {
+      "batch_index": 14,
+      "seed": 10014,
+      "raw_response": "```json\n[\n  {\n    \"pv\": \"run out\",\n    \"surface_form\": \"run out\",\n    \"sentence_a\": \"The candles ran out during the power outage.\",\n    \"sentence_b\": \"He ran out of ideas for the presentation.\"\n  },\n  {\n    \"pv\": \"break down\",\n    \"surface_form\": \"break down\",\n    \"sentence_a\": \"The car broke down on the highway.\",\n    \"sentence_b\": \"The argument broke down after hours of discussion.\"\n  },\n  {\n    \"pv\": \"get over\",\n    \"surface_form\": \"get over\",\n    \"sentence_a\": \"She got over the flu in a few days.\",\n    \"sentence_b\": \"He got over his fear of flying after therapy.\"\n  },\n  {\n    \"pv\": \"look up\",\n    \"surface_form\": \"look up\",\n    \"sentence_a\": \"I need to look up the word in the dictionary.\",\n    \"sentence_b\": \"She looked up when she heard her name called.\"\n  },\n  {\n    \"pv\": \"set off\",\n    \"surface_form\": \"set off\",\n    \"sentence_a\": \"They set off on their hiking trip at dawn.\",\n    \"sentence_b\": \"The alarm set off the smoke detector in the kitchen.\"\n  }\n]\n```",
+      "candidates": [
+        {
+          "pv": "run out",
+          "surface_form": "run out",
+          "sentence_a": "The candles ran out during the power outage.",
+          "sentence_b": "He ran out of ideas for the presentation."
+        },
+        {
+          "pv": "break down",
+          "surface_form": "break down",
+          "sentence_a": "The car broke down on the highway.",
+          "sentence_b": "The argument broke down after hours of discussion."
+        },
+        {
+          "pv": "get over",
+          "surface_form": "get over",
+          "sentence_a": "She got over the flu in a few days.",
+          "sentence_b": "He got over his fear of flying after therapy."
+        },
+        {
+          "pv": "look up",
+          "surface_form": "look up",
+          "sentence_a": "I need to look up the word in the dictionary.",
+          "sentence_b": "She looked up when she heard her name called."
+        },
+        {
+          "pv": "set off",
+          "surface_form": "set off",
+          "sentence_a": "They set off on their hiking trip at dawn.",
+          "sentence_b": "The alarm set off the smoke detector in the kitchen."
+        }
+      ]
+    },
+    {
+      "batch_index": 15,
+      "seed": 10015,
+      "raw_response": "[\n  {\n    \"pv\": \"blow up\",\n    \"surface_form\": \"blow up\",\n    \"sentence_a\": \"The balloon blew up when it was overinflated.\",\n    \"sentence_b\": \"He blew up the photograph to see the details better.\"\n  },\n  {\n    \"pv\": \"check out\",\n    \"surface_form\": \"check out\",\n    \"sentence_a\": \"I'll check out the new restaurant downtown this weekend.\",\n    \"sentence_b\": \"The patient was asked to check out the items in the room.\"\n  },\n  {\n    \"pv\": \"run into\",\n    \"surface_form\": \"run into\",\n    \"sentence_a\": \"I ran into an old friend at the grocery store.\",\n    \"sentence_b\": \"She ran into a problem while trying to install the software.\"\n  },\n  {\n    \"pv\": \"put off\",\n    \"surface_form\": \"put off\",\n    \"sentence_a\": \"The storm put off the outdoor wedding ceremony.\",\n    \"sentence_b\": \"He put off the meeting to tomorrow.\"\n  },\n  {\n    \"pv\": \"get over\",\n    \"surface_form\": \"get over\",\n    \"sentence_a\": \"She needs to get over her fear of flying.\",\n    \"sentence_b\": \"He got over the flu in a few days.\"\n  }\n]",
+      "candidates": [
+        {
+          "pv": "blow up",
+          "surface_form": "blow up",
+          "sentence_a": "The balloon blew up when it was overinflated.",
+          "sentence_b": "He blew up the photograph to see the details better."
+        },
+        {
+          "pv": "check out",
+          "surface_form": "check out",
+          "sentence_a": "I'll check out the new restaurant downtown this weekend.",
+          "sentence_b": "The patient was asked to check out the items in the room."
+        },
+        {
+          "pv": "run into",
+          "surface_form": "run into",
+          "sentence_a": "I ran into an old friend at the grocery store.",
+          "sentence_b": "She ran into a problem while trying to install the software."
+        },
+        {
+          "pv": "put off",
+          "surface_form": "put off",
+          "sentence_a": "The storm put off the outdoor wedding ceremony.",
+          "sentence_b": "He put off the meeting to tomorrow."
+        },
+        {
+          "pv": "get over",
+          "surface_form": "get over",
+          "sentence_a": "She needs to get over her fear of flying.",
+          "sentence_b": "He got over the flu in a few days."
+        }
+      ]
+    },
+    {
+      "batch_index": 16,
+      "seed": 10016,
+      "raw_response": "```json\n[\n  {\n    \"pv\": \"break down\",\n    \"surface_form\": \"break down\",\n    \"sentence_a\": \"The engine broke down on the highway.\",\n    \"sentence_b\": \"They broke down the problem into smaller parts.\"\n  },\n  {\n    \"pv\": \"run out\",\n    \"surface_form\": \"run out\",\n    \"sentence_a\": \"We ran out of time during the presentation.\",\n    \"sentence_b\": \"The store ran out of milk by noon.\"\n  },\n  {\n    \"pv\": \"give up\",\n    \"surface_form\": \"give up\",\n    \"sentence_a\": \"He gave up his old habits after the doctor's warning.\",\n    \"sentence_b\": \"She decided to give up her job for a new adventure.\"\n  },\n  {\n    \"pv\": \"look after\",\n    \"surface_form\": \"look after\",\n    \"sentence_a\": \"Please look after my bag while I go get coffee.\",\n    \"sentence_b\": \"The children are being looked after by the babysitter.\"\n  },\n  {\n    \"pv\": \"take on\",\n    \"surface_form\": \"take on\",\n    \"sentence_a\": \"The company took on new employees last month.\",\n    \"sentence_b\": \"She took on the role of leader unexpectedly.\"\n  }\n]\n```",
+      "candidates": [
+        {
+          "pv": "break down",
+          "surface_form": "break down",
+          "sentence_a": "The engine broke down on the highway.",
+          "sentence_b": "They broke down the problem into smaller parts."
+        },
+        {
+          "pv": "run out",
+          "surface_form": "run out",
+          "sentence_a": "We ran out of time during the presentation.",
+          "sentence_b": "The store ran out of milk by noon."
+        },
+        {
+          "pv": "give up",
+          "surface_form": "give up",
+          "sentence_a": "He gave up his old habits after the doctor's warning.",
+          "sentence_b": "She decided to give up her job for a new adventure."
+        },
+        {
+          "pv": "look after",
+          "surface_form": "look after",
+          "sentence_a": "Please look after my bag while I go get coffee.",
+          "sentence_b": "The children are being looked after by the babysitter."
+        },
+        {
+          "pv": "take on",
+          "surface_form": "take on",
+          "sentence_a": "The company took on new employees last month.",
+          "sentence_b": "She took on the role of leader unexpectedly."
+        }
+      ]
+    },
+    {
+      "batch_index": 17,
+      "seed": 10017,
+      "raw_response": "```json\n[\n  {\n    \"pv\": \"break down\",\n    \"surface_form\": \"break down\",\n    \"sentence_a\": \"The machine broke down after weeks of use.\",\n    \"sentence_b\": \"They had to break down the problem into smaller parts.\"\n  },\n  {\n    \"pv\": \"run out\",\n    \"surface_form\": \"run out\",\n    \"sentence_a\": \"We ran out of time during the meeting.\",\n    \"sentence_b\": \"The fuel ran out after the long journey.\"\n  },\n  {\n    \"pv\": \"back up\",\n    \"surface_form\": \"back up\",\n    \"sentence_a\": \"Please back up your files before the update.\",\n    \"sentence_b\": \"The car had to back up to avoid the pedestrian.\"\n  },\n  {\n    \"pv\": \"get over\",\n    \"surface_form\": \"get over\",\n    \"sentence_a\": \"She needs to get over her fear of flying.\",\n    \"sentence_b\": \"He got over the hill and continued walking.\"\n  },\n  {\n    \"pv\": \"set off\",\n    \"surface_form\": \"set off\",\n    \"sentence_a\": \"They set off on their journey at dawn.\",\n    \"sentence_b\": \"The alarm set off the smoke detector.\"\n  }\n]\n```",
+      "candidates": [
+        {
+          "pv": "break down",
+          "surface_form": "break down",
+          "sentence_a": "The machine broke down after weeks of use.",
+          "sentence_b": "They had to break down the problem into smaller parts."
+        },
+        {
+          "pv": "run out",
+          "surface_form": "run out",
+          "sentence_a": "We ran out of time during the meeting.",
+          "sentence_b": "The fuel ran out after the long journey."
+        },
+        {
+          "pv": "back up",
+          "surface_form": "back up",
+          "sentence_a": "Please back up your files before the update.",
+          "sentence_b": "The car had to back up to avoid the pedestrian."
+        },
+        {
+          "pv": "get over",
+          "surface_form": "get over",
+          "sentence_a": "She needs to get over her fear of flying.",
+          "sentence_b": "He got over the hill and continued walking."
+        },
+        {
+          "pv": "set off",
+          "surface_form": "set off",
+          "sentence_a": "They set off on their journey at dawn.",
+          "sentence_b": "The alarm set off the smoke detector."
+        }
+      ]
+    },
+    {
+      "batch_index": 18,
+      "seed": 10018,
+      "raw_response": "[\n  {\n    \"pv\": \"look up\",\n    \"surface_form\": \"look up\",\n    \"sentence_a\": \"She looked up the word in the dictionary.\",\n    \"sentence_b\": \"He looked up when the phone rang.\"\n  },\n  {\n    \"pv\": \"get over\",\n    \"surface_form\": \"get over\",\n    \"sentence_a\": \"It took her weeks to get over the breakup.\",\n    \"sentence_b\": \"He managed to get over the fence quickly.\"\n  },\n  {\n    \"pv\": \"set back\",\n    \"surface_form\": \"set back\",\n    \"sentence_a\": \"The storm set back the construction schedule by a week.\",\n    \"sentence_b\": \"He set back the chair to clean under it.\"\n  },\n  {\n    \"pv\": \"take off\",\n    \"surface_form\": \"take off\",\n    \"sentence_a\": \"Her jacket took off in the wind.\",\n    \"sentence_b\": \"She took off for the weekend.\"\n  },\n  {\n    \"pv\": \"run into\",\n    \"surface_form\": \"run into\",\n    \"sentence_a\": \"I ran into an old friend at the store.\",\n    \"sentence_b\": \"The car ran into a tree on the highway.\"\n  }\n]",
+      "candidates": [
+        {
+          "pv": "look up",
+          "surface_form": "look up",
+          "sentence_a": "She looked up the word in the dictionary.",
+          "sentence_b": "He looked up when the phone rang."
+        },
+        {
+          "pv": "get over",
+          "surface_form": "get over",
+          "sentence_a": "It took her weeks to get over the breakup.",
+          "sentence_b": "He managed to get over the fence quickly."
+        },
+        {
+          "pv": "set back",
+          "surface_form": "set back",
+          "sentence_a": "The storm set back the construction schedule by a week.",
+          "sentence_b": "He set back the chair to clean under it."
+        },
+        {
+          "pv": "take off",
+          "surface_form": "take off",
+          "sentence_a": "Her jacket took off in the wind.",
+          "sentence_b": "She took off for the weekend."
+        },
+        {
+          "pv": "run into",
+          "surface_form": "run into",
+          "sentence_a": "I ran into an old friend at the store.",
+          "sentence_b": "The car ran into a tree on the highway."
+        }
+      ]
+    },
+    {
+      "batch_index": 19,
+      "seed": 10019,
+      "raw_response": "```json\n[\n  {\n    \"pv\": \"break down\",\n    \"surface_form\": \"break down\",\n    \"sentence_a\": \"The machine broke down during the presentation.\",\n    \"sentence_b\": \"They broke down the problem into smaller parts.\"\n  },\n  {\n    \"pv\": \"run out\",\n    \"surface_form\": \"run out\",\n    \"sentence_a\": \"We ran out of time before finishing the task.\",\n    \"sentence_b\": \"The store ran out of milk by noon.\"\n  },\n  {\n    \"pv\": \"take off\",\n    \"surface_form\": \"take off\",\n    \"sentence_a\": \"She took off her coat as the room warmed up.\",\n    \"sentence_b\": \"The plane took off just after sunrise.\"\n  },\n  {\n    \"pv\": \"set back\",\n    \"surface_form\": \"set back\",\n    \"sentence_a\": \"The accident set back his career by several years.\",\n    \"sentence_b\": \"The meeting was set back due to a scheduling conflict.\"\n  },\n  {\n    \"pv\": \"get over\",\n    \"surface_form\": \"get over\",\n    \"sentence_a\": \"She needs to get over her fear of public speaking.\",\n    \"sentence_b\": \"He got over the illness in just a few days.\"\n  }\n]\n```",
+      "candidates": [
+        {
+          "pv": "break down",
+          "surface_form": "break down",
+          "sentence_a": "The machine broke down during the presentation.",
+          "sentence_b": "They broke down the problem into smaller parts."
+        },
+        {
+          "pv": "run out",
+          "surface_form": "run out",
+          "sentence_a": "We ran out of time before finishing the task.",
+          "sentence_b": "The store ran out of milk by noon."
+        },
+        {
+          "pv": "take off",
+          "surface_form": "take off",
+          "sentence_a": "She took off her coat as the room warmed up.",
+          "sentence_b": "The plane took off just after sunrise."
+        },
+        {
+          "pv": "set back",
+          "surface_form": "set back",
+          "sentence_a": "The accident set back his career by several years.",
+          "sentence_b": "The meeting was set back due to a scheduling conflict."
+        },
+        {
+          "pv": "get over",
+          "surface_form": "get over",
+          "sentence_a": "She needs to get over her fear of public speaking.",
+          "sentence_b": "He got over the illness in just a few days."
+        }
+      ]
+    }
+  ],
+  "finished_at_utc": "2026-09-25T06:16:54.148680+00:00"
+}

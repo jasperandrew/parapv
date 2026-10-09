@@ -1,0 +1,86 @@
+{
+  "all_models": {
+    "parsed_candidates": 200,
+    "distinct_normalized_two_word_pvs": [
+      "back down",
+      "back out",
+      "back up",
+      "blow up",
+      "break down",
+      "bring up",
+      "call off",
+      "check out",
+      "come across",
+      "get over",
+      "get up",
+      "give away",
+      "give up",
+      "hold on",
+      "look after",
+      "look up",
+      "put off",
+      "put on",
+      "put out",
+      "run into",
+      "run out",
+      "run over",
+      "set back",
+      "set off",
+      "take down",
+      "take off",
+      "take on",
+      "turn down",
+      "turn up"
+    ],
+    "unique_sentence_pairs_for_review": 191
+  },
+  "by_model": {
+    "google/gemma-3-12b-it": {
+      "parsed_candidates": 100,
+      "distinct_normalized_two_word_pvs": [
+        "bring up",
+        "call off",
+        "come across",
+        "get over",
+        "look after",
+        "look up",
+        "put off",
+        "put on",
+        "put out",
+        "run over",
+        "take off",
+        "turn down",
+        "turn up"
+      ],
+      "reported_surface_in_both_sentences": 61
+    },
+    "Qwen/Qwen3-14B": {
+      "parsed_candidates": 100,
+      "distinct_normalized_two_word_pvs": [
+        "back down",
+        "back out",
+        "back up",
+        "blow up",
+        "break down",
+        "check out",
+        "get over",
+        "get up",
+        "give away",
+        "give up",
+        "hold on",
+        "look after",
+        "look up",
+        "put off",
+        "run into",
+        "run out",
+        "set back",
+        "set off",
+        "take down",
+        "take off",
+        "take on",
+        "turn down"
+      ],
+      "reported_surface_in_both_sentences": 22
+    }
+  }
+}

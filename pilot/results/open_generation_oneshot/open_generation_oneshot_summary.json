@@ -1,0 +1,82 @@
+{
+  "stanza_version": "1.14.0",
+  "parsed_candidates_after_stanza_filter": 90,
+  "stanza_filter": {
+    "kept": 90,
+    "removed": 75,
+    "kept_with_surface_form_mismatch": 30,
+    "kept_with_possible_phrasal_prepositional": 40,
+    "removed_by_reason": {
+      "stanza_no_unique_compound_prt_a": 71,
+      "stanza_no_unique_compound_prt_b": 4
+    },
+    "audit_path": "pilot/results/open_generation_oneshot/open_generation_oneshot_stanza_filter.csv"
+  },
+  "unique_sentence_pairs_for_review": 86,
+  "distinct_normalized_two_word_pvs": [
+    "back up",
+    "blow out",
+    "blow up",
+    "break down",
+    "bring up",
+    "call off",
+    "check in",
+    "check out",
+    "give away",
+    "give up",
+    "hold up",
+    "look up",
+    "pick up",
+    "put off",
+    "put on",
+    "put up",
+    "set off",
+    "take back",
+    "take off",
+    "take on",
+    "take up",
+    "throw out",
+    "turn down",
+    "turn out"
+  ],
+  "by_model": {
+    "google/gemma-3-12b-it": {
+      "parsed_candidates": 34,
+      "distinct_normalized_two_word_pvs": [
+        "bring up",
+        "call off",
+        "look up",
+        "put off",
+        "take back",
+        "take off",
+        "turn down"
+      ]
+    },
+    "Qwen/Qwen3-14B": {
+      "parsed_candidates": 56,
+      "distinct_normalized_two_word_pvs": [
+        "back up",
+        "blow out",
+        "blow up",
+        "break down",
+        "call off",
+        "check in",
+        "check out",
+        "give away",
+        "give up",
+        "hold up",
+        "pick up",
+        "put off",
+        "put on",
+        "put up",
+        "set off",
+        "take off",
+        "take on",
+        "take up",
+        "throw out",
+        "turn down",
+        "turn out"
+      ]
+    }
+  }
+}

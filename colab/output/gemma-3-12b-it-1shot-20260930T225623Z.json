@@ -1,0 +1,727 @@
+{
+  "run_id": "20260930T225623Z",
+  "status": "complete",
+  "started_at_utc": "2026-09-30T22:56:23.292198+00:00",
+  "model": "google/gemma-3-12b-it",
+  "model_revision": null,
+  "parameters": {
+    "prompt_version": "few-shot-v4-per-batch-demos",
+    "n_shots": 1,
+    "prompt_seed": 20260930,
+    "demonstration_sampling": "per_batch_without_replacement",
+    "n_batches": 20,
+    "pairs_per_batch": 5,
+    "temperature": 0.8,
+    "max_new_tokens": 1024
+  },
+  "environment": {
+    "transformers": "5.18.0",
+    "torch": "2.11.0+cu128",
+    "gpu": "NVIDIA L4"
+  },
+  "demonstration_pool": [
+    {
+      "id": "open_0009",
+      "pv": "give away",
+      "sentence_a": "He gave away all his old clothes to charity.",
+      "sentence_b": "The magician gave away the secret of his trick during the performance."
+    },
+    {
+      "id": "open_0011",
+      "pv": "break down",
+      "sentence_a": "The old car finally broke down on the highway.",
+      "sentence_b": "They broke down the problem into smaller parts."
+    },
+    {
+      "id": "open_0028",
+      "pv": "put off",
+      "sentence_a": "They put off the meeting until next week.",
+      "sentence_b": "The smell put off the potential buyer."
+    },
+    {
+      "id": "open_0033",
+      "pv": "put on",
+      "sentence_a": "She put on her favorite sweater before leaving.",
+      "sentence_b": "The band put on a spectacular performance last night."
+    },
+    {
+      "id": "open_0148",
+      "pv": "take down",
+      "sentence_a": "The crew took down the scaffolding after the construction was finished.",
+      "sentence_b": "The critic took down the celebrity in a scathing review."
+    },
+    {
+      "id": "open_0152",
+      "pv": "turn up",
+      "sentence_a": "Please turn up the volume on the radio; it's too quiet.",
+      "sentence_b": "The missing documents eventually turn up in the filing cabinet."
+    },
+    {
+      "id": "open_0188",
+      "pv": "put out",
+      "sentence_a": "Please put out the trash before it gets full.",
+      "sentence_b": "A single spark can put out a forest fire."
+    }
+  ],
+  "batches": [
+    {
+      "batch_index": 0,
+      "seed": 10000,
+      "demo_seed": 20260930,
+      "selected_demonstrations": [
+        {
+          "id": "open_0033",
+          "pv": "put on",
+          "sentence_a": "She put on her favorite sweater before leaving.",
+          "sentence_b": "The band put on a spectacular performance last night."
+        }
+      ],
+      "prompt": "Generate 5 distinct English phrasal-verb minimal-pair candidates.\n\nGoal: each pair must contrast on the compositionality axis. In one sentence, the meaning of the verb-particle construction should be recoverable from the ordinary meanings of the verb and particle (compositional). In the other, its meaning should not be recoverable that way (non-compositional). A mere change in topic, argument, literalness, or closely related sense is not enough.\n\nRequirements:\n- Choose a different two-word verb-particle form (no phrasal-prepositional constructions) for each candidate. Do not use these demonstrated PV forms: put on.\n- Return JSON only: an array of objects. Each object has exactly these keys:\n    - sentence_a/sentence_b: Two compositionally divergent sentences. The same contiguous inflected verb-particle string must appear exactly once in each sentence.\n    - pv: The lemma (uninflected) form of the phrasal verb.\n\n[\n  {\n    \"pv\": \"put on\",\n    \"sentence_a\": \"She put on her favorite sweater before leaving.\",\n    \"sentence_b\": \"The band put on a spectacular performance last night.\"\n  }\n]\n",
+      "raw_response": "```json\n[\n  {\n    \"pv\": \"look after\",\n    \"sentence_a\": \"I will look after the plants while you're on vacation.\",\n    \"sentence_b\": \"He looked after his friend's interests during the negotiation.\"\n  },\n  {\n    \"pv\": \"come across\",\n    \"sentence_a\": \"I came across an old photo album in the attic.\",\n    \"sentence_b\": \"She came across as confident and articulate during the interview.\"\n  },\n  {\n    \"pv\": \"run into\",\n    \"sentence_a\": \"I ran into an old friend at the grocery store.\",\n    \"sentence_b\": \"The company is running into difficulties with the new project.\"\n  },\n  {\n    \"pv\": \"get over\",\n    \"sentence_a\": \"It took her a while to get over the flu.\",\n    \"sentence_b\": \"He tried to get over his disappointment with a smile.\"\n  },\n  {\n    \"pv\": \"take off\",\n    \"sentence_a\": \"The airplane took off from the runway.\",\n    \"sentence_b\": \"The comedian's jokes really took off with the audience.\"\n  }\n]\n```",
+      "candidates": [
+        {
+          "pv": "look after",
+          "sentence_a": "I will look after the plants while you're on vacation.",
+          "sentence_b": "He looked after his friend's interests during the negotiation."
+        },
+        {
+          "pv": "come across",
+          "sentence_a": "I came across an old photo album in the attic.",
+          "sentence_b": "She came across as confident and articulate during the interview."
+        },
+        {
+          "pv": "run into",
+          "sentence_a": "I ran into an old friend at the grocery store.",
+          "sentence_b": "The company is running into difficulties with the new project."
+        },
+        {
+          "pv": "get over",
+          "sentence_a": "It took her a while to get over the flu.",
+          "sentence_b": "He tried to get over his disappointment with a smile."
+        },
+        {
+          "pv": "take off",
+          "sentence_a": "The airplane took off from the runway.",
+          "sentence_b": "The comedian's jokes really took off with the audience."
+        }
+      ]
+    },
+    {
+      "batch_index": 1,
+      "seed": 10001,
+      "demo_seed": 20260931,
+      "selected_demonstrations": [
+        {
+          "id": "open_0011",
+          "pv": "break down",
+          "sentence_a": "The old car finally broke down on the highway.",
+          "sentence_b": "They broke down the problem into smaller parts."
+        }
+      ],
+      "prompt": "Generate 5 distinct English phrasal-verb minimal-pair candidates.\n\nGoal: each pair must contrast on the compositionality axis. In one sentence, the meaning of the verb-particle construction should be recoverable from the ordinary meanings of the verb and particle (compositional). In the other, its meaning should not be recoverable that way (non-compositional). A mere change in topic, argument, literalness, or closely related sense is not enough.\n\nRequirements:\n- Choose a different two-word verb-particle form (no phrasal-prepositional constructions) for each candidate. Do not use these demonstrated PV forms: break down.\n- Return JSON only: an array of objects. Each object has exactly these keys:\n    - sentence_a/sentence_b: Two compositionally divergent sentences. The same contiguous inflected verb-particle string must appear exactly once in each sentence.\n    - pv: The lemma (uninflected) form of the phrasal verb.\n\n[\n  {\n    \"pv\": \"break down\",\n    \"sentence_a\": \"The old car finally broke down on the highway.\",\n    \"sentence_b\": \"They broke down the problem into smaller parts.\"\n  }\n]\n",
+      "raw_response": "```json\n[\n  {\n    \"pv\": \"look up\",\n    \"sentence_a\": \"I looked up the word in the dictionary.\",\n    \"sentence_b\": \"She looked up to her older sister.\"\n  },\n  {\n    \"pv\": \"turn down\",\n    \"sentence_a\": \"Please turn down the volume on the radio.\",\n    \"sentence_b\": \"He turned down my offer of help.\"\n  },\n  {\n    \"pv\": \"get over\",\n    \"sentence_a\": \"It took her a while to get over the flu.\",\n    \"sentence_b\": \"He tried to get over to the other side of the room.\"\n  },\n  {\n    \"pv\": \"put off\",\n    \"sentence_a\": \"We decided to put off the meeting until next week.\",\n    \"sentence_b\": \"She put off her coat before entering the house.\"\n  },\n  {\n    \"pv\": \"come across\",\n    \"sentence_a\": \"I came across an interesting article in the newspaper.\",\n    \"sentence_b\": \"She came across as very confident during the interview.\"\n  }\n]\n```",
+      "candidates": [
+        {
+          "pv": "look up",
+          "sentence_a": "I looked up the word in the dictionary.",
+          "sentence_b": "She looked up to her older sister."
+        },
+        {
+          "pv": "turn down",
+          "sentence_a": "Please turn down the volume on the radio.",
+          "sentence_b": "He turned down my offer of help."
+        },
+        {
+          "pv": "get over",
+          "sentence_a": "It took her a while to get over the flu.",
+          "sentence_b": "He tried to get over to the other side of the room."
+        },
+        {
+          "pv": "put off",
+          "sentence_a": "We decided to put off the meeting until next week.",
+          "sentence_b": "She put off her coat before entering the house."
+        },
+        {
+          "pv": "come across",
+          "sentence_a": "I came across an interesting article in the newspaper.",
+          "sentence_b": "She came across as very confident during the interview."
+        }
+      ]
+    },
+    {
+      "batch_index": 2,
+      "seed": 10002,
+      "demo_seed": 20260932,
+      "selected_demonstrations": [
+        {
+          "id": "open_0028",
+          "pv": "put off",
+          "sentence_a": "They put off the meeting until next week.",
+          "sentence_b": "The smell put off the potential buyer."
+        }
+      ],
+      "prompt": "Generate 5 distinct English phrasal-verb minimal-pair candidates.\n\nGoal: each pair must contrast on the compositionality axis. In one sentence, the meaning of the verb-particle construction should be recoverable from the ordinary meanings of the verb and particle (compositional). In the other, its meaning should not be recoverable that way (non-compositional). A mere change in topic, argument, literalness, or closely related sense is not enough.\n\nRequirements:\n- Choose a different two-word verb-particle form (no phrasal-prepositional constructions) for each candidate. Do not use these demonstrated PV forms: put off.\n- Return JSON only: an array of objects. Each object has exactly these keys:\n    - sentence_a/sentence_b: Two compositionally divergent sentences. The same contiguous inflected verb-particle string must appear exactly once in each sentence.\n    - pv: The lemma (uninflected) form of the phrasal verb.\n\n[\n  {\n    \"pv\": \"put off\",\n    \"sentence_a\": \"They put off the meeting until next week.\",\n    \"sentence_b\": \"The smell put off the potential buyer.\"\n  }\n]\n",
+      "raw_response": "```json\n[\n  {\n    \"pv\": \"look up\",\n    \"sentence_a\": \"I looked up the address in the phone book.\",\n    \"sentence_b\": \"He looked up at the sky, searching for the stars.\"\n  },\n  {\n    \"pv\": \"take off\",\n    \"sentence_a\": \"The plane took off from the runway.\",\n    \"sentence_b\": \"She took off her coat to reveal a stylish dress underneath.\"\n  },\n  {\n    \"pv\": \"run into\",\n    \"sentence_a\": \"I ran into an old friend at the grocery store.\",\n    \"sentence_b\": \"The car ran into a tree.\"\n  },\n  {\n    \"pv\": \"get over\",\n    \"sentence_a\": \"It took her a while to get over the flu.\",\n    \"sentence_b\": \"She tried to get over her disappointment.\"\n  },\n  {\n    \"pv\": \"come across\",\n    \"sentence_a\": \"I came across an interesting article in the newspaper.\",\n    \"sentence_b\": \"He came across as arrogant during the interview.\"\n  }\n]\n```",
+      "candidates": [
+        {
+          "pv": "look up",
+          "sentence_a": "I looked up the address in the phone book.",
+          "sentence_b": "He looked up at the sky, searching for the stars."
+        },
+        {
+          "pv": "take off",
+          "sentence_a": "The plane took off from the runway.",
+          "sentence_b": "She took off her coat to reveal a stylish dress underneath."
+        },
+        {
+          "pv": "run into",
+          "sentence_a": "I ran into an old friend at the grocery store.",
+          "sentence_b": "The car ran into a tree."
+        },
+        {
+          "pv": "get over",
+          "sentence_a": "It took her a while to get over the flu.",
+          "sentence_b": "She tried to get over her disappointment."
+        },
+        {
+          "pv": "come across",
+          "sentence_a": "I came across an interesting article in the newspaper.",
+          "sentence_b": "He came across as arrogant during the interview."
+        }
+      ]
+    },
+    {
+      "batch_index": 3,
+      "seed": 10003,
+      "demo_seed": 20260933,
+      "selected_demonstrations": [
+        {
+          "id": "open_0009",
+          "pv": "give away",
+          "sentence_a": "He gave away all his old clothes to charity.",
+          "sentence_b": "The magician gave away the secret of his trick during the performance."
+        }
+      ],
+      "prompt": "Generate 5 distinct English phrasal-verb minimal-pair candidates.\n\nGoal: each pair must contrast on the compositionality axis. In one sentence, the meaning of the verb-particle construction should be recoverable from the ordinary meanings of the verb and particle (compositional). In the other, its meaning should not be recoverable that way (non-compositional). A mere change in topic, argument, literalness, or closely related sense is not enough.\n\nRequirements:\n- Choose a different two-word verb-particle form (no phrasal-prepositional constructions) for each candidate. Do not use these demonstrated PV forms: give away.\n- Return JSON only: an array of objects. Each object has exactly these keys:\n    - sentence_a/sentence_b: Two compositionally divergent sentences. The same contiguous inflected verb-particle string must appear exactly once in each sentence.\n    - pv: The lemma (uninflected) form of the phrasal verb.\n\n[\n  {\n    \"pv\": \"give away\",\n    \"sentence_a\": \"He gave away all his old clothes to charity.\",\n    \"sentence_b\": \"The magician gave away the secret of his trick during the performance.\"\n  }\n]\n",
+      "raw_response": "```json\n[\n  {\n    \"pv\": \"look after\",\n    \"sentence_a\": \"She looked after the cat while her friend was on vacation.\",\n    \"sentence_b\": \"I need to look after the problem before it escalates.\"\n  },\n  {\n    \"pv\": \"put off\",\n    \"sentence_a\": \"He put off the blanket to keep warm.\",\n    \"sentence_b\": \"They decided to put off the meeting until next week.\"\n  },\n  {\n    \"pv\": \"take back\",\n    \"sentence_a\": \"I need to take back this shirt because it's too small.\",\n    \"sentence_b\": \"She later took back her initial statement, admitting she was wrong.\"\n  },\n  {\n    \"pv\": \"run into\",\n    \"sentence_a\": \"I ran into a problem while trying to install the software.\",\n    \"sentence_b\": \"I ran into an old friend at the grocery store yesterday.\"\n  },\n  {\n    \"pv\": \"get over\",\n    \"sentence_a\": \"She tried to get over the flu quickly.\",\n    \"sentence_b\": \"It took him a long time to get over the breakup.\"\n  }\n]\n```",
+      "candidates": [
+        {
+          "pv": "look after",
+          "sentence_a": "She looked after the cat while her friend was on vacation.",
+          "sentence_b": "I need to look after the problem before it escalates."
+        },
+        {
+          "pv": "put off",
+          "sentence_a": "He put off the blanket to keep warm.",
+          "sentence_b": "They decided to put off the meeting until next week."
+        },
+        {
+          "pv": "take back",
+          "sentence_a": "I need to take back this shirt because it's too small.",
+          "sentence_b": "She later took back her initial statement, admitting she was wrong."
+        },
+        {
+          "pv": "run into",
+          "sentence_a": "I ran into a problem while trying to install the software.",
+          "sentence_b": "I ran into an old friend at the grocery store yesterday."
+        },
+        {
+          "pv": "get over",
+          "sentence_a": "She tried to get over the flu quickly.",
+          "sentence_b": "It took him a long time to get over the breakup."
+        }
+      ]
+    },
+    {
+      "batch_index": 4,
+      "seed": 10004,
+      "demo_seed": 20260934,
+      "selected_demonstrations": [
+        {
+          "id": "open_0009",
+          "pv": "give away",
+          "sentence_a": "He gave away all his old clothes to charity.",
+          "sentence_b": "The magician gave away the secret of his trick during the performance."
+        }
+      ],
+      "prompt": "Generate 5 distinct English phrasal-verb minimal-pair candidates.\n\nGoal: each pair must contrast on the compositionality axis. In one sentence, the meaning of the verb-particle construction should be recoverable from the ordinary meanings of the verb and particle (compositional). In the other, its meaning should not be recoverable that way (non-compositional). A mere change in topic, argument, literalness, or closely related sense is not enough.\n\nRequirements:\n- Choose a different two-word verb-particle form (no phrasal-prepositional constructions) for each candidate. Do not use these demonstrated PV forms: give away.\n- Return JSON only: an array of objects. Each object has exactly these keys:\n    - sentence_a/sentence_b: Two compositionally divergent sentences. The same contiguous inflected verb-particle string must appear exactly once in each sentence.\n    - pv: The lemma (uninflected) form of the phrasal verb.\n\n[\n  {\n    \"pv\": \"give away\",\n    \"sentence_a\": \"He gave away all his old clothes to charity.\",\n    \"sentence_b\": \"The magician gave away the secret of his trick during the performance.\"\n  }\n]\n",
+      "raw_response": "```json\n[\n  {\n    \"pv\": \"look after\",\n    \"sentence_a\": \"I will look after the plants while you're on vacation.\",\n    \"sentence_b\": \"She looked after him, providing emotional support during the difficult time.\"\n  },\n  {\n    \"pv\": \"put off\",\n    \"sentence_a\": \"Please put off the meeting until tomorrow.\",\n    \"sentence_b\": \"He tried to put off the crowd with a clever distraction.\"\n  },\n  {\n    \"pv\": \"take back\",\n    \"sentence_a\": \"I need to take back the book I borrowed from the library.\",\n    \"sentence_b\": \"She later took back her initial statement about the project.\",\n  },\n  {\n    \"pv\": \"turn down\",\n    \"sentence_a\": \"Please turn down the volume on the radio.\",\n    \"sentence_b\": \"He turned down the job offer at the prestigious company.\"\n  },\n  {\n    \"pv\": \"come across\",\n    \"sentence_a\": \"I came across an old photograph in the attic.\",\n    \"sentence_b\": \"She came across as confident and assertive during the presentation.\"\n  }\n]\n```",
+      "parse_error": "Illegal trailing comma before end of object: line 15 column 81 (char 565)"
+    },
+    {
+      "batch_index": 5,
+      "seed": 10005,
+      "demo_seed": 20260935,
+      "selected_demonstrations": [
+        {
+          "id": "open_0033",
+          "pv": "put on",
+          "sentence_a": "She put on her favorite sweater before leaving.",
+          "sentence_b": "The band put on a spectacular performance last night."
+        }
+      ],
+      "prompt": "Generate 5 distinct English phrasal-verb minimal-pair candidates.\n\nGoal: each pair must contrast on the compositionality axis. In one sentence, the meaning of the verb-particle construction should be recoverable from the ordinary meanings of the verb and particle (compositional). In the other, its meaning should not be recoverable that way (non-compositional). A mere change in topic, argument, literalness, or closely related sense is not enough.\n\nRequirements:\n- Choose a different two-word verb-particle form (no phrasal-prepositional constructions) for each candidate. Do not use these demonstrated PV forms: put on.\n- Return JSON only: an array of objects. Each object has exactly these keys:\n    - sentence_a/sentence_b: Two compositionally divergent sentences. The same contiguous inflected verb-particle string must appear exactly once in each sentence.\n    - pv: The lemma (uninflected) form of the phrasal verb.\n\n[\n  {\n    \"pv\": \"put on\",\n    \"sentence_a\": \"She put on her favorite sweater before leaving.\",\n    \"sentence_b\": \"The band put on a spectacular performance last night.\"\n  }\n]\n",
+      "raw_response": "```json\n[\n  {\n    \"pv\": \"bring up\",\n    \"sentence_a\": \"He brought up the topic of the project during the meeting.\",\n    \"sentence_b\": \"She brought up her child with love and care.\"\n  },\n  {\n    \"pv\": \"look up\",\n    \"sentence_a\": \"I looked up the definition of 'ubiquitous' in the dictionary.\",\n    \"sentence_b\": \"The economy is expected to look up next quarter.\"\n  },\n  {\n    \"pv\": \"take off\",\n    \"sentence_a\": \"The plane took off smoothly from the runway.\",\n    \"sentence_b\": \"She decided to take off her shoes and relax.\",\n  },\n  {\n    \"pv\": \"run into\",\n    \"sentence_a\": \"I ran into an old friend at the grocery store.\",\n    \"sentence_b\": \"The car ran into a tree during the storm.\"\n  },\n  {\n    \"pv\": \"get over\",\n    \"sentence_a\": \"It took her a while to get over the flu.\",\n    \"sentence_b\": \"He tried to get over his fear of public speaking.\"\n  }\n]\n```",
+      "parse_error": "Illegal trailing comma before end of object: line 15 column 65 (char 516)"
+    },
+    {
+      "batch_index": 6,
+      "seed": 10006,
+      "demo_seed": 20260936,
+      "selected_demonstrations": [
+        {
+          "id": "open_0152",
+          "pv": "turn up",
+          "sentence_a": "Please turn up the volume on the radio; it's too quiet.",
+          "sentence_b": "The missing documents eventually turn up in the filing cabinet."
+        }
+      ],
+      "prompt": "Generate 5 distinct English phrasal-verb minimal-pair candidates.\n\nGoal: each pair must contrast on the compositionality axis. In one sentence, the meaning of the verb-particle construction should be recoverable from the ordinary meanings of the verb and particle (compositional). In the other, its meaning should not be recoverable that way (non-compositional). A mere change in topic, argument, literalness, or closely related sense is not enough.\n\nRequirements:\n- Choose a different two-word verb-particle form (no phrasal-prepositional constructions) for each candidate. Do not use these demonstrated PV forms: turn up.\n- Return JSON only: an array of objects. Each object has exactly these keys:\n    - sentence_a/sentence_b: Two compositionally divergent sentences. The same contiguous inflected verb-particle string must appear exactly once in each sentence.\n    - pv: The lemma (uninflected) form of the phrasal verb.\n\n[\n  {\n    \"pv\": \"turn up\",\n    \"sentence_a\": \"Please turn up the volume on the radio; it's too quiet.\",\n    \"sentence_b\": \"The missing documents eventually turn up in the filing cabinet.\"\n  }\n]\n",
+      "raw_response": "```json\n[\n  {\n    \"pv\": \"bring up\",\n    \"sentence_a\": \"Please bring up the topic of climate change at the meeting.\",\n    \"sentence_b\": \"She brought up her child as a single parent.\"\n  },\n  {\n    \"pv\": \"look after\",\n    \"sentence_a\": \"Please look after the plants while I'm away on vacation.\",\n    \"sentence_b\": \"He looked after the little boy.\"\n  },\n  {\n    \"pv\": \"put off\",\n    \"sentence_a\": \"Please put off the tablecloth so it's not wrinkled.\",\n    \"sentence_b\": \"They put off the meeting until next week.\"\n  },\n  {\n    \"pv\": \"take off\",\n    \"sentence_a\": \"The plane will take off in ten minutes.\",\n    \"sentence_b\": \"She took off her coat.\"\n  },\n  {\n    \"pv\": \"run into\",\n    \"sentence_a\": \"The car ran into a tree.\",\n    \"sentence_b\": \"I ran into an old friend at the grocery store.\"\n  }\n]\n```",
+      "candidates": [
+        {
+          "pv": "bring up",
+          "sentence_a": "Please bring up the topic of climate change at the meeting.",
+          "sentence_b": "She brought up her child as a single parent."
+        },
+        {
+          "pv": "look after",
+          "sentence_a": "Please look after the plants while I'm away on vacation.",
+          "sentence_b": "He looked after the little boy."
+        },
+        {
+          "pv": "put off",
+          "sentence_a": "Please put off the tablecloth so it's not wrinkled.",
+          "sentence_b": "They put off the meeting until next week."
+        },
+        {
+          "pv": "take off",
+          "sentence_a": "The plane will take off in ten minutes.",
+          "sentence_b": "She took off her coat."
+        },
+        {
+          "pv": "run into",
+          "sentence_a": "The car ran into a tree.",
+          "sentence_b": "I ran into an old friend at the grocery store."
+        }
+      ]
+    },
+    {
+      "batch_index": 7,
+      "seed": 10007,
+      "demo_seed": 20260937,
+      "selected_demonstrations": [
+        {
+          "id": "open_0152",
+          "pv": "turn up",
+          "sentence_a": "Please turn up the volume on the radio; it's too quiet.",
+          "sentence_b": "The missing documents eventually turn up in the filing cabinet."
+        }
+      ],
+      "prompt": "Generate 5 distinct English phrasal-verb minimal-pair candidates.\n\nGoal: each pair must contrast on the compositionality axis. In one sentence, the meaning of the verb-particle construction should be recoverable from the ordinary meanings of the verb and particle (compositional). In the other, its meaning should not be recoverable that way (non-compositional). A mere change in topic, argument, literalness, or closely related sense is not enough.\n\nRequirements:\n- Choose a different two-word verb-particle form (no phrasal-prepositional constructions) for each candidate. Do not use these demonstrated PV forms: turn up.\n- Return JSON only: an array of objects. Each object has exactly these keys:\n    - sentence_a/sentence_b: Two compositionally divergent sentences. The same contiguous inflected verb-particle string must appear exactly once in each sentence.\n    - pv: The lemma (uninflected) form of the phrasal verb.\n\n[\n  {\n    \"pv\": \"turn up\",\n    \"sentence_a\": \"Please turn up the volume on the radio; it's too quiet.\",\n    \"sentence_b\": \"The missing documents eventually turn up in the filing cabinet.\"\n  }\n]\n",
+      "raw_response": "```json\n[\n  {\n    \"pv\": \"run into\",\n    \"sentence_a\": \"I ran into a wall while trying to park my car.\",\n    \"sentence_b\": \"I ran into an old friend at the grocery store yesterday.\"\n  },\n  {\n    \"pv\": \"look after\",\n    \"sentence_a\": \"Please look after the plants while I'm on vacation.\",\n    \"sentence_b\": \"She looked after her children with great care and attention.\"\n  },\n  {\n    \"pv\": \"put off\",\n    \"sentence_a\": \"I need to put the book on the shelf.\",\n    \"sentence_b\": \"We decided to put off the meeting until next week.\"\n  },\n  {\n    \"pv\": \"take back\",\n    \"sentence_a\": \"I will take back the shoes I bought yesterday.\",\n    \"sentence_b\": \"She later took back her harsh words and apologized.\"\n  },\n  {\n    \"pv\": \"come across\",\n    \"sentence_a\": \"I came across a fascinating article in the newspaper.\",\n    \"sentence_b\": \"He came across as a very confident and capable leader.\"\n  }\n]\n```",
+      "candidates": [
+        {
+          "pv": "run into",
+          "sentence_a": "I ran into a wall while trying to park my car.",
+          "sentence_b": "I ran into an old friend at the grocery store yesterday."
+        },
+        {
+          "pv": "look after",
+          "sentence_a": "Please look after the plants while I'm on vacation.",
+          "sentence_b": "She looked after her children with great care and attention."
+        },
+        {
+          "pv": "put off",
+          "sentence_a": "I need to put the book on the shelf.",
+          "sentence_b": "We decided to put off the meeting until next week."
+        },
+        {
+          "pv": "take back",
+          "sentence_a": "I will take back the shoes I bought yesterday.",
+          "sentence_b": "She later took back her harsh words and apologized."
+        },
+        {
+          "pv": "come across",
+          "sentence_a": "I came across a fascinating article in the newspaper.",
+          "sentence_b": "He came across as a very confident and capable leader."
+        }
+      ]
+    },
+    {
+      "batch_index": 8,
+      "seed": 10008,
+      "demo_seed": 20260938,
+      "selected_demonstrations": [
+        {
+          "id": "open_0152",
+          "pv": "turn up",
+          "sentence_a": "Please turn up the volume on the radio; it's too quiet.",
+          "sentence_b": "The missing documents eventually turn up in the filing cabinet."
+        }
+      ],
+      "prompt": "Generate 5 distinct English phrasal-verb minimal-pair candidates.\n\nGoal: each pair must contrast on the compositionality axis. In one sentence, the meaning of the verb-particle construction should be recoverable from the ordinary meanings of the verb and particle (compositional). In the other, its meaning should not be recoverable that way (non-compositional). A mere change in topic, argument, literalness, or closely related sense is not enough.\n\nRequirements:\n- Choose a different two-word verb-particle form (no phrasal-prepositional constructions) for each candidate. Do not use these demonstrated PV forms: turn up.\n- Return JSON only: an array of objects. Each object has exactly these keys:\n    - sentence_a/sentence_b: Two compositionally divergent sentences. The same contiguous inflected verb-particle string must appear exactly once in each sentence.\n    - pv: The lemma (uninflected) form of the phrasal verb.\n\n[\n  {\n    \"pv\": \"turn up\",\n    \"sentence_a\": \"Please turn up the volume on the radio; it's too quiet.\",\n    \"sentence_b\": \"The missing documents eventually turn up in the filing cabinet.\"\n  }\n]\n",
+      "raw_response": "```json\n[\n  {\n    \"pv\": \"bring up\",\n    \"sentence_a\": \"He brought up the topic of his vacation during the meeting.\",\n    \"sentence_b\": \"She brought up her baby with love and care.\"\n  },\n  {\n    \"pv\": \"look up\",\n    \"sentence_a\": \"Please look up the word 'ubiquitous' in the dictionary.\",\n    \"sentence_b\": \"The hero looked up to his mentor.\"\n  },\n  {\n    \"pv\": \"put off\",\n    \"sentence_a\": \"Please put off the blanket.\",\n    \"sentence_b\": \"They put off the meeting until next week.\"\n  },\n  {\n    \"pv\": \"take off\",\n    \"sentence_a\": \"The pilot took off the airplane.\",\n    \"sentence_b\": \"The sweater had a lovely pattern embroidered on it and was a gift from my mother so I chose to take off the sweater and donate it to charity.\"\n  },\n  {\n    \"pv\": \"run into\",\n    \"sentence_a\": \"I ran into a problem while installing the software.\",\n    \"sentence_b\": \"I ran into an old friend at the grocery store.\"\n  }\n]\n```",
+      "candidates": [
+        {
+          "pv": "bring up",
+          "sentence_a": "He brought up the topic of his vacation during the meeting.",
+          "sentence_b": "She brought up her baby with love and care."
+        },
+        {
+          "pv": "look up",
+          "sentence_a": "Please look up the word 'ubiquitous' in the dictionary.",
+          "sentence_b": "The hero looked up to his mentor."
+        },
+        {
+          "pv": "put off",
+          "sentence_a": "Please put off the blanket.",
+          "sentence_b": "They put off the meeting until next week."
+        },
+        {
+          "pv": "take off",
+          "sentence_a": "The pilot took off the airplane.",
+          "sentence_b": "The sweater had a lovely pattern embroidered on it and was a gift from my mother so I chose to take off the sweater and donate it to charity."
+        },
+        {
+          "pv": "run into",
+          "sentence_a": "I ran into a problem while installing the software.",
+          "sentence_b": "I ran into an old friend at the grocery store."
+        }
+      ]
+    },
+    {
+      "batch_index": 9,
+      "seed": 10009,
+      "demo_seed": 20260939,
+      "selected_demonstrations": [
+        {
+          "id": "open_0148",
+          "pv": "take down",
+          "sentence_a": "The crew took down the scaffolding after the construction was finished.",
+          "sentence_b": "The critic took down the celebrity in a scathing review."
+        }
+      ],
+      "prompt": "Generate 5 distinct English phrasal-verb minimal-pair candidates.\n\nGoal: each pair must contrast on the compositionality axis. In one sentence, the meaning of the verb-particle construction should be recoverable from the ordinary meanings of the verb and particle (compositional). In the other, its meaning should not be recoverable that way (non-compositional). A mere change in topic, argument, literalness, or closely related sense is not enough.\n\nRequirements:\n- Choose a different two-word verb-particle form (no phrasal-prepositional constructions) for each candidate. Do not use these demonstrated PV forms: take down.\n- Return JSON only: an array of objects. Each object has exactly these keys:\n    - sentence_a/sentence_b: Two compositionally divergent sentences. The same contiguous inflected verb-particle string must appear exactly once in each sentence.\n    - pv: The lemma (uninflected) form of the phrasal verb.\n\n[\n  {\n    \"pv\": \"take down\",\n    \"sentence_a\": \"The crew took down the scaffolding after the construction was finished.\",\n    \"sentence_b\": \"The critic took down the celebrity in a scathing review.\"\n  }\n]\n",
+      "raw_response": "```json\n[\n  {\n    \"pv\": \"bring up\",\n    \"sentence_a\": \"She brought up the topic of vacation during the meeting.\",\n    \"sentence_b\": \"He brought up his son with a strict hand.\"\n  },\n  {\n    \"pv\": \"look up\",\n    \"sentence_a\": \"I looked up the definition of 'ephemeral' in the dictionary.\",\n    \"sentence_b\": \"The company is looking up, and profits are increasing.\"\n  },\n  {\n    \"pv\": \"put off\",\n    \"sentence_a\": \"He put off the blanket to keep the cold away.\",\n    \"sentence_b\": \"She put off the meeting until next week.\"\n  },\n  {\n    \"pv\": \"run into\",\n    \"sentence_a\": \"I ran into a wall while backing out of the driveway.\",\n    \"sentence_b\": \"I ran into an old friend at the grocery store.\"\n  },\n  {\n    \"pv\": \"get over\",\n    \"sentence_a\": \"She got over the illness quickly.\",\n    \"sentence_b\": \"He got over the hill and continued his journey.\"\n  }\n]\n```",
+      "candidates": [
+        {
+          "pv": "bring up",
+          "sentence_a": "She brought up the topic of vacation during the meeting.",
+          "sentence_b": "He brought up his son with a strict hand."
+        },
+        {
+          "pv": "look up",
+          "sentence_a": "I looked up the definition of 'ephemeral' in the dictionary.",
+          "sentence_b": "The company is looking up, and profits are increasing."
+        },
+        {
+          "pv": "put off",
+          "sentence_a": "He put off the blanket to keep the cold away.",
+          "sentence_b": "She put off the meeting until next week."
+        },
+        {
+          "pv": "run into",
+          "sentence_a": "I ran into a wall while backing out of the driveway.",
+          "sentence_b": "I ran into an old friend at the grocery store."
+        },
+        {
+          "pv": "get over",
+          "sentence_a": "She got over the illness quickly.",
+          "sentence_b": "He got over the hill and continued his journey."
+        }
+      ]
+    },
+    {
+      "batch_index": 10,
+      "seed": 10010,
+      "demo_seed": 20260940,
+      "selected_demonstrations": [
+        {
+          "id": "open_0148",
+          "pv": "take down",
+          "sentence_a": "The crew took down the scaffolding after the construction was finished.",
+          "sentence_b": "The critic took down the celebrity in a scathing review."
+        }
+      ],
+      "prompt": "Generate 5 distinct English phrasal-verb minimal-pair candidates.\n\nGoal: each pair must contrast on the compositionality axis. In one sentence, the meaning of the verb-particle construction should be recoverable from the ordinary meanings of the verb and particle (compositional). In the other, its meaning should not be recoverable that way (non-compositional). A mere change in topic, argument, literalness, or closely related sense is not enough.\n\nRequirements:\n- Choose a different two-word verb-particle form (no phrasal-prepositional constructions) for each candidate. Do not use these demonstrated PV forms: take down.\n- Return JSON only: an array of objects. Each object has exactly these keys:\n    - sentence_a/sentence_b: Two compositionally divergent sentences. The same contiguous inflected verb-particle string must appear exactly once in each sentence.\n    - pv: The lemma (uninflected) form of the phrasal verb.\n\n[\n  {\n    \"pv\": \"take down\",\n    \"sentence_a\": \"The crew took down the scaffolding after the construction was finished.\",\n    \"sentence_b\": \"The critic took down the celebrity in a scathing review.\"\n  }\n]\n",
+      "raw_response": "```json\n[\n  {\n    \"pv\": \"look up\",\n    \"sentence_a\": \"I needed to know the capital of France, so I looked up the information online.\",\n    \"sentence_b\": \"The child looked up at their parent with hopeful eyes.\"\n  },\n  {\n    \"pv\": \"put off\",\n    \"sentence_a\": \"I will put the box off the table to make more space.\",\n    \"sentence_b\": \"The company decided to put off the meeting until next week.\"\n  },\n  {\n    \"pv\": \"run into\",\n    \"sentence_a\": \"I ran into a wall while driving and damaged my car.\",\n    \"sentence_b\": \"I ran into an old friend at the grocery store.\"\n  },\n  {\n    \"pv\": \"get over\",\n    \"sentence_a\": \"She got over the hill easily, on her bike.\",\n    \"sentence_b\": \"It took her a long time to get over the breakup.\"\n  },\n  {\n    \"pv\": \"turn down\",\n    \"sentence_a\": \"I turned down the volume on the stereo.\",\n    \"sentence_b\": \"She turned down the job offer from that company.\"\n  }\n]\n```",
+      "candidates": [
+        {
+          "pv": "look up",
+          "sentence_a": "I needed to know the capital of France, so I looked up the information online.",
+          "sentence_b": "The child looked up at their parent with hopeful eyes."
+        },
+        {
+          "pv": "put off",
+          "sentence_a": "I will put the box off the table to make more space.",
+          "sentence_b": "The company decided to put off the meeting until next week."
+        },
+        {
+          "pv": "run into",
+          "sentence_a": "I ran into a wall while driving and damaged my car.",
+          "sentence_b": "I ran into an old friend at the grocery store."
+        },
+        {
+          "pv": "get over",
+          "sentence_a": "She got over the hill easily, on her bike.",
+          "sentence_b": "It took her a long time to get over the breakup."
+        },
+        {
+          "pv": "turn down",
+          "sentence_a": "I turned down the volume on the stereo.",
+          "sentence_b": "She turned down the job offer from that company."
+        }
+      ]
+    },
+    {
+      "batch_index": 11,
+      "seed": 10011,
+      "demo_seed": 20260941,
+      "selected_demonstrations": [
+        {
+          "id": "open_0148",
+          "pv": "take down",
+          "sentence_a": "The crew took down the scaffolding after the construction was finished.",
+          "sentence_b": "The critic took down the celebrity in a scathing review."
+        }
+      ],
+      "prompt": "Generate 5 distinct English phrasal-verb minimal-pair candidates.\n\nGoal: each pair must contrast on the compositionality axis. In one sentence, the meaning of the verb-particle construction should be recoverable from the ordinary meanings of the verb and particle (compositional). In the other, its meaning should not be recoverable that way (non-compositional). A mere change in topic, argument, literalness, or closely related sense is not enough.\n\nRequirements:\n- Choose a different two-word verb-particle form (no phrasal-prepositional constructions) for each candidate. Do not use these demonstrated PV forms: take down.\n- Return JSON only: an array of objects. Each object has exactly these keys:\n    - sentence_a/sentence_b: Two compositionally divergent sentences. The same contiguous inflected verb-particle string must appear exactly once in each sentence.\n    - pv: The lemma (uninflected) form of the phrasal verb.\n\n[\n  {\n    \"pv\": \"take down\",\n    \"sentence_a\": \"The crew took down the scaffolding after the construction was finished.\",\n    \"sentence_b\": \"The critic took down the celebrity in a scathing review.\"\n  }\n]\n",
+      "raw_response": "```json\n[\n  {\n    \"pv\": \"look up\",\n    \"sentence_a\": \"I looked up the definition of 'ubiquitous' in the dictionary.\",\n    \"sentence_b\": \"The detective looked up the suspect's criminal record.\"\n  },\n  {\n    \"pv\": \"put off\",\n    \"sentence_a\": \"I put off the blanket to dry it in the sun.\",\n    \"sentence_b\": \"I put off the meeting because I was busy.\",\n  },\n  {\n    \"pv\": \"bring up\",\n    \"sentence_a\": \"She brought up the baby with love and care.\",\n    \"sentence_b\": \"He brought up a good point during the discussion.\",\n  },\n  {\n    \"pv\": \"turn down\",\n    \"sentence_a\": \"Please turn down the volume on the radio.\",\n    \"sentence_b\": \"He turned down the job offer.\",\n  },\n  {\n    \"pv\": \"get over\",\n    \"sentence_a\": \"She needed to get over the flu.\",\n    \"sentence_b\": \"He tried to get over his fear of public speaking.\"\n  }\n]\n```",
+      "parse_error": "Illegal trailing comma before end of object: line 10 column 62 (char 341)"
+    },
+    {
+      "batch_index": 12,
+      "seed": 10012,
+      "demo_seed": 20260942,
+      "selected_demonstrations": [
+        {
+          "id": "open_0148",
+          "pv": "take down",
+          "sentence_a": "The crew took down the scaffolding after the construction was finished.",
+          "sentence_b": "The critic took down the celebrity in a scathing review."
+        }
+      ],
+      "prompt": "Generate 5 distinct English phrasal-verb minimal-pair candidates.\n\nGoal: each pair must contrast on the compositionality axis. In one sentence, the meaning of the verb-particle construction should be recoverable from the ordinary meanings of the verb and particle (compositional). In the other, its meaning should not be recoverable that way (non-compositional). A mere change in topic, argument, literalness, or closely related sense is not enough.\n\nRequirements:\n- Choose a different two-word verb-particle form (no phrasal-prepositional constructions) for each candidate. Do not use these demonstrated PV forms: take down.\n- Return JSON only: an array of objects. Each object has exactly these keys:\n    - sentence_a/sentence_b: Two compositionally divergent sentences. The same contiguous inflected verb-particle string must appear exactly once in each sentence.\n    - pv: The lemma (uninflected) form of the phrasal verb.\n\n[\n  {\n    \"pv\": \"take down\",\n    \"sentence_a\": \"The crew took down the scaffolding after the construction was finished.\",\n    \"sentence_b\": \"The critic took down the celebrity in a scathing review.\"\n  }\n]\n",
+      "raw_response": "```json\n[\n  {\n    \"pv\": \"look up\",\n    \"sentence_a\": \"I had to look up the definition of 'ubiquitous' in the dictionary.\",\n    \"sentence_b\": \"The police officer looked up the suspect's record.\"\n  },\n  {\n    \"pv\": \"get over\",\n    \"sentence_a\": \"He got over the hill after a long climb.\",\n    \"sentence_b\": \"She's having trouble getting over the loss of her pet.\"\n  },\n  {\n    \"pv\": \"turn down\",\n    \"sentence_a\": \"Please turn down the volume on the radio.\",\n    \"sentence_b\": \"He turned down the job offer.\"\n  },\n  {\n    \"pv\": \"run into\",\n    \"sentence_a\": \"I ran into a wall while backing out of the driveway.\",\n    \"sentence_b\": \"I ran into an old friend at the grocery store.\"\n  },\n  {\n    \"pv\": \"put off\",\n    \"sentence_a\": \"Please put off the blanket to dry in the sun.\",\n    \"sentence_b\": \"He put off the meeting until next week.\"\n  }\n]\n```",
+      "candidates": [
+        {
+          "pv": "look up",
+          "sentence_a": "I had to look up the definition of 'ubiquitous' in the dictionary.",
+          "sentence_b": "The police officer looked up the suspect's record."
+        },
+        {
+          "pv": "get over",
+          "sentence_a": "He got over the hill after a long climb.",
+          "sentence_b": "She's having trouble getting over the loss of her pet."
+        },
+        {
+          "pv": "turn down",
+          "sentence_a": "Please turn down the volume on the radio.",
+          "sentence_b": "He turned down the job offer."
+        },
+        {
+          "pv": "run into",
+          "sentence_a": "I ran into a wall while backing out of the driveway.",
+          "sentence_b": "I ran into an old friend at the grocery store."
+        },
+        {
+          "pv": "put off",
+          "sentence_a": "Please put off the blanket to dry in the sun.",
+          "sentence_b": "He put off the meeting until next week."
+        }
+      ]
+    },
+    {
+      "batch_index": 13,
+      "seed": 10013,
+      "demo_seed": 20260943,
+      "selected_demonstrations": [
+        {
+          "id": "open_0028",
+          "pv": "put off",
+          "sentence_a": "They put off the meeting until next week.",
+          "sentence_b": "The smell put off the potential buyer."
+        }
+      ],
+      "prompt": "Generate 5 distinct English phrasal-verb minimal-pair candidates.\n\nGoal: each pair must contrast on the compositionality axis. In one sentence, the meaning of the verb-particle construction should be recoverable from the ordinary meanings of the verb and particle (compositional). In the other, its meaning should not be recoverable that way (non-compositional). A mere change in topic, argument, literalness, or closely related sense is not enough.\n\nRequirements:\n- Choose a different two-word verb-particle form (no phrasal-prepositional constructions) for each candidate. Do not use these demonstrated PV forms: put off.\n- Return JSON only: an array of objects. Each object has exactly these keys:\n    - sentence_a/sentence_b: Two compositionally divergent sentences. The same contiguous inflected verb-particle string must appear exactly once in each sentence.\n    - pv: The lemma (uninflected) form of the phrasal verb.\n\n[\n  {\n    \"pv\": \"put off\",\n    \"sentence_a\": \"They put off the meeting until next week.\",\n    \"sentence_b\": \"The smell put off the potential buyer.\"\n  }\n]\n",
+      "raw_response": "```json\n[\n  {\n    \"pv\": \"bring up\",\n    \"sentence_a\": \"He brought up the topic of climate change during the discussion.\",\n    \"sentence_b\": \"She brought up her baby with love and care.\"\n  },\n  {\n    \"pv\": \"take off\",\n    \"sentence_a\": \"The plane took off from the runway.\",\n    \"sentence_b\": \"He took off his coat.\",\n  },\n  {\n    \"pv\": \"look up\",\n    \"sentence_a\": \"I looked up the word in the dictionary.\",\n    \"sentence_b\": \"She looked up to her grandmother.\",\n  },\n  {\n    \"pv\": \"turn down\",\n    \"sentence_a\": \"Please turn down the volume on the radio.\",\n    \"sentence_b\": \"He turned down the job offer.\",\n  },\n  {\n    \"pv\": \"get over\",\n    \"sentence_a\": \"It took her a while to get over the flu.\",\n    \"sentence_b\": \"She tried to get over her fear of heights.\"\n  }\n]\n```",
+      "parse_error": "Illegal trailing comma before end of object: line 10 column 42 (char 307)"
+    },
+    {
+      "batch_index": 14,
+      "seed": 10014,
+      "demo_seed": 20260944,
+      "selected_demonstrations": [
+        {
+          "id": "open_0148",
+          "pv": "take down",
+          "sentence_a": "The crew took down the scaffolding after the construction was finished.",
+          "sentence_b": "The critic took down the celebrity in a scathing review."
+        }
+      ],
+      "prompt": "Generate 5 distinct English phrasal-verb minimal-pair candidates.\n\nGoal: each pair must contrast on the compositionality axis. In one sentence, the meaning of the verb-particle construction should be recoverable from the ordinary meanings of the verb and particle (compositional). In the other, its meaning should not be recoverable that way (non-compositional). A mere change in topic, argument, literalness, or closely related sense is not enough.\n\nRequirements:\n- Choose a different two-word verb-particle form (no phrasal-prepositional constructions) for each candidate. Do not use these demonstrated PV forms: take down.\n- Return JSON only: an array of objects. Each object has exactly these keys:\n    - sentence_a/sentence_b: Two compositionally divergent sentences. The same contiguous inflected verb-particle string must appear exactly once in each sentence.\n    - pv: The lemma (uninflected) form of the phrasal verb.\n\n[\n  {\n    \"pv\": \"take down\",\n    \"sentence_a\": \"The crew took down the scaffolding after the construction was finished.\",\n    \"sentence_b\": \"The critic took down the celebrity in a scathing review.\"\n  }\n]\n",
+      "raw_response": "```json\n[\n  {\n    \"pv\": \"look up\",\n    \"sentence_a\": \"I had to look up the definition of 'ephemeral' in the dictionary.\",\n    \"sentence_b\": \"The detective looked up the suspect's criminal record.\"\n  },\n  {\n    \"pv\": \"run into\",\n    \"sentence_a\": \"I ran into a fence while hiking in the woods.\",\n    \"sentence_b\": \"I ran into an old friend at the grocery store.\"\n  },\n  {\n    \"pv\": \"put off\",\n    \"sentence_a\": \"I put off the lights before leaving the house.\",\n    \"sentence_b\": \"I put off the meeting until next week.\"\n  },\n  {\n    \"pv\": \"turn down\",\n    \"sentence_a\": \"I turned down the volume on the stereo.\",\n    \"sentence_b\": \"She turned down his proposal for a business partnership.\"\n  },\n  {\n    \"pv\": \"bring up\",\n    \"sentence_a\": \"I brought up the carpet to clean it.\",\n    \"sentence_b\": \"She brought up a sensitive topic during dinner.\"\n  }\n]\n```",
+      "candidates": [
+        {
+          "pv": "look up",
+          "sentence_a": "I had to look up the definition of 'ephemeral' in the dictionary.",
+          "sentence_b": "The detective looked up the suspect's criminal record."
+        },
+        {
+          "pv": "run into",
+          "sentence_a": "I ran into a fence while hiking in the woods.",
+          "sentence_b": "I ran into an old friend at the grocery store."
+        },
+        {
+          "pv": "put off",
+          "sentence_a": "I put off the lights before leaving the house.",
+          "sentence_b": "I put off the meeting until next week."
+        },
+        {
+          "pv": "turn down",
+          "sentence_a": "I turned down the volume on the stereo.",
+          "sentence_b": "She turned down his proposal for a business partnership."
+        },
+        {
+          "pv": "bring up",
+          "sentence_a": "I brought up the carpet to clean it.",
+          "sentence_b": "She brought up a sensitive topic during dinner."
+        }
+      ]
+    },
+    {
+      "batch_index": 15,
+      "seed": 10015,
+      "demo_seed": 20260945,
+      "selected_demonstrations": [
+        {
+          "id": "open_0028",
+          "pv": "put off",
+          "sentence_a": "They put off the meeting until next week.",
+          "sentence_b": "The smell put off the potential buyer."
+        }
+      ],
+      "prompt": "Generate 5 distinct English phrasal-verb minimal-pair candidates.\n\nGoal: each pair must contrast on the compositionality axis. In one sentence, the meaning of the verb-particle construction should be recoverable from the ordinary meanings of the verb and particle (compositional). In the other, its meaning should not be recoverable that way (non-compositional). A mere change in topic, argument, literalness, or closely related sense is not enough.\n\nRequirements:\n- Choose a different two-word verb-particle form (no phrasal-prepositional constructions) for each candidate. Do not use these demonstrated PV forms: put off.\n- Return JSON only: an array of objects. Each object has exactly these keys:\n    - sentence_a/sentence_b: Two compositionally divergent sentences. The same contiguous inflected verb-particle string must appear exactly once in each sentence.\n    - pv: The lemma (uninflected) form of the phrasal verb.\n\n[\n  {\n    \"pv\": \"put off\",\n    \"sentence_a\": \"They put off the meeting until next week.\",\n    \"sentence_b\": \"The smell put off the potential buyer.\"\n  }\n]\n",
+      "raw_response": "```json\n[\n  {\n    \"pv\": \"look up\",\n    \"sentence_a\": \"I looked up the definition of 'ephemeral' in the dictionary.\",\n    \"sentence_b\": \"She looked up to her older sister.\"\n  },\n  {\n    \"pv\": \"take off\",\n    \"sentence_a\": \"The plane took off from the runway.\",\n    \"sentence_b\": \"He took off his coat.\",\n  },\n  {\n    \"pv\": \"run into\",\n    \"sentence_a\": \"I ran into an old friend at the grocery store.\",\n    \"sentence_b\": \"The car ran into a tree.\"\n  },\n  {\n    \"pv\": \"bring up\",\n    \"sentence_a\": \"She brought up a good point during the discussion.\",\n    \"sentence_b\": \"He brought up his children with love and care.\"\n  },\n  {\n    \"pv\": \"call off\",\n    \"sentence_a\": \"They called off the search due to lack of resources.\",\n    \"sentence_b\": \"She called off her dog, Buster.\"\n  }\n]\n```",
+      "parse_error": "Illegal trailing comma before end of object: line 10 column 42 (char 293)"
+    },
+    {
+      "batch_index": 16,
+      "seed": 10016,
+      "demo_seed": 20260946,
+      "selected_demonstrations": [
+        {
+          "id": "open_0152",
+          "pv": "turn up",
+          "sentence_a": "Please turn up the volume on the radio; it's too quiet.",
+          "sentence_b": "The missing documents eventually turn up in the filing cabinet."
+        }
+      ],
+      "prompt": "Generate 5 distinct English phrasal-verb minimal-pair candidates.\n\nGoal: each pair must contrast on the compositionality axis. In one sentence, the meaning of the verb-particle construction should be recoverable from the ordinary meanings of the verb and particle (compositional). In the other, its meaning should not be recoverable that way (non-compositional). A mere change in topic, argument, literalness, or closely related sense is not enough.\n\nRequirements:\n- Choose a different two-word verb-particle form (no phrasal-prepositional constructions) for each candidate. Do not use these demonstrated PV forms: turn up.\n- Return JSON only: an array of objects. Each object has exactly these keys:\n    - sentence_a/sentence_b: Two compositionally divergent sentences. The same contiguous inflected verb-particle string must appear exactly once in each sentence.\n    - pv: The lemma (uninflected) form of the phrasal verb.\n\n[\n  {\n    \"pv\": \"turn up\",\n    \"sentence_a\": \"Please turn up the volume on the radio; it's too quiet.\",\n    \"sentence_b\": \"The missing documents eventually turn up in the filing cabinet.\"\n  }\n]\n",
+      "raw_response": "```json\n[\n  {\n    \"pv\": \"look up\",\n    \"sentence_a\": \"I need to look up the definition of 'ubiquitous' in the dictionary.\",\n    \"sentence_b\": \"He looked up to his older brother, admiring his accomplishments.\"\n  },\n  {\n    \"pv\": \"run into\",\n    \"sentence_a\": \"I ran into a brick wall while jogging in the dark.\",\n    \"sentence_b\": \"I ran into an old friend at the grocery store yesterday.\"\n  },\n  {\n    \"pv\": \"take off\",\n    \"sentence_a\": \"I need to take off my coat; it's getting warm in here.\",\n    \"sentence_b\": \"The airplane took off smoothly from the runway.\"\n  },\n  {\n    \"pv\": \"put off\",\n    \"sentence_a\": \"I will put the vase off the table to avoid accidents.\",\n    \"sentence_b\": \"We had to put off the meeting until next week due to unforeseen circumstances.\"\n  },\n  {\n    \"pv\": \"get over\",\n    \"sentence_a\": \"I'm trying to get over the cold.\",\n    \"sentence_b\": \"She got over her fear of heights.\"\n  }\n]\n```",
+      "candidates": [
+        {
+          "pv": "look up",
+          "sentence_a": "I need to look up the definition of 'ubiquitous' in the dictionary.",
+          "sentence_b": "He looked up to his older brother, admiring his accomplishments."
+        },
+        {
+          "pv": "run into",
+          "sentence_a": "I ran into a brick wall while jogging in the dark.",
+          "sentence_b": "I ran into an old friend at the grocery store yesterday."
+        },
+        {
+          "pv": "take off",
+          "sentence_a": "I need to take off my coat; it's getting warm in here.",
+          "sentence_b": "The airplane took off smoothly from the runway."
+        },
+        {
+          "pv": "put off",
+          "sentence_a": "I will put the vase off the table to avoid accidents.",
+          "sentence_b": "We had to put off the meeting until next week due to unforeseen circumstances."
+        },
+        {
+          "pv": "get over",
+          "sentence_a": "I'm trying to get over the cold.",
+          "sentence_b": "She got over her fear of heights."
+        }
+      ]
+    },
+    {
+      "batch_index": 17,
+      "seed": 10017,
+      "demo_seed": 20260947,
+      "selected_demonstrations": [
+        {
+          "id": "open_0011",
+          "pv": "break down",
+          "sentence_a": "The old car finally broke down on the highway.",
+          "sentence_b": "They broke down the problem into smaller parts."
+        }
+      ],
+      "prompt": "Generate 5 distinct English phrasal-verb minimal-pair candidates.\n\nGoal: each pair must contrast on the compositionality axis. In one sentence, the meaning of the verb-particle construction should be recoverable from the ordinary meanings of the verb and particle (compositional). In the other, its meaning should not be recoverable that way (non-compositional). A mere change in topic, argument, literalness, or closely related sense is not enough.\n\nRequirements:\n- Choose a different two-word verb-particle form (no phrasal-prepositional constructions) for each candidate. Do not use these demonstrated PV forms: break down.\n- Return JSON only: an array of objects. Each object has exactly these keys:\n    - sentence_a/sentence_b: Two compositionally divergent sentences. The same contiguous inflected verb-particle string must appear exactly once in each sentence.\n    - pv: The lemma (uninflected) form of the phrasal verb.\n\n[\n  {\n    \"pv\": \"break down\",\n    \"sentence_a\": \"The old car finally broke down on the highway.\",\n    \"sentence_b\": \"They broke down the problem into smaller parts.\"\n  }\n]\n",
+      "raw_response": "```json\n[\n  {\n    \"pv\": \"look up\",\n    \"sentence_a\": \"I needed to look up the definition of 'ubiquitous' in the dictionary.\",\n    \"sentence_b\": \"She looked up at the sky, admiring the stars.\"\n  },\n  {\n    \"pv\": \"put off\",\n    \"sentence_a\": \"I will put off the meeting until next week.\",\n    \"sentence_b\": \"She put off her coat before entering the house.\"\n  },\n  {\n    \"pv\": \"call off\",\n    \"sentence_a\": \"The game was called off due to rain.\",\n    \"sentence_b\": \"She called off the dog with a whistle.\"\n  },\n  {\n    \"pv\": \"get over\",\n    \"sentence_a\": \"It took her a while to get over the flu.\",\n    \"sentence_b\": \"He tried to get over the fence.\"\n  },\n  {\n    \"pv\": \"turn down\",\n    \"sentence_a\": \"I turned down the volume on the radio.\",\n    \"sentence_b\": \"He turned down the job offer.\"\n  }\n]\n```",
+      "candidates": [
+        {
+          "pv": "look up",
+          "sentence_a": "I needed to look up the definition of 'ubiquitous' in the dictionary.",
+          "sentence_b": "She looked up at the sky, admiring the stars."
+        },
+        {
+          "pv": "put off",
+          "sentence_a": "I will put off the meeting until next week.",
+          "sentence_b": "She put off her coat before entering the house."
+        },
+        {
+          "pv": "call off",
+          "sentence_a": "The game was called off due to rain.",
+          "sentence_b": "She called off the dog with a whistle."
+        },
+        {
+          "pv": "get over",
+          "sentence_a": "It took her a while to get over the flu.",
+          "sentence_b": "He tried to get over the fence."
+        },
+        {
+          "pv": "turn down",
+          "sentence_a": "I turned down the volume on the radio.",
+          "sentence_b": "He turned down the job offer."
+        }
+      ]
+    },
+    {
+      "batch_index": 18,
+      "seed": 10018,
+      "demo_seed": 20260948,
+      "selected_demonstrations": [
+        {
+          "id": "open_0009",
+          "pv": "give away",
+          "sentence_a": "He gave away all his old clothes to charity.",
+          "sentence_b": "The magician gave away the secret of his trick during the performance."
+        }
+      ],
+      "prompt": "Generate 5 distinct English phrasal-verb minimal-pair candidates.\n\nGoal: each pair must contrast on the compositionality axis. In one sentence, the meaning of the verb-particle construction should be recoverable from the ordinary meanings of the verb and particle (compositional). In the other, its meaning should not be recoverable that way (non-compositional). A mere change in topic, argument, literalness, or closely related sense is not enough.\n\nRequirements:\n- Choose a different two-word verb-particle form (no phrasal-prepositional constructions) for each candidate. Do not use these demonstrated PV forms: give away.\n- Return JSON only: an array of objects. Each object has exactly these keys:\n    - sentence_a/sentence_b: Two compositionally divergent sentences. The same contiguous inflected verb-particle string must appear exactly once in each sentence.\n    - pv: The lemma (uninflected) form of the phrasal verb.\n\n[\n  {\n    \"pv\": \"give away\",\n    \"sentence_a\": \"He gave away all his old clothes to charity.\",\n    \"sentence_b\": \"The magician gave away the secret of his trick during the performance.\"\n  }\n]\n",
+      "raw_response": "```json\n[\n  {\n    \"pv\": \"bring up\",\n    \"sentence_a\": \"He brought up the box from the basement.\",\n    \"sentence_b\": \"She brought up her child with love and care.\"\n  },\n  {\n    \"pv\": \"look after\",\n    \"sentence_a\": \"Please look after the plants while I'm away.\",\n    \"sentence_b\": \"I looked after him and he always took care of me.\"\n  },\n  {\n    \"pv\": \"put off\",\n    \"sentence_a\": \"He put off the tablecloth to protect the wood.\",\n    \"sentence_b\": \"Don't put off doing your homework tonight.\",\n  },\n  {\n    \"pv\": \"take back\",\n    \"sentence_a\": \"I need to take back this shirt to the store because it's the wrong size.\",\n    \"sentence_b\": \"He later took back his earlier statement.\"\n  },\n  {\n    \"pv\": \"turn down\",\n    \"sentence_a\": \"He turned down the volume on the radio.\",\n    \"sentence_b\": \"She turned down his offer of a job.\"\n  }\n]\n```",
+      "parse_error": "Illegal trailing comma before end of object: line 15 column 63 (char 484)"
+    },
+    {
+      "batch_index": 19,
+      "seed": 10019,
+      "demo_seed": 20260949,
+      "selected_demonstrations": [
+        {
+          "id": "open_0028",
+          "pv": "put off",
+          "sentence_a": "They put off the meeting until next week.",
+          "sentence_b": "The smell put off the potential buyer."
+        }
+      ],
+      "prompt": "Generate 5 distinct English phrasal-verb minimal-pair candidates.\n\nGoal: each pair must contrast on the compositionality axis. In one sentence, the meaning of the verb-particle construction should be recoverable from the ordinary meanings of the verb and particle (compositional). In the other, its meaning should not be recoverable that way (non-compositional). A mere change in topic, argument, literalness, or closely related sense is not enough.\n\nRequirements:\n- Choose a different two-word verb-particle form (no phrasal-prepositional constructions) for each candidate. Do not use these demonstrated PV forms: put off.\n- Return JSON only: an array of objects. Each object has exactly these keys:\n    - sentence_a/sentence_b: Two compositionally divergent sentences. The same contiguous inflected verb-particle string must appear exactly once in each sentence.\n    - pv: The lemma (uninflected) form of the phrasal verb.\n\n[\n  {\n    \"pv\": \"put off\",\n    \"sentence_a\": \"They put off the meeting until next week.\",\n    \"sentence_b\": \"The smell put off the potential buyer.\"\n  }\n]\n",
+      "raw_response": "```json\n[\n  {\n    \"pv\": \"look up\",\n    \"sentence_a\": \"I looked up the word in the dictionary.\",\n    \"sentence_b\": \"She looked up to her older sister.\"\n  },\n  {\n    \"pv\": \"take off\",\n    \"sentence_a\": \"The plane took off from the runway.\",\n    \"sentence_b\": \"He took off his coat.\",\n  },\n  {\n    \"pv\": \"run into\",\n    \"sentence_a\": \"I ran into an old friend at the store.\",\n    \"sentence_b\": \"The car ran into a tree.\"\n  },\n  {\n    \"pv\": \"get over\",\n    \"sentence_a\": \"It took me a while to get over the cold.\",\n    \"sentence_b\": \"She tried to get over her disappointment.\"\n  },\n  {\n    \"pv\": \"come across\",\n    \"sentence_a\": \"I came across an interesting article online.\",\n    \"sentence_b\": \"She came across as very confident.\"\n  }\n]\n```",
+      "parse_error": "Illegal trailing comma before end of object: line 10 column 42 (char 272)"
+    }
+  ],
+  "finished_at_utc": "2026-09-30T23:06:42.118101+00:00"
+}

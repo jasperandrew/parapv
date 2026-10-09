@@ -84,6 +84,9 @@ split). Both skew to mid/low-frequency PVs.
 - **BNC / BNC2014** — general; license free-for-research (underlies Tu & Roth).
 - **BAWE** — British Academic Written English; the standard licensed academic-writing corpus.
 - **GUM** (Georgetown) — fully open (CC BY), dependency-parsed → easy verb+particle extraction.
+  The local discovery run uses UD English GUM train/dev/test; the train split was fetched from
+  `https://raw.githubusercontent.com/UniversalDependencies/UD_English-GUM/master/en_gum-ud-train.conllu`
+  on 2026-09-18 (SHA-256 `88c410ca6a51ccc79f9536d75feb1633421691165cd191f8137f8b37569a0329`).
 - **OpenSubtitles / OPUS** — large, colloquial (PV-dense), but underlying-subtitle copyright is murky.
 - **COCA** — broad register coverage (used by PHaVE/Liu frequency work).
 
