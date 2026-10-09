@@ -44,3 +44,5 @@ pilot/data/suspect_xlsx_multisense_candidates.json
 
 # NOTE: pilot/results/ IS tracked on purpose — corpus_blind*.csv hold hand annotations,
 # and the cached *.jsonl model outputs represent real API spend. Don't ignore them.
+
+notes/
