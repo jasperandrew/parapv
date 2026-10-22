@@ -3,7 +3,12 @@ from __future__ import annotations
 
 import argparse
 import json
+import sys
 from pathlib import Path
+
+sys.path.insert(0, str(Path(__file__).resolve().parent / 'src'))
+from cli_output import clear_progress, progress
+from pv_parsing import build_stanza_pipeline, parse_unique_texts
 
 
 DEFAULT_OUTPUT_DIR = Path(__file__).resolve().parent
@@ -12,14 +17,6 @@ _STANZA_NLP = None
 _STANZA_DEVICE = None
 _VPC_CACHE: dict[str, list[str]] = {}
 DEFAULT_BATCH_SIZE = 128
-
-
-def progress(current, total):
-    print(
-        f"\r{current:,}/{total:,} ({current / total * 100:.2f}%)",
-        end="",
-        flush=True,
-    )
 
 
 def discover_paws_sets(paws_dir: Path) -> dict[str, dict[str, list[Path]]]:
@@ -55,36 +52,11 @@ def load_stanza_pipeline():
     """Load the shared Stanza pipeline on the available CUDA device when possible."""
     global _STANZA_NLP, _STANZA_DEVICE
     if _STANZA_NLP is None:
-        try:
-            import stanza
-        except ImportError as exc:
-            raise SystemExit("Stanza is required to identify phrasal verbs") from exc
-        _STANZA_NLP = stanza.Pipeline(
-            lang="en",
-            processors="tokenize,pos,lemma,depparse",
-            use_gpu=True,
-            verbose=False,
-        )
+        _STANZA_NLP = build_stanza_pipeline(use_gpu=True)
         _STANZA_DEVICE = str(_STANZA_NLP.device)
-        print(f"\r{" "*100}\rStanza device: {_STANZA_NLP.device}", flush=True)
+        clear_progress()
+        print(f"Stanza device: {_STANZA_NLP.device}", flush=True)
     return _STANZA_NLP
-
-
-def extract_sentence_vpcs(doc) -> list[str]:
-    """Return Stanza-detected verb-particle combinations in token order."""
-    vpcs = []
-    for sentence in doc.sentences:
-        words = sentence.words
-        for particle in words:
-            if particle.deprel != "compound:prt" or particle.head <= 0:
-                continue
-            head = words[particle.head - 1]
-            if head.upos not in {"VERB", "AUX"}:
-                continue
-            verb = (head.lemma or head.text).lower()
-            particle_lemma = (particle.lemma or particle.text).lower()
-            vpcs.append(f"{verb} {particle_lemma}")
-    return vpcs
 
 
 def parse_sentence_batch(texts: list[str], batch_size: int) -> int:
@@ -94,16 +66,14 @@ def parse_sentence_batch(texts: list[str], batch_size: int) -> int:
         return 0
 
     nlp = load_stanza_pipeline()
-    for start in range(0, len(missing), batch_size):
-        batch = missing[start:start + batch_size]
-        docs = nlp.bulk_process(batch)
-        if len(docs) != len(batch):
-            raise RuntimeError("Stanza returned a different number of documents than requested")
-        for text, doc in zip(batch, docs):
-            _VPC_CACHE[text] = extract_sentence_vpcs(doc)
+    def synchronize_cuda(_current: int, _total: int) -> None:
         if _STANZA_DEVICE and _STANZA_DEVICE.startswith("cuda"):
             import torch
             torch.cuda.synchronize(nlp.device)
+
+    parse_unique_texts(
+        nlp, missing, batch_size, cache=_VPC_CACHE, on_batch=synchronize_cuda
+    )
     return len(missing)
 
 

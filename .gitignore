@@ -46,3 +46,4 @@ pilot/data/suspect_xlsx_multisense_candidates.json
 # and the cached *.jsonl model outputs represent real API spend. Don't ignore them.
 
 notes/
+output/

@@ -20,3 +20,20 @@
     - pick better performance models (BERTscore), compatible with TransformerLens (Mistral7B?)
     - 2 modes: target specified/unspecified
     - fewshot prompt: no UM/simplex instance examples
+
+- princeton cluster
+- mistral to filter correct paraphrasals
+- mark non-simplex
+
+- euph paper
+    - expand introduction - research questions, why deep layer analysis? why this model?
+
+- active learning, validate paraphrases
+    - prompt model
+        - give a few examples of both valid and invalid paraphrases
+        - flag ones where not confident
+            - logit/probability on decision labels
+    - jev?
+- paraphrase extensions
+    - does the model learn particle functions
+        - give PVs w/ "up"

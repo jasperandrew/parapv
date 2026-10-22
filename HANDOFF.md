@@ -1,91 +1,113 @@
 # Handoff
 
-## Project Context
+## Project
 
-This project seeks same-form English phrasal-verb sentence pairs that differ in
-sense and have a clear compositional versus non-compositional contrast. The
-eventual use is causal analysis/intervention with TransformerLens. Candidate
-pairs must be independently reviewed; model-generated content is not gold.
+Build human-reviewed same-form phrasal-verb sentence pairs with different
+senses and a clear compositional versus non-compositional contrast for
+TransformerLens experiments. Dictionary- and model-derived material is only a
+candidate source; human review remains the acceptance criterion.
 
-The active work has moved away from using GUM as the main vocabulary source:
-GUM is useful for attested examples but had limited distinct PV coverage. Direct
-open-model generation also had low strict-pair yield. The current direction is
-lemma-conditioned generation over a larger, independently sourced PV inventory.
+Direct Qwen/Gemma generation had low strict-pair yield and lexical diversity.
+The current direction is lemma-conditioned generation from a broader PV
+inventory.
 
-## Current Task: Wiktionary Candidate Inventory
+## TACL Section 5 PAWS paraphrase reproduction
 
-`pilot/wiktionary_inventory.py` retrieves members of English Wiktionary's
-`Category:English phrasal verbs` through the MediaWiki API. It keeps two-word,
-alphabetic forms with at least two top-level English `Verb` definition lines.
-Definitions, examples, and raw API responses are not written to disk.
+The current reproduction workflow is in `tacl-repro/`:
 
-The script now also extracts explicit usage/quotation examples transiently,
-parses them with Stanza, and stores aggregate evidence that the target lemma
-appears as a UD `compound:prt` relation. It writes these CSV columns:
+1. `1-paws-pv-curate.py` creates the raw curated PAWS PV pairs.
+2. `2-paws-pv-prepare.py` reparses and orients them for the paraphrase task.
+3. `annotate-demo-review.py` is the resumable terminal reviewer for the two
+   demonstration-candidate sheets.
+4. `3-paraphrase.ipynb` is generation-only Colab code for
+   `mistralai/Mistral-7B-Instruct-v0.1`.
+5. `4-paraphrase-analysis.py` produces parser-assisted automatic metrics.
+6. `5-transformerlens_mistral_smoke.ipynb` is a separate optional
+   TransformerLens compatibility smoke test.
 
-```text
-pv,sense_count,revision_id,retrieved_at,example_count,vpc_example_count,has_vpc_example
-```
+### Data and preparation status
 
-The parsing rules, provenance, and no-source-text-retention policy are comments
-in the script. Transitivity was deliberately not retained: Wiktionary labels
-are sparse and inconsistent, and transitivity should instead be assessed from
-the generated pair's syntax.
+- `tacl-repro/data/paws-all-pvs.jsonl` is the current raw curation: 3,665
+  pairs. This is a current-corpus reproduction, not an exact replication of
+  the paper's reported 3,452 pairs / 648 PVs.
+- `tacl-repro/output/paws-all-pvs-prepared.jsonl` contains 3,665 oriented
+  records; `preparation-exclusions.jsonl` is empty. Zero exclusions are
+  expected with this staged curation because preparation rechecks the same
+  target-PV orientation criterion.
+- Prepared records retain the actual `source_sentence` and
+  `reference_sentence`. `sentence1` and `sentence2` are compact orientation
+  pointers (`source_sentence` or `reference_sentence`), not duplicate text.
+  Original-order VPC and source-set/split/id columns were intentionally
+  removed; `record_id` carries the latter provenance.
+- Preparation computes `pv_only_paraphrase`: a conservative full-sentence
+  test that all unchanged material matches and the only edit is the target PV
+  replacement. It is required for target-specified demonstrations.
 
-### Current Artifacts
+### Reviewed demonstration pools
 
-- `pilot/data/wiktionary_multisense_pv_candidates.json`: prior completed full
-  crawl, retained only because it existed before the CSV switch.
-- `pilot/data/wiktionary_multisense_pv_candidates.csv`: a local conversion of
-  that prior JSON. It currently has only the original four columns (`pv`,
-  `sense_count`, `revision_id`, `retrieved_at`).
-- The completed crawl processed 5,169 category members and retained 2,320
-  two-word candidates with `sense_count >= 2`.
+The candidate sheets live in `tacl-repro/data/` and use the simple labels
+`meaning_preserved` and `paraphrase_type`: 0 retained, 1 target-head-only,
+2 other equivalent expression. Only `meaning_preserved=1` plus
+`paraphrase_type=2` is accepted for reviewed demonstrations. In particular,
+`gave up` -> `quit` is accepted; `broke down` -> `broke` is target-head-only.
 
-The updated script has not been run over the full category yet. Running it will
-overwrite the CSV with the seven-column version above. It uses a one-second
-request interval and backs off on HTTP 429 responses.
+- General candidate sheet: 100 sampled rows, 42 completed labels, 20 accepted.
+- Target-specified (PV-only) sheet: 100 sampled rows, 44 completed labels,
+  16 accepted.
+- Finalized sets are `data/target-unspecified-final-demos.csv` (36 unique
+  accepted rows from both sheets) and
+  `data/target-specified-final-demos.csv` (16 accepted PV-only rows).
 
-Run from the activated `pv` conda environment:
+Regenerate these after more annotation:
 
 ```bash
-python pilot/wiktionary_inventory.py --limit 5 --output /tmp/wiki-test.csv
-python pilot/wiktionary_inventory.py
+python tacl-repro/2-paws-pv-prepare.py --out-dir tacl-repro/data \
+  --finalize-demo-sets \
+  --review-csv tacl-repro/data/demo-candidate-review.csv \
+  --target-specified-review-csv tacl-repro/data/target-specified-demo-candidate-review.csv
 ```
 
-The limited live test passed after fixing a stale generator return in `pages()`:
-it produced a valid CSV with one eligible candidate from five category members.
-An offline mocked Stanza/example test also passed.
+The source notebook expects final-demo paths below its configured `OUTPUT_DIR`.
+The workspace copies currently live under `tacl-repro/data/`, so copy them or
+edit the two path settings in the Colab configuration before a new run.
 
-### Open Question
+### Generation and automatic analysis status
 
-Decide whether Wiktionary example sentences may be retained and used as source
-sentences under CC BY-SA rather than only processed transiently. If doing so,
-record the exact revision/source URL and satisfy attribution/share-alike and any
-separate quotation-source terms. The current implementation intentionally does
-not retain them.
+The notebook preserves the legacy task wording and uses Mistral's native chat
+template. It does not encourage simplex verbs; the intervention is the
+reviewed demonstration pool. Target-specified examples are full sentences
+where only the target PV is changed. It supports raw versus reviewed pools,
+PV-disjoint demonstrations, deterministic selection, resumable JSONL output,
+and a `DRY_RUN` preview that prints rendered few-shot prompts without loading
+the generator. The current default shot grid is 0/1/2/5; defer 10-shot runs
+until the reviewed pool is larger.
 
-## Existing Generation Work
+`output/generations(1).jsonl` and its corresponding analysis outputs represent
+a completed 4,800-generation run: 300 items x 2 prompt modes x 2 policies x
+4 shot counts. `output/metrics-by-configuration.csv` is the automatic summary,
+and `output/per_item_diagnostics.jsonl` contains per-generation parser
+diagnostics. A smaller `output/generations.jsonl` (96 successful records) is
+also present as a smoke/iteration run.
 
-- `colab/qwen_minimal_pair_generation.ipynb` and
-  `colab/gemma_minimal_pair_generation.ipynb` generate open-model candidates.
-- Across the saved zero-shot and one-shot runs: 365 candidates, 348 nominally
-  two-word PV candidates, and 40 distinct normalized PV lemmas.
-- The one-shot review set is in `pilot/results/open_generation_oneshot/`.
-  Stanza retained 90 of 165 raw candidates, deduplicated to 86 pairs. It has
-  24 PV lemmas. The annotation script supports persistent terminal review.
-- Strict acceptance requires: grammatical/sensical, same VPC, different senses,
-  different compositionality, a compositionally transparent versus
-  non-compositional endpoint contrast, and Stanza-derived surface-form match.
+Analysis computes BERTScore F1 against the PAWS reference, UM (target PV
+retained), SV (the target PV's own head verb alone), exact input copies, parser
+failures, and ambiguous target heads occurring in a different output PV. Parse
+failures and ambiguities are explicitly excluded from UM, SV, and BERTScore
+denominators. BERTScore is explicitly `roberta-large`; the first analysis run
+downloads its roughly 1.4-GB checkpoint. `environment.yml` now declares
+`evaluate` and `bert-score` in addition to the existing Stanza dependency.
 
-Direct open generation should be treated as a baseline/candidate source, not as
-the primary scalable discovery mechanism. The intended next generation condition
-is: supply a Wiktionary-selected PV lemma, request several candidate sentence
-pairs, use Stanza to verify generated VPCs, and apply the same human review.
+The analysis script currently also exports optional blind human-review sheets
+by default; these are supplementary and are not needed for the paper-style
+automatic analysis. Passing `--review-csv` instead writes reviewer-agreement
+statistics.
 
-## Repository Notes
+## Existing Review Workflow
 
-The worktree is intentionally dirty, with numerous user-created/generated data,
-notebooks, scripts, and results. Do not reset, delete, or overwrite unrelated
-files. The current working environment is `conda activate pv`; Stanza English
-resources are installed under its default cache location.
+`pilot/annotate_open_generation.py` supports persistent terminal review of
+generated pairs. Strict acceptance requires grammatical/sensical sentences,
+the same VPC, different senses and compositionality, a transparent versus
+non-compositional endpoint contrast, and surface-form agreement.
+
+The worktree contains generated data and user changes. Do not reset or remove
+unrelated files.

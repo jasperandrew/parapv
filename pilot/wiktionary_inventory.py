@@ -33,9 +33,9 @@ HEADING = re.compile(r"^(?P<marks>={2,})\s*(?P<title>.*?)\s*(?P=marks)\s*$", re.
 # through the MediaWiki API. This is a candidate inventory, not lexical gold.
 #
 # Sense-count definition: count top-level # definition lines in every English
-# Verb section. Nested subsenses and examples are excluded. Examples passing
-# Both parsers are run on explicit usage examples; quotation templates are
-# excluded. The sentence CSV retains the examples and their revision metadata.
+# Verb section. Nested subsenses and examples are excluded. Both parsers are
+# run on explicit usage examples; quotation templates are excluded. The
+# sentence CSV retains examples and their revision metadata.
 
 
 def api_get(parameters: dict[str, str]) -> dict:

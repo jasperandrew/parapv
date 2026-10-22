@@ -13,6 +13,8 @@ dependencies:
       - openai          # GPT (Responses API)
       - google-genai    # Gemini (unified SDK)
       - stanza          # VPC filtering in pilot/open_generation_oneshot.py
+      - evaluate        # BERTScore metric loader in tacl-repro/4-paraphrase-analysis.py
+      - bert-score      # Backend required by evaluate.load('bertscore')
       # - anthropic           # add back if you wire up a Claude provider in llm.py
 
   # --- dataset-collection track only (PLAN.md), currently paused ---
