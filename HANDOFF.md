@@ -73,6 +73,146 @@ The source notebook expects final-demo paths below its configured `OUTPUT_DIR`.
 The workspace copies currently live under `tacl-repro/data/`, so copy them or
 edit the two path settings in the Colab configuration before a new run.
 
+### Jev validation status
+
+`3-paws-validate/3-paws-validate.py` validated all 3,665 prepared PAWS-PV
+pairs with Jev 1.13. The append-only results are
+`output/paws-validation-all-jev.jsonl`; the current pre-audit report is
+`output/paws-validation-pre-audit-report.md` (with a matching JSON summary).
+There are 3,665 current successful judgments after deduplicating retried
+requests.
+
+- Jev judged 1,885 pairs meaning-preserved and 3,181 references usable.
+- The derived strict task-eligible count is 1,090 (29.7%). This is not a
+  fourth Jev judgment: it requires meaning preserved, reference usable, and
+  `pv_handling=other_equivalent`.
+- PV handling counts are 321 retained, 1,538 head-only, 1,337
+  other-equivalent, and 469 changed/non-equivalently.
+- Mean selected-label confidence is 76.3% for meaning, 84.4% for reference
+  usability, and 84.2% for PV handling. The 68.6% overall value is a
+  conservative mean of each record's *minimum* selected-label confidence,
+  rather than an average of the three criterion means.
+- The 50-item existing human-reviewed development comparison favored Jev over
+  the GPT judge on this project-specific set: 68.0% semantic accuracy / 71.2%
+  balanced accuracy / 81.2% PV-type accuracy for Jev, versus 62.0% / 67.1% /
+  37.5% for GPT. These are agreement figures against project review labels,
+  not gold labels for original PAWS-unlabeled instances.
+
+The shared validator is `src/paws_judge.py`. Its Jev prompt and typed output
+contract are documented in `3-paws-validate/jev-prompt-reference.md`. A
+saved Jev `noul` answer is only P(Yes); the code derives Yes at `>= 0.5` and
+uses the probability of the selected label for confidence. Do not treat those
+values as calibrated without a human audit.
+
+`data/paws-jev-calibration-audit.csv` is an unannotated 100-item public blind
+sheet from the earlier all-decile audit design. The resumable blind terminal
+annotator is `3-paws-validate/annotate-validation-audit.py`; it collects
+meaning preservation, reference usability, and four-way PV handling without
+showing model outputs.
+
+### Next task: boundary audit, GPT repair, and final report
+
+Implement the following full plan before starting new API runs. PAWS itself
+was built through word swapping and back-translation rather than a literal
+generation prompt, so “same PAWS framing” means a neutral source-only
+paraphrase instruction, not reproduction of a historical prompt.
+
+#### 1. Boundary audit setup and annotation
+
+- Extend the validation CLI/shared sampler with a threshold-audit mode.
+- Select 30 successful, deduplicated Jev records deterministically: 15 with
+  minimum selected-label confidence in `[0.60, 0.70)` and 15 in `[0.70, 0.80)`.
+  Sort candidate records by `record_id` before seeded sampling, and fail
+  clearly if either band has fewer than 15 candidates.
+- Write separate artifacts, without touching the existing 100-item sheet:
+  `paws-jev-threshold-audit-0.70-30.csv`,
+  `paws-jev-threshold-audit-0.70-30-private-map.csv`, and a manifest recording
+  the source-result hash, threshold, band width, seed, and counts.
+- The public sheet must expose only opaque IDs, source/reference/PV text, and
+  empty human labels. It must not include Jev labels, confidence, model, or
+  record IDs. New labels are `meaning_preserved`, `reference_usable`, and
+  explicit `pv_handling` strings: `retained`, `head_only`,
+  `other_equivalent`, or `changed_non_equivalently`.
+- Update `annotate-validation-audit.py` for these explicit labels while
+  retaining compatibility with the existing numeric `paraphrase_type` sheet.
+  Preserve terminal highlighting, resume state, back/skip/unclear/exit keys,
+  immediate writes, and blindness to the private mapping.
+
+#### 2. Calibration analysis
+
+- Add a post-audit report command that joins the completed public sheet,
+  private map, and original Jev results only after human annotation finishes.
+- Validate one-to-one opaque-ID joins and reject incomplete or invalid labels.
+- Derive human strict eligibility from the three human fields, using the same
+  rule as the model: meaning yes, usable yes, and
+  `pv_handling=other_equivalent`.
+- Report separately for `[0.60, 0.70)` and `[0.70, 0.80)`: sample counts,
+  confidence summaries, criterion-level Jev/human agreement, Jev versus
+  human-derived strict eligibility, and unclear/ambiguous notes.
+- Treat this as a conditional boundary analysis, not an unweighted estimate of
+  corpus-wide accuracy; explain the fixed 15/15 stratified design. Do not
+  automatically select a threshold. The user manually selects a review
+  threshold after reading the report.
+
+#### 3. GPT repair and Jev iteration
+
+- Add a resumable repair runner using the OpenAI Responses API and
+  `OPENAI_API_KEY`. Require `--model`; do not hard-code a model while quality,
+  cost, and access are still undecided. Support optional reasoning settings and
+  record the exact supplied configuration.
+- Build the repair queue from the latest successful Jev rows with an explicit
+  failure only: `meaning_preserved=No` or `reference_usable=No`. Do not queue
+  otherwise usable pairs merely because their PV handling is retained or
+  head-only, or because they are low confidence.
+- For each queued source, use the fixed provisional prompt exactly:
+  `Paraphrase the following sentence. Return only the paraphrase.` Then supply
+  only the source sentence. Do not name the target PV, include the old
+  reference, or provide Jev feedback. This prompt is a neutral PAWS-style
+  approximation. The pending project-lead decision is whether it should add an
+  explicit full-meaning-preservation instruction.
+- Generate one candidate, validate it immediately with the same Jev 1.13
+  rubric, then generate one fresh independent candidate with the identical
+  prompt only if the first has another explicit meaning/usability failure.
+  Do not use correction feedback on attempt two.
+- Accept the first candidate with meaning preserved and a usable reference,
+  regardless of PV-handling type. Once the manual threshold is chosen, flag
+  otherwise accepted candidates below it for human review rather than
+  regenerating them.
+- Make output append-only and resumable by `(parent_record_id, attempt)`.
+  Every candidate row must retain parent ID, source, original reference,
+  candidate reference, target PV, attempt number, model/configuration, prompt
+  hash, response ID, usage, generation status/error, full Jev result, and
+  timestamps. Preserve API failures for inspection/retry.
+
+#### 4. Final repaired corpus and report
+
+- Materialize a final corpus that retains initially meaning-preserved/usable
+  references, substitutes accepted repairs for explicit baseline failures, and
+  excludes parent records still explicitly failing after two attempts. A
+  low-confidence flag alone does not exclude a row.
+- Preserve final-row provenance: parent record ID, original versus repaired
+  status, repair attempt, original reference, selected final reference, GPT
+  metadata, and Jev judgment.
+- Produce Markdown and JSON final reports covering baseline queue size,
+  first/second-attempt outcomes, accepted repairs, unresolved exclusions,
+  review flags at the user-selected threshold, final corpus size and
+  source-set coverage, and counts/percentages for all four PV-handling types.
+- Do not claim a literal/idiomatic PV distribution. Mark it as explicitly
+  deferred until a defensible labeling method is agreed.
+
+#### Test and execution requirements
+
+- Unit-test deterministic balanced sampling, threshold bounds, deduplication,
+  manifests, and the absence of model data in public sheets.
+- Test new and legacy audit-label schemas; test audit joins, validation, and
+  per-band reporting.
+- Mock GPT and Jev for first-pass acceptance, second-pass retry, exhausted
+  repairs, API-error preservation, resume behavior, and final-corpus selection.
+- Add dry-run modes for audit export and repair queue selection that make no
+  API calls.
+- The GPT model is deliberately deferred to invocation time. The confidence
+  threshold is deliberately manually selected after the 30-item audit.
+
 ### Generation and automatic analysis status
 
 The notebook preserves the legacy task wording and uses Mistral's native chat
