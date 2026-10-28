@@ -15,14 +15,16 @@ inventory.
 
 The current reproduction workflow is in `tacl-repro/`:
 
-1. `1-paws-pv-curate.py` creates the raw curated PAWS PV pairs.
-2. `2-paws-pv-prepare.py` reparses and orients them for the paraphrase task.
-3. `annotate-demo-review.py` is the resumable terminal reviewer for the two
+1. `1-paws-pv-curate/1-paws-pv-curate.py` creates the raw curated PAWS PV pairs.
+2. `2-paws-pv-prepare/2-paws-pv-prepare.py` reparses and orients them for the paraphrase task;
+   `2-paws-pv-prepare/annotate-demo-review.py` is the resumable terminal reviewer for the two
    demonstration-candidate sheets.
-4. `3-paraphrase.ipynb` is generation-only Colab code for
+3. `3-paws-validate/3-paws-validate.py` runs the Jev/GPT validation workflow, and
+   `3-paws-validate/paws-validation-report.py` reports its pre-audit results.
+4. `4-paraphrase/paraphrase.ipynb` is generation-only Colab code for
    `mistralai/Mistral-7B-Instruct-v0.1`.
-5. `4-paraphrase-analysis.py` produces parser-assisted automatic metrics.
-6. `5-transformerlens_mistral_smoke.ipynb` is a separate optional
+5. `5-paraphrase-analysis/paraphrase-analysis.py` produces parser-assisted automatic metrics.
+6. `6-transformerlens-mistral-smoke/transformerlens_mistral_smoke.ipynb` is a separate optional
    TransformerLens compatibility smoke test.
 
 ### Data and preparation status
@@ -61,7 +63,7 @@ The candidate sheets live in `tacl-repro/data/` and use the simple labels
 Regenerate these after more annotation:
 
 ```bash
-python tacl-repro/2-paws-pv-prepare.py --out-dir tacl-repro/data \
+python tacl-repro/2-paws-pv-prepare/2-paws-pv-prepare.py --out-dir tacl-repro/data \
   --finalize-demo-sets \
   --review-csv tacl-repro/data/demo-candidate-review.csv \
   --target-specified-review-csv tacl-repro/data/target-specified-demo-candidate-review.csv

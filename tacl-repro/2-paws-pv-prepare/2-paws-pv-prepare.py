@@ -15,7 +15,8 @@ import random
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / 'src'))
+REPRO_DIR = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPRO_DIR / 'src'))
 from cli_output import progress
 from pv_parsing import (
     build_stanza_pipeline,

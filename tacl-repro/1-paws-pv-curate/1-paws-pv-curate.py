@@ -6,12 +6,13 @@ import json
 import sys
 from pathlib import Path
 
-sys.path.insert(0, str(Path(__file__).resolve().parent / 'src'))
+REPRO_DIR = Path(__file__).resolve().parents[1]
+sys.path.insert(0, str(REPRO_DIR / 'src'))
 from cli_output import clear_progress, progress
 from pv_parsing import build_stanza_pipeline, parse_unique_texts
 
 
-DEFAULT_OUTPUT_DIR = Path(__file__).resolve().parent
+DEFAULT_OUTPUT_DIR = REPRO_DIR / 'data'
 REQUIRED_COLUMNS = {"id", "sentence1", "sentence2", "label"}
 _STANZA_NLP = None
 _STANZA_DEVICE = None
