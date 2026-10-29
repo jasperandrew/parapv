@@ -36,7 +36,7 @@ Thumbs.db
 # redistribution constraints (see DATASETS.md). Re-fetch rather than commit.
 # GUM is CC BY and *may* be committed with attribution if you want reproducibility —
 # remove the line below to track it.
-data/external/
+pilot/data/external/
 
 # Candidate index derived locally from the suspect-provenance PV workbook.
 # It contains no definitions/examples but is still not a distributable source.
