@@ -168,8 +168,8 @@ paraphrase instruction, not reproduction of a historical prompt.
   `Paraphrase the following sentence. Return only the paraphrase.` Then supply
   only the source sentence. Do not name the target PV, include the old
   reference, or provide Jev feedback. This prompt is a neutral PAWS-style
-  approximation. The pending project-lead decision is whether it should add an
-  explicit full-meaning-preservation instruction.
+  approximation; the project lead confirmed that it must not add an explicit
+  meaning-preservation instruction.
 - Generate one candidate, validate it immediately with the same Jev 1.13
   rubric, then generate one fresh independent candidate with the identical
   prompt only if the first has another explicit meaning/usability failure.
@@ -202,6 +202,8 @@ paraphrase instruction, not reproduction of a historical prompt.
 
 #### Test and execution requirements
 
+- Keep all TACL reproduction tests in `tacl-repro/test/`; do not place new
+  test files beside implementation scripts.
 - Unit-test deterministic balanced sampling, threshold bounds, deduplication,
   manifests, and the absence of model data in public sheets.
 - Test new and legacy audit-label schemas; test audit joins, validation, and
