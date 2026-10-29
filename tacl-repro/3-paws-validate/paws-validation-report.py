@@ -10,7 +10,7 @@ from pathlib import Path
 
 REPRO_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPRO_DIR / 'src'))
-from paws_judge import development_report, read_jsonl, validation_summary
+from paws_judge import development_report, read_jsonl, threshold_audit_report, validation_summary
 
 
 def pct(value: float | None) -> str:
@@ -65,13 +65,59 @@ def render(report: dict, development: dict[str, dict]) -> str:
     return '\n'.join(lines) + '\n'
 
 
+def render_threshold_audit(report: dict) -> str:
+    lines = ['# PAWS PV threshold-audit report', '', report['design_note'], '']
+    for band, summary in report['bands'].items():
+        confidence = summary['confidence']
+        lines.extend([
+            f'## Confidence band {band}', '',
+            f"- Sample size: {summary['sample_n']}",
+            (f"- Selected-label confidence: mean {pct(confidence['mean'])}; "
+             f"range {pct(confidence['min'])}–{pct(confidence['max'])}"),
+            (f"- Strict eligibility agreement (n={summary['strict_eligibility_sample_n']}): "
+             f"{pct(summary['strict_eligibility_agreement'])}"), '',
+            '| Criterion | Jev/human agreement |', '| --- | ---: |',
+        ])
+        lines.extend(
+            f'| {criterion.replace("_", " ")} (n={summary["criterion_sample_n"][criterion]}) | {pct(value)} |'
+            for criterion, value in summary['criterion_agreement'].items()
+        )
+        if summary['invalid_target_pv_n']:
+            lines.extend(['', f"- Invalid target-PV extractions excluded from PV-handling agreement: "
+                          f"{summary['invalid_target_pv_n']}"])
+        notes = summary['unclear_or_ambiguous_notes']
+        lines.extend(['', '### Reviewer notes', ''])
+        if notes:
+            lines.extend(f"- `{row['opaque_id']}`: {row['notes']}" for row in notes)
+        else:
+            lines.append('- None.')
+        lines.append('')
+    return '\n'.join(lines)
+
+
 def main() -> None:
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('results', type=Path, help='Full validation JSONL')
     parser.add_argument('--development-result', type=Path, action='append', default=[])
     parser.add_argument('--output', type=Path, help='Markdown report path')
     parser.add_argument('--json-output', type=Path, help='Machine-readable summary path')
+    parser.add_argument('--threshold-audit-csv', type=Path,
+                        help='Completed public 30-item threshold-audit CSV')
+    parser.add_argument('--threshold-audit-private-map', type=Path,
+                        help='Private map for --threshold-audit-csv')
     args = parser.parse_args()
+    if bool(args.threshold_audit_csv) != bool(args.threshold_audit_private_map):
+        parser.error('--threshold-audit-csv and --threshold-audit-private-map must be supplied together')
+    if args.threshold_audit_csv:
+        report = threshold_audit_report(
+            args.threshold_audit_csv, args.threshold_audit_private_map, read_jsonl(args.results),
+        )
+        output = args.output or args.results.with_name('paws-jev-threshold-audit-0.70-30-report.md')
+        json_output = args.json_output or output.with_suffix('.json')
+        output.write_text(render_threshold_audit(report), encoding='utf-8')
+        json_output.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
+        print(f'Wrote {output} and {json_output}')
+        return
     report = validation_summary(read_jsonl(args.results))
     development = {path.stem.replace('paws-validation-development-', ''): development_report(read_jsonl(path))
                    for path in args.development_result}

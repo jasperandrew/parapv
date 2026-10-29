@@ -30,6 +30,8 @@ from paws_judge import (
     read_review_labels,
     render_state,
     result_record,
+    source_file_sha256,
+    write_threshold_audit,
     write_blind_audit,
 )
 
@@ -63,6 +65,15 @@ def parse_args() -> argparse.Namespace:
                         help='Public blinded audit CSV (required with --audit-results)')
     parser.add_argument('--audit-private-map', type=Path,
                         help='Private audit provenance map (required with --audit-results)')
+    parser.add_argument('--threshold-audit-results', type=Path,
+                        help='Existing Jev JSONL: create the fixed 30-item boundary audit and exit')
+    parser.add_argument('--threshold-audit-csv', type=Path,
+                        help='Public boundary-audit CSV (default: tacl-repro/data/paws-jev-threshold-audit-0.70-30.csv)')
+    parser.add_argument('--threshold-audit-private-map', type=Path,
+                        help='Private boundary-audit map (default beside the public CSV)')
+    parser.add_argument('--threshold-audit-manifest', type=Path,
+                        help='Boundary-audit manifest JSON (default beside the public CSV)')
+    parser.add_argument('--threshold-audit-seed', type=int, default=20261021)
     parser.add_argument('--report', type=Path,
                         help='Existing development-run JSONL: print human-agreement metrics and exit')
     parser.add_argument('--dry-run', action='store_true', help='Print a representative prompt; never call an API')
@@ -72,8 +83,9 @@ def parse_args() -> argparse.Namespace:
         parser.error('--limit must be non-negative and --audit-size must be positive')
     if args.dry_run and args.run:
         parser.error('--dry-run and --run are mutually exclusive')
-    if args.audit_results and args.report:
-        parser.error('--audit-results and --report cannot be combined')
+    selected_modes = sum(bool(value) for value in (args.audit_results, args.threshold_audit_results, args.report))
+    if selected_modes > 1:
+        parser.error('--audit-results, --threshold-audit-results, and --report cannot be combined')
     return args
 
 
@@ -103,6 +115,24 @@ def main() -> None:
             'audit_rows': count,
             'audit_csv': str(args.audit_csv),
             'private_map': str(args.audit_private_map),
+        }, indent=2))
+        return
+    if args.threshold_audit_results:
+        public = args.threshold_audit_csv or REPRO_DIR / 'data' / 'paws-jev-threshold-audit-0.70-30.csv'
+        private = args.threshold_audit_private_map or public.with_name(
+            'paws-jev-threshold-audit-0.70-30-private-map.csv')
+        manifest = args.threshold_audit_manifest or public.with_name(
+            'paws-jev-threshold-audit-0.70-30-manifest.json')
+        result_path = args.threshold_audit_results
+        summary = write_threshold_audit(
+            read_jsonl(result_path), public, private, manifest,
+            source_sha256=source_file_sha256(result_path), seed=args.threshold_audit_seed,
+            write=not args.dry_run,
+        )
+        print(json.dumps({
+            **summary,
+            'dry_run': args.dry_run,
+            'manifest': str(manifest),
         }, indent=2))
         return
     rows = read_jsonl(args.input)

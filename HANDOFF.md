@@ -110,6 +110,31 @@ annotator is `3-paws-validate/annotate-validation-audit.py`; it collects
 meaning preservation, reference usability, and four-way PV handling without
 showing model outputs.
 
+The separate 30-item threshold-audit package has now been generated in
+`data/paws-jev-threshold-audit-0.70-30.csv`, with a private map and manifest
+alongside it. It has 15 deterministic samples in each of `[0.60, 0.70)` and
+`[0.70, 0.80)`. Annotate only the public sheet:
+
+```bash
+python tacl-repro/3-paws-validate/annotate-validation-audit.py \
+  tacl-repro/data/paws-jev-threshold-audit-0.70-30.csv --reviewer YOUR_ID
+```
+
+After all labels are complete, produce its private calibration report with:
+
+```bash
+python tacl-repro/3-paws-validate/paws-validation-report.py \
+  tacl-repro/output/paws-validation-all-jev.jsonl \
+  --threshold-audit-csv tacl-repro/data/paws-jev-threshold-audit-0.70-30.csv \
+  --threshold-audit-private-map tacl-repro/data/paws-jev-threshold-audit-0.70-30-private-map.csv
+```
+
+The completed report is `output/paws-jev-threshold-audit-0.70-30-report.md`
+(with matching JSON). This conditional 15/15 boundary analysis found strict
+eligibility agreement of 78.6% (n=14 after one invalid-target-PV exclusion) in
+`[0.60, 0.70)`, and 93.3% (n=15) in `[0.70, 0.80)`. It is not a corpus-wide
+accuracy estimate and does not select the manual review threshold.
+
 ### Next task: boundary audit, GPT repair, and final report
 
 Implement the following full plan before starting new API runs. PAWS itself

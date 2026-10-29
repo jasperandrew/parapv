@@ -1,0 +1,230 @@
+{
+  "run": {
+    "records_total": 3665,
+    "records_successful": 3665,
+    "records_failed": 0,
+    "source_sets": {
+      "labeled_final": {
+        "total": 364,
+        "successful": 364
+      },
+      "labeled_swap": {
+        "total": 3,
+        "successful": 3
+      },
+      "unlabeled_final": {
+        "total": 3298,
+        "successful": 3298
+      }
+    },
+    "models": [
+      [
+        "jev",
+        "jev-1.13.0"
+      ]
+    ],
+    "meaning_preserved": {
+      "true": 1885,
+      "false": 1780
+    },
+    "reference_usable": {
+      "true": 3181,
+      "false": 484
+    },
+    "pv_handling": {
+      "other_equivalent": 1337,
+      "changed_non_equivalently": 469,
+      "head_only": 1538,
+      "retained": 321
+    },
+    "task_eligible_n": 1090,
+    "task_eligible_rate": 0.29740791268758526,
+    "confidence_mean": 0.6855798090040928,
+    "criterion_confidence_means": {
+      "meaning_preserved": 0.7634597544338335,
+      "reference_usable": 0.8444884038199182,
+      "pv_handling": 0.84193724420191
+    },
+    "confidence_buckets": {
+      "0.2\u20130.3": 1,
+      "0.3\u20130.4": 28,
+      "0.4\u20130.5": 121,
+      "0.5\u20130.6": 1016,
+      "0.6\u20130.7": 866,
+      "0.7\u20130.8": 694,
+      "0.8\u20130.9": 596,
+      "0.9\u20131.0": 343
+    },
+    "failures": [],
+    "lowest_confidence_preview": [
+      {
+        "record_id": "unlabeled_final:train:485814",
+        "target_pv": "meaning up",
+        "confidence": 0.27,
+        "meaning_preserved": false,
+        "pv_handling": "changed_non_equivalently"
+      },
+      {
+        "record_id": "labeled_final:train:35767",
+        "target_pv": "send up",
+        "confidence": 0.31,
+        "meaning_preserved": false,
+        "pv_handling": "head_only"
+      },
+      {
+        "record_id": "unlabeled_final:train:178991",
+        "target_pv": "meaning up",
+        "confidence": 0.32,
+        "meaning_preserved": false,
+        "pv_handling": "head_only"
+      },
+      {
+        "record_id": "labeled_final:train:37534",
+        "target_pv": "meaning up",
+        "confidence": 0.33,
+        "meaning_preserved": false,
+        "pv_handling": "retained"
+      },
+      {
+        "record_id": "unlabeled_final:train:40603",
+        "target_pv": "Cracking Up",
+        "confidence": 0.34,
+        "meaning_preserved": true,
+        "pv_handling": "changed_non_equivalently"
+      },
+      {
+        "record_id": "unlabeled_final:train:203176",
+        "target_pv": "tore up",
+        "confidence": 0.34,
+        "meaning_preserved": false,
+        "pv_handling": "changed_non_equivalently"
+      },
+      {
+        "record_id": "unlabeled_final:train:318348",
+        "target_pv": "put forth",
+        "confidence": 0.34,
+        "meaning_preserved": false,
+        "pv_handling": "changed_non_equivalently"
+      },
+      {
+        "record_id": "unlabeled_final:train:418367",
+        "target_pv": "Laughing Down",
+        "confidence": 0.34,
+        "meaning_preserved": true,
+        "pv_handling": "other_equivalent"
+      },
+      {
+        "record_id": "unlabeled_final:train:506321",
+        "target_pv": "carried on",
+        "confidence": 0.34,
+        "meaning_preserved": false,
+        "pv_handling": "other_equivalent"
+      },
+      {
+        "record_id": "unlabeled_final:train:325385",
+        "target_pv": "carried out",
+        "confidence": 0.35,
+        "meaning_preserved": false,
+        "pv_handling": "other_equivalent"
+      },
+      {
+        "record_id": "unlabeled_final:train:328748",
+        "target_pv": "came up",
+        "confidence": 0.35,
+        "meaning_preserved": false,
+        "pv_handling": "head_only"
+      },
+      {
+        "record_id": "unlabeled_final:train:418221",
+        "target_pv": "built in",
+        "confidence": 0.35,
+        "meaning_preserved": true,
+        "pv_handling": "head_only"
+      },
+      {
+        "record_id": "unlabeled_final:train:131352",
+        "target_pv": "Make up",
+        "confidence": 0.35000000000000003,
+        "meaning_preserved": true,
+        "pv_handling": "head_only"
+      },
+      {
+        "record_id": "unlabeled_final:train:281978",
+        "target_pv": "put in",
+        "confidence": 0.35000000000000003,
+        "meaning_preserved": false,
+        "pv_handling": "retained"
+      },
+      {
+        "record_id": "unlabeled_final:train:103404",
+        "target_pv": "took on",
+        "confidence": 0.36,
+        "meaning_preserved": true,
+        "pv_handling": "head_only"
+      },
+      {
+        "record_id": "unlabeled_final:train:109490",
+        "target_pv": "drawn out",
+        "confidence": 0.36,
+        "meaning_preserved": false,
+        "pv_handling": "retained"
+      },
+      {
+        "record_id": "unlabeled_final:train:200833",
+        "target_pv": "went on",
+        "confidence": 0.36,
+        "meaning_preserved": false,
+        "pv_handling": "changed_non_equivalently"
+      },
+      {
+        "record_id": "unlabeled_final:train:390061",
+        "target_pv": "take over",
+        "confidence": 0.36,
+        "meaning_preserved": true,
+        "pv_handling": "retained"
+      },
+      {
+        "record_id": "unlabeled_final:validation:8412",
+        "target_pv": "burned up",
+        "confidence": 0.36,
+        "meaning_preserved": false,
+        "pv_handling": "other_equivalent"
+      },
+      {
+        "record_id": "unlabeled_final:train:627904",
+        "target_pv": "nominated Up",
+        "confidence": 0.37,
+        "meaning_preserved": true,
+        "pv_handling": "head_only"
+      }
+    ]
+  },
+  "development": {
+    "jev": {
+      "human_labeled_n": 50,
+      "successful_semantic_n": 50,
+      "semantic_accuracy": 0.68,
+      "semantic_positive_accuracy": 0.6388888888888888,
+      "semantic_negative_accuracy": 0.7857142857142857,
+      "semantic_balanced_accuracy": 0.7123015873015872,
+      "pv_type_n": 48,
+      "pv_type_accuracy": 0.8125,
+      "mean_confidence_correct": 0.6823529411764706,
+      "mean_confidence_wrong": 0.62125,
+      "failed_n": 0
+    },
+    "gpt": {
+      "human_labeled_n": 50,
+      "successful_semantic_n": 50,
+      "semantic_accuracy": 0.62,
+      "semantic_positive_accuracy": 0.5555555555555556,
+      "semantic_negative_accuracy": 0.7857142857142857,
+      "semantic_balanced_accuracy": 0.6706349206349207,
+      "pv_type_n": 48,
+      "pv_type_accuracy": 0.375,
+      "mean_confidence_correct": null,
+      "mean_confidence_wrong": null,
+      "failed_n": 0
+    }
+  }
+}

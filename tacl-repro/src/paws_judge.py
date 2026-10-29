@@ -11,6 +11,7 @@ from __future__ import annotations
 import json
 import os
 import random
+import hashlib
 import time
 import urllib.error
 import urllib.request
@@ -399,6 +400,204 @@ def write_blind_audit(results: list[dict[str, Any]], public_path: Path, private_
                 'uncalibrated_confidence': judgment_confidence(row['judgment']),
             })
     return len(sample)
+
+
+THRESHOLD_AUDIT_PV_VALUES = (
+    'retained', 'head_only', 'other_equivalent', 'changed_non_equivalently', 'invalid_target_pv',
+)
+
+
+def latest_successful_judgments(results: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """Return the last successful Jev judgment for each record, in record-id order."""
+    latest: dict[str, dict[str, Any]] = {}
+    for row in results:
+        if row.get('judge') == 'jev' and row.get('status') == 'ok' and row.get('judgment'):
+            latest[row.get('record_id', '')] = row
+    return [latest[record_id] for record_id in sorted(latest) if record_id]
+
+
+def threshold_audit_sample(results: list[dict[str, Any]], *, threshold: float = .70,
+                           band_width: float = .10, per_band: int = 15,
+                           seed: int = 20261021) -> list[dict[str, Any]]:
+    """Deterministically sample equal-sized confidence bands around a threshold."""
+    if not 0 < threshold < 1 or not 0 < band_width <= min(threshold, 1 - threshold):
+        raise ValueError('threshold and band width must define two in-range confidence bands')
+    if per_band < 1:
+        raise ValueError('per_band must be positive')
+    bands = ((threshold - band_width, threshold), (threshold, threshold + band_width))
+    candidates = latest_successful_judgments(results)
+    selected: list[dict[str, Any]] = []
+    for index, (lower, upper) in enumerate(bands):
+        band_rows = [
+            row for row in candidates
+            if isinstance(judgment_confidence(row['judgment']), (int, float))
+            and lower <= judgment_confidence(row['judgment']) < upper
+        ]
+        if len(band_rows) < per_band:
+            raise ValueError(
+                f'confidence band [{lower:.2f}, {upper:.2f}) has {len(band_rows)} candidates; '
+                f'need {per_band}'
+            )
+        rng = random.Random(seed + index)
+        for row in rng.sample(band_rows, per_band):
+            selected.append({**row, '_audit_band': f'[{lower:.2f}, {upper:.2f})'})
+    return sorted(selected, key=lambda row: (row['_audit_band'], row['record_id']))
+
+
+def source_file_sha256(path: Path) -> str:
+    return hashlib.sha256(path.read_bytes()).hexdigest()
+
+
+def write_threshold_audit(results: list[dict[str, Any]], public_path: Path, private_path: Path,
+                          manifest_path: Path, *, source_sha256: str, threshold: float = .70,
+                          band_width: float = .10, per_band: int = 15,
+                          seed: int = 20261021, write: bool = True) -> dict[str, Any]:
+    """Create the 30-row blind boundary-audit package without leaking Jev data publicly."""
+    sample = threshold_audit_sample(
+        results, threshold=threshold, band_width=band_width, per_band=per_band, seed=seed,
+    )
+    bands = [f'[{threshold - band_width:.2f}, {threshold:.2f})',
+             f'[{threshold:.2f}, {threshold + band_width:.2f})']
+    manifest = {
+        'source_results_sha256': source_sha256,
+        'threshold': threshold,
+        'band_width': band_width,
+        'seed': seed,
+        'per_band': per_band,
+        'successful_deduplicated_jev_records': len(latest_successful_judgments(results)),
+        'selected_counts': {band: sum(row['_audit_band'] == band for row in sample) for band in bands},
+        'public_csv': str(public_path),
+        'private_map_csv': str(private_path),
+    }
+    if not write:
+        return manifest
+    public_fields = (
+        'opaque_id', 'target_pv', 'source_sentence', 'reference_sentence',
+        'meaning_preserved', 'reference_usable', 'pv_handling', 'reviewer', 'notes',
+    )
+    private_fields = ('opaque_id', 'record_id', 'judge', 'model', 'uncalibrated_confidence', 'band')
+    for path in (public_path, private_path, manifest_path):
+        path.parent.mkdir(parents=True, exist_ok=True)
+    with public_path.open('w', newline='', encoding='utf-8') as public, \
+            private_path.open('w', newline='', encoding='utf-8') as private:
+        public_writer = csv.DictWriter(public, fieldnames=public_fields)
+        private_writer = csv.DictWriter(private, fieldnames=private_fields)
+        public_writer.writeheader()
+        private_writer.writeheader()
+        for row in sample:
+            opaque_id = uuid.uuid5(uuid.NAMESPACE_URL, f'{seed}:threshold:{row["record_id"]}').hex[:16]
+            public_writer.writerow({
+                'opaque_id': opaque_id,
+                'target_pv': row['target_pv'],
+                'source_sentence': row['source_sentence'],
+                'reference_sentence': row['reference_sentence'],
+            })
+            private_writer.writerow({
+                'opaque_id': opaque_id,
+                'record_id': row['record_id'],
+                'judge': row['judge'],
+                'model': row.get('model'),
+                'uncalibrated_confidence': judgment_confidence(row['judgment']),
+                'band': row['_audit_band'],
+            })
+    manifest_path.write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
+    return manifest
+
+
+def _read_csv_rows(path: Path) -> tuple[list[str], list[dict[str, str]]]:
+    with path.open(newline='', encoding='utf-8') as handle:
+        reader = csv.DictReader(handle)
+        return list(reader.fieldnames or []), list(reader)
+
+
+def threshold_audit_report(public_path: Path, private_path: Path, results: list[dict[str, Any]]) -> dict[str, Any]:
+    """Join a completed blind threshold audit to Jev results after strict validation."""
+    public_fields, public_rows = _read_csv_rows(public_path)
+    private_fields, private_rows = _read_csv_rows(private_path)
+    required_public = {'opaque_id', 'meaning_preserved', 'reference_usable', 'pv_handling', 'notes'}
+    required_private = {'opaque_id', 'record_id', 'uncalibrated_confidence', 'band'}
+    if missing := required_public - set(public_fields):
+        raise ValueError(f'public audit is missing columns: {", ".join(sorted(missing))}')
+    if missing := required_private - set(private_fields):
+        raise ValueError(f'private map is missing columns: {", ".join(sorted(missing))}')
+    public_by_id = {row.get('opaque_id', ''): row for row in public_rows}
+    private_by_id = {row.get('opaque_id', ''): row for row in private_rows}
+    if (not public_by_id or len(public_by_id) != len(public_rows)
+            or len(private_by_id) != len(private_rows) or set(public_by_id) != set(private_by_id)):
+        raise ValueError('public audit and private map must have one-to-one non-empty opaque IDs')
+    if len({row['record_id'] for row in private_rows}) != len(private_rows):
+        raise ValueError('private map has duplicate record IDs')
+    model_by_id = {row['record_id']: row for row in latest_successful_judgments(results)}
+    joined = []
+    for opaque_id, public in public_by_id.items():
+        private = private_by_id[opaque_id]
+        meaning, usable, handling = (public.get('meaning_preserved', '').strip(),
+                                     public.get('reference_usable', '').strip(),
+                                     public.get('pv_handling', '').strip())
+        if meaning not in {'0', '1'} or usable not in {'0', '1'} or handling not in THRESHOLD_AUDIT_PV_VALUES:
+            raise ValueError(f'incomplete or invalid human labels for opaque ID {opaque_id}')
+        if private['record_id'] not in model_by_id:
+            raise ValueError(f'private-map record has no successful Jev result: {private["record_id"]}')
+        try:
+            confidence = float(private['uncalibrated_confidence'])
+        except ValueError as error:
+            raise ValueError(f'invalid private confidence for opaque ID {opaque_id}') from error
+        judgment = model_by_id[private['record_id']]['judgment']
+        joined.append({
+            'opaque_id': opaque_id, 'band': private['band'], 'confidence': confidence,
+            'notes': public.get('notes', '').strip(), 'human_meaning': meaning == '1',
+            'human_usable': usable == '1', 'human_pv_handling': handling,
+            'judgment': judgment,
+        })
+
+    expected_bands = {'[0.60, 0.70)', '[0.70, 0.80)'}
+    actual_bands = {row['band'] for row in joined}
+    if actual_bands != expected_bands or any(
+            sum(row['band'] == band for row in joined) != 15 for band in expected_bands):
+        raise ValueError('threshold audit must contain exactly 15 rows in each fixed confidence band')
+
+    def agreement(rows: list[dict[str, Any]], key: str, model_value) -> float | None:
+        return (sum(model_value(row) == row[key] for row in rows) / len(rows)) if rows else None
+
+    by_band: dict[str, dict[str, Any]] = {}
+    for band in sorted({row['band'] for row in joined}):
+        rows = [row for row in joined if row['band'] == band]
+        confidences = [row['confidence'] for row in rows]
+        strict_human = lambda row: (row['human_meaning'] and row['human_usable']
+                                    and row['human_pv_handling'] == 'other_equivalent')
+        strict_model = lambda row: bool(row['judgment'].get('task_eligible'))
+        pv_rows = [row for row in rows if row['human_pv_handling'] != 'invalid_target_pv']
+        by_band[band] = {
+            'sample_n': len(rows),
+            'confidence': {'mean': sum(confidences) / len(confidences), 'min': min(confidences),
+                           'max': max(confidences)},
+            'criterion_agreement': {
+                'meaning_preserved': agreement(rows, 'human_meaning',
+                                               lambda row: row['judgment']['meaning_preserved']['value']),
+                'reference_usable': agreement(rows, 'human_usable',
+                                              lambda row: row['judgment']['reference_usable']['value']),
+                'pv_handling': agreement(pv_rows, 'human_pv_handling',
+                                         lambda row: row['judgment']['pv_handling']['value']),
+            },
+            'criterion_sample_n': {
+                'meaning_preserved': len(rows), 'reference_usable': len(rows), 'pv_handling': len(pv_rows),
+            },
+            'invalid_target_pv_n': len(rows) - len(pv_rows),
+            'strict_eligibility_agreement': (
+                sum(strict_model(row) == strict_human(row) for row in pv_rows) / len(pv_rows)
+                if pv_rows else None
+            ),
+            'strict_eligibility_sample_n': len(pv_rows),
+            'unclear_or_ambiguous_notes': [
+                {'opaque_id': row['opaque_id'], 'notes': row['notes']}
+                for row in rows if row['notes']
+            ],
+        }
+    return {
+        'design_note': ('Conditional boundary analysis with fixed 15/15 stratified sampling; '
+                        'not an unweighted corpus-wide accuracy estimate.'),
+        'bands': by_band,
+    }
 
 
 def criterion_confidence(judgment: dict[str, Any], criterion: str) -> float | None:

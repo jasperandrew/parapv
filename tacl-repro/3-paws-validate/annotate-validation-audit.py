@@ -13,8 +13,8 @@ import tty
 from pathlib import Path
 
 
-LABEL_COLUMNS = ('meaning_preserved', 'reference_usable', 'paraphrase_type', 'reviewer', 'notes')
-QUESTIONS = (
+COMMON_LABEL_COLUMNS = ('meaning_preserved', 'reference_usable', 'reviewer', 'notes')
+LEGACY_QUESTIONS = (
     ('paraphrase_type', 'How is the target PV handled?',
      '[r/a=retained, h/s=head-only, d=other-equivalent, c/f=changed/non-equivalent, '
      'u/w=unclear, b/q=previous, n=skip, x=exit]: ',
@@ -25,6 +25,15 @@ QUESTIONS = (
     ('reference_usable', 'Is the reference grammatical, intelligible English usable on its own?',
      '[y/a=yes, n/d=no, u/w=unclear, b/q=previous, f/e=skip, x=exit]: ',
      {'y': '1', 'a': '1', 'n': '0', 'd': '0'}),
+)
+
+THRESHOLD_QUESTIONS = (
+    ('pv_handling', 'How is the target PV handled?',
+     '[r=retained, h=head-only, d=other-equivalent, c=changed/non-equivalent, '
+     'i=invalid target PV, u=unclear, b=previous, n=skip, x=exit]: ',
+     {'r': 'retained', 'h': 'head_only', 'd': 'other_equivalent', 'c': 'changed_non_equivalently',
+      'i': 'invalid_target_pv'}),
+    *LEGACY_QUESTIONS[1:],
 )
 
 
@@ -69,10 +78,14 @@ def show(row: dict[str, str], position: int, total: int, question: tuple) -> Non
     print(question[1])
 
 
-def complete(row: dict[str, str]) -> bool:
+def complete(row: dict[str, str], questions: tuple) -> bool:
+    pv_field = questions[0][0]
+    valid_pv = (row.get(pv_field) in {'retained', 'head_only', 'other_equivalent', 'changed_non_equivalently',
+                                       'invalid_target_pv'}
+                if pv_field == 'pv_handling' else row.get(pv_field) in {'0', '1', '2', '3'})
     return (row.get('meaning_preserved') in {'0', '1'}
             and row.get('reference_usable') in {'0', '1'}
-            and row.get('paraphrase_type') in {'0', '1', '2', '3'})
+            and valid_pv)
 
 
 def needs_answer(row: dict[str, str], question: tuple) -> bool:
@@ -106,7 +119,8 @@ def annotate(input_path: Path, output_path: Path, reviewer: str) -> None:
     required = {'opaque_id', 'target_pv', 'source_sentence', 'reference_sentence'}
     if missing := required - set(columns):
         raise SystemExit(f'{source_path} is missing: {", ".join(sorted(missing))}')
-    for column in LABEL_COLUMNS:
+    questions = THRESHOLD_QUESTIONS if 'pv_handling' in columns else LEGACY_QUESTIONS
+    for column in (*COMMON_LABEL_COLUMNS, questions[0][0]):
         if column not in columns:
             columns.append(column)
             for row in rows:
@@ -114,18 +128,20 @@ def annotate(input_path: Path, output_path: Path, reviewer: str) -> None:
     if not rows:
         raise SystemExit('The audit CSV is empty.')
 
-    targets = [(row_index, question_index) for row_index in range(len(rows)) for question_index in range(len(QUESTIONS))]
+    targets = [(row_index, question_index) for row_index in range(len(rows)) for question_index in range(len(questions))]
     state_path = output_path.with_suffix('.state.json')
     saved = load_state(state_path)
     position = next((index for index, (row_index, question_index) in enumerate(targets)
-                     if (rows[row_index]['opaque_id'], QUESTIONS[question_index][0]) == saved), None)
+                     if (rows[row_index]['opaque_id'], questions[question_index][0]) == saved), None)
+    if position is not None and not needs_answer(rows[targets[position][0]], questions[targets[position][1]]):
+        position = None
     if position is None:
         position = next((index for index, (row_index, question_index) in enumerate(targets)
-                         if needs_answer(rows[row_index], QUESTIONS[question_index])), 0)
+                         if needs_answer(rows[row_index], questions[question_index])), 0)
 
     while True:
         row_index, question_index = targets[position]
-        row, question = rows[row_index], QUESTIONS[question_index]
+        row, question = rows[row_index], questions[question_index]
         save_state(state_path, row, question[0])
         show(row, row_index + 1, len(rows), question)
         value = read_key(question[2])
@@ -135,7 +151,7 @@ def annotate(input_path: Path, output_path: Path, reviewer: str) -> None:
         if value in {'b', 'q'}:
             position = max(0, position - 1)
             continue
-        if value in {'n'} and question[0] == 'paraphrase_type':
+        if value in {'n'} and question[0] in {'paraphrase_type', 'pv_handling'}:
             position = min(len(targets) - 1, position + 1)
             continue
         if value in {'f', 'e'} and question[0] != 'paraphrase_type':
@@ -151,13 +167,13 @@ def annotate(input_path: Path, output_path: Path, reviewer: str) -> None:
         else:
             print('Use one of the displayed keys.')
             continue
-        if all(complete(candidate) for candidate in rows):
+        if all(complete(candidate, questions) for candidate in rows):
             state_path.unlink(missing_ok=True)
             print(f'All audit rows labeled. Saved {output_path}.')
             return
         position = next(
             index for index in [*range(position + 1, len(targets)), *range(0, position + 1)]
-            if needs_answer(rows[targets[index][0]], QUESTIONS[targets[index][1]])
+            if needs_answer(rows[targets[index][0]], questions[targets[index][1]])
         )
 
 

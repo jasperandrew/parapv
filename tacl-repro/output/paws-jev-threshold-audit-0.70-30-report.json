@@ -1,0 +1,59 @@
+{
+  "design_note": "Conditional boundary analysis with fixed 15/15 stratified sampling; not an unweighted corpus-wide accuracy estimate.",
+  "bands": {
+    "[0.60, 0.70)": {
+      "sample_n": 15,
+      "confidence": {
+        "mean": 0.6373333333333334,
+        "min": 0.6,
+        "max": 0.69
+      },
+      "criterion_agreement": {
+        "meaning_preserved": 0.5333333333333333,
+        "reference_usable": 0.9333333333333333,
+        "pv_handling": 0.8571428571428571
+      },
+      "criterion_sample_n": {
+        "meaning_preserved": 15,
+        "reference_usable": 15,
+        "pv_handling": 14
+      },
+      "invalid_target_pv_n": 1,
+      "strict_eligibility_agreement": 0.7857142857142857,
+      "strict_eligibility_sample_n": 14,
+      "unclear_or_ambiguous_notes": [
+        {
+          "opaque_id": "f0bc22036d6d5412",
+          "notes": "unclear: pv_handling"
+        }
+      ]
+    },
+    "[0.70, 0.80)": {
+      "sample_n": 15,
+      "confidence": {
+        "mean": 0.75,
+        "min": 0.7,
+        "max": 0.79
+      },
+      "criterion_agreement": {
+        "meaning_preserved": 0.7333333333333333,
+        "reference_usable": 1.0,
+        "pv_handling": 0.8666666666666667
+      },
+      "criterion_sample_n": {
+        "meaning_preserved": 15,
+        "reference_usable": 15,
+        "pv_handling": 15
+      },
+      "invalid_target_pv_n": 0,
+      "strict_eligibility_agreement": 0.9333333333333333,
+      "strict_eligibility_sample_n": 15,
+      "unclear_or_ambiguous_notes": [
+        {
+          "opaque_id": "27770e3c85125027",
+          "notes": "unclear: meaning_preserved; unclear: meaning_preserved"
+        }
+      ]
+    }
+  }
+}
