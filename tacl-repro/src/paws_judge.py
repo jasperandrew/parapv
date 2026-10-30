@@ -183,7 +183,7 @@ class JevJudge:
     model: str = 'jev-1.13.0'
     name: str = 'jev'
 
-    def judge(self, row: dict[str, Any]) -> dict[str, Any]:
+    def judge(self, row: dict[str, Any], *, idempotency_key: str | None = None) -> dict[str, Any]:
         payload = {
             'model': self.model,
             'state': render_state(row),
@@ -195,7 +195,7 @@ class JevJudge:
             headers={
                 'Authorization': f'Bearer {self.api_key}',
                 'Content-Type': 'application/json',
-                'Idempotency-Key': f"paws-{row['record_id']}-{self.model}",
+                'Idempotency-Key': idempotency_key or f"paws-{row['record_id']}-{self.model}",
             },
             method='POST',
         )
@@ -222,7 +222,7 @@ class GPTJudge:
     model: str = 'gpt-5.4-mini-2026-03-17'
     name: str = 'gpt'
 
-    def judge(self, row: dict[str, Any]) -> dict[str, Any]:
+    def judge(self, row: dict[str, Any], *, idempotency_key: str | None = None) -> dict[str, Any]:
         try:
             import openai
         except ImportError as exc:
