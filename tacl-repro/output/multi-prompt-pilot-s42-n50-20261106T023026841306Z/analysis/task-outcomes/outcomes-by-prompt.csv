@@ -1,0 +1,13 @@
+prompt_mode,demo_policy,shots,prompt_variant,planned_items_n,eligible_items_n,unresolved_items_n,retained_n,head_only_n,other_expression_n,UM_ratio,SV_ratio
+target_specified,complex_only,0,prompt_1,50,50,0,3,2,45,0.06,0.04
+target_specified,complex_only,0,prompt_2,50,50,0,3,3,44,0.06,0.06
+target_specified,complex_only,0,prompt_3,50,50,0,1,0,49,0.02,0.0
+target_specified,complex_only,5,prompt_1,50,50,0,5,3,42,0.1,0.06
+target_specified,complex_only,5,prompt_2,50,49,1,5,4,40,0.10204081632653061,0.08163265306122448
+target_specified,complex_only,5,prompt_3,50,50,0,4,4,42,0.08,0.08
+target_unspecified,complex_only,0,prompt_1,50,50,0,3,5,42,0.06,0.1
+target_unspecified,complex_only,0,prompt_2,50,50,0,4,6,40,0.08,0.12
+target_unspecified,complex_only,0,prompt_3,50,50,0,7,4,39,0.14,0.08
+target_unspecified,complex_only,5,prompt_1,50,50,0,5,7,38,0.1,0.14
+target_unspecified,complex_only,5,prompt_2,50,50,0,9,6,35,0.18,0.12
+target_unspecified,complex_only,5,prompt_3,50,50,0,8,6,36,0.16,0.12

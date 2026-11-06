@@ -10,11 +10,14 @@ import json
 import random
 import time
 import re
+import csv
+import uuid
 from collections import Counter, defaultdict
 from pathlib import Path
 from typing import Any, Callable
 
 from paws_judge import latest_successful_judgments, source_file_sha256
+from corpus_exclusions import exclude_records
 
 
 REPAIR_PROMPT = 'Paraphrase the following sentence. Return only the paraphrase.'
@@ -198,6 +201,180 @@ def is_accepted(judgment: dict[str, Any] | None) -> bool:
                 and judgment.get('reference_usable', {}).get('value') is True)
 
 
+def first_accepted_repairs(records: list[dict[str, Any]]) -> dict[str, dict[str, Any]]:
+    """Choose the first accepted candidate per parent from append-only output."""
+    selected: dict[str, dict[str, Any]] = {}
+    for row in records:
+        if row.get('status') != 'ok' or not is_accepted(row.get('jev_judgment')):
+            continue
+        parent_id = row['parent_record_id']
+        old = selected.get(parent_id)
+        if old is None or (int(row.get('attempt', 0)), row.get('created_unix', 0)) < (
+                int(old.get('attempt', 0)), old.get('created_unix', 0)):
+            selected[parent_id] = row
+    return selected
+
+
+def materialize_final_corpus(baseline_results: list[dict[str, Any]], terra_records: list[dict[str, Any]],
+                             sol_records: list[dict[str, Any]], *, threshold: float = .70,
+                             exclusions: dict[str, str] | None = None) -> tuple[list[dict[str, Any]], dict[str, Any], list[dict[str, Any]]]:
+    """Build the conservative final corpus without treating confidence as exclusion.
+
+    Terra is authoritative wherever it produced an accepted repair.  Sol is only
+    used to recover a parent that exhausted Terra's two logical attempts.
+    """
+    queue = repair_queue(baseline_results)
+    queue_by_id = {row['record_id']: row for row in queue}
+    terra = first_accepted_repairs(terra_records)
+    sol = first_accepted_repairs(sol_records)
+    selected_repairs = dict(terra)
+    sol_recoveries = {parent_id: row for parent_id, row in sol.items()
+                      if parent_id in queue_by_id and parent_id not in terra}
+    selected_repairs.update(sol_recoveries)
+    baseline_by_id = {row['record_id']: row for row in latest_successful_judgments(baseline_results)}
+    final: list[dict[str, Any]] = []
+    for parent_id, baseline in baseline_by_id.items():
+        if parent_id in queue_by_id:
+            repair = selected_repairs.get(parent_id)
+            if repair is None:
+                continue
+            judgment = repair['jev_judgment']
+            final.append({
+                'parent_record_id': parent_id, 'final_source': ('sol_repair' if parent_id in sol_recoveries else 'terra_repair'),
+                'source_sentence': baseline['source_sentence'], 'target_pv': baseline['target_pv'],
+                'target_pv_lemma': baseline.get('target_pv_lemma'),
+                'original_reference_sentence': baseline['reference_sentence'],
+                'selected_reference_sentence': repair['candidate_reference_sentence'],
+                'repair_attempt': repair['attempt'], 'generation_model': repair['model'],
+                'generation_config': repair.get('generation_config'), 'generation_response_id': repair.get('response_id'),
+                'generation_usage': repair.get('usage'), 'jev_judgment': judgment,
+                'uncalibrated_confidence': judgment.get('uncalibrated_confidence'),
+                'review_flag': bool(isinstance(judgment.get('uncalibrated_confidence'), (int, float))
+                                    and judgment['uncalibrated_confidence'] < threshold),
+            })
+        else:
+            judgment = baseline['judgment']
+            final.append({
+                'parent_record_id': parent_id, 'final_source': 'original',
+                'source_sentence': baseline['source_sentence'], 'target_pv': baseline['target_pv'],
+                'target_pv_lemma': baseline.get('target_pv_lemma'),
+                'original_reference_sentence': baseline['reference_sentence'],
+                'selected_reference_sentence': baseline['reference_sentence'],
+                'repair_attempt': None, 'generation_model': None, 'generation_config': None,
+                'generation_response_id': None, 'generation_usage': None, 'jev_judgment': judgment,
+                'uncalibrated_confidence': judgment.get('uncalibrated_confidence'),
+                'review_flag': bool(isinstance(judgment.get('uncalibrated_confidence'), (int, float))
+                                    and judgment['uncalibrated_confidence'] < threshold),
+            })
+    exclusions = exclusions or {}
+    unknown = exclusions.keys() - baseline_by_id.keys()
+    if unknown:
+        raise ValueError(f'Exclusion IDs absent from baseline: {sorted(unknown)}')
+    final, manually_excluded = exclude_records(final, exclusions)
+    final.sort(key=lambda row: row['parent_record_id'])
+    unresolved = [queue_by_id[parent_id] for parent_id in sorted(queue_by_id - selected_repairs.keys())]
+    source_counts = Counter(row['final_source'] for row in final)
+    pv_counts = Counter(row['jev_judgment'].get('pv_handling', {}).get('value') for row in final)
+    pv_counts.pop(None, None)
+    report = {
+        'selection_policy': ('Retain baseline meaning/usable pairs; use the first accepted Terra repair; '
+                             'use Sol only when Terra has no accepted repair; do not exclude by confidence; '
+                             'apply explicit instance exclusions.'),
+        'baseline_successful_count': len(baseline_by_id), 'baseline_explicit_failure_queue_count': len(queue),
+        'final_count': len(final), 'unresolved_excluded_count': len(unresolved),
+        'final_source_counts': dict(sorted(source_counts.items())),
+        'sol_recovery_count': source_counts['sol_repair'],
+        'manual_excluded_count': len(manually_excluded),
+        'manual_exclusions': dict(sorted(exclusions.items())),
+        'review_threshold': threshold,
+        'review_flagged_count': sum(row['review_flag'] for row in final),
+        'pv_handling': dict(sorted(pv_counts.items())),
+        'source_set_counts': dict(sorted(Counter(source_set(row['parent_record_id']) for row in final).items())),
+    }
+    return final, report, unresolved
+
+
+def markdown_final_report(report: dict[str, Any]) -> str:
+    lines = ['# PAWS final repaired corpus', '', report['selection_policy'], '',
+             f"- Final records: {report['final_count']}",
+             f"- Baseline successful records: {report['baseline_successful_count']}",
+             f"- Explicit baseline repair queue: {report['baseline_explicit_failure_queue_count']}",
+             f"- Sol recoveries where Terra had no accepted repair: {report['sol_recovery_count']}",
+             f"- Excluded unresolved parents: {report['unresolved_excluded_count']}",
+             f"- Explicitly excluded accepted pairs: {report.get('manual_excluded_count', 0)}",
+             f"- Confidence review flags (< {report['review_threshold']:.2f}): {report['review_flagged_count']}",
+             '', '## Final source', '', '| Source | Count |', '| --- | ---: |']
+    lines.extend(f'| {name} | {count} |' for name, count in report['final_source_counts'].items())
+    lines.extend(['', '## PV handling', '', '| Handling | Count |', '| --- | ---: |'])
+    lines.extend(f'| {name} | {count} |' for name, count in report['pv_handling'].items())
+    lines.extend(['', '## Source set', '', '| Source set | Count |', '| --- | ---: |'])
+    lines.extend(f'| {name} | {count} |' for name, count in report['source_set_counts'].items())
+    if report.get('manual_exclusions'):
+        lines.extend(['', '## Explicit instance exclusions', ''])
+        lines.extend(f'- {record_id}: {reason}' for record_id, reason in report['manual_exclusions'].items())
+    return '\n'.join(lines) + '\n'
+
+
+FINAL_AUDIT_QUOTAS = {
+    ('original', 'high_confidence'): 20,
+    ('original', 'low_confidence'): 25,
+    ('terra_repair', 'high_confidence'): 20,
+    ('terra_repair', 'low_confidence'): 25,
+    ('sol_repair', 'high_confidence'): 5,
+    ('sol_repair', 'low_confidence'): 5,
+}
+
+
+def write_final_audit(final_rows: list[dict[str, Any]], public_path: Path, private_path: Path,
+                      manifest_path: Path, *, source_sha256: str, threshold: float = .70,
+                      seed: int = 20261030) -> dict[str, Any]:
+    """Write a 100-row model-blind audit sheet compatible with the existing annotator."""
+    by_stratum: dict[tuple[str, str], list[dict[str, Any]]] = defaultdict(list)
+    for row in final_rows:
+        confidence = row.get('uncalibrated_confidence')
+        band = 'low_confidence' if isinstance(confidence, (int, float)) and confidence < threshold else 'high_confidence'
+        by_stratum[(row['final_source'], band)].append(row)
+    selected: list[tuple[dict[str, Any], str, str]] = []
+    for index, ((source, band), quota) in enumerate(FINAL_AUDIT_QUOTAS.items()):
+        candidates = sorted(by_stratum[(source, band)], key=lambda row: row['parent_record_id'])
+        if len(candidates) < quota:
+            raise ValueError(f'final audit stratum {source}/{band} has {len(candidates)} candidates; need {quota}')
+        rng = random.Random(f'{seed}:{index}:{source}:{band}')
+        selected.extend((row, source, band) for row in rng.sample(candidates, quota))
+    selected.sort(key=lambda item: item[0]['parent_record_id'])
+    manifest = {
+        'kind': 'final_repaired_corpus_audit', 'source_final_sha256': source_sha256,
+        'seed': seed, 'review_threshold': threshold, 'quotas': {
+            f'{source}/{band}': quota for (source, band), quota in FINAL_AUDIT_QUOTAS.items()},
+        'selected_counts': dict(sorted(Counter(f'{source}/{band}' for _, source, band in selected).items())),
+        'selected_parent_ids': [row['parent_record_id'] for row, _, _ in selected],
+    }
+    public_fields = ('opaque_id', 'target_pv', 'source_sentence', 'reference_sentence',
+                     'meaning_preserved', 'reference_usable', 'pv_handling', 'reviewer', 'notes')
+    private_fields = ('opaque_id', 'parent_record_id', 'final_source', 'confidence_band',
+                      'uncalibrated_confidence', 'generation_model', 'repair_attempt')
+    for path in (public_path, private_path, manifest_path):
+        path.parent.mkdir(parents=True, exist_ok=True)
+    with public_path.open('w', newline='', encoding='utf-8') as public, \
+            private_path.open('w', newline='', encoding='utf-8') as private:
+        public_writer = csv.DictWriter(public, fieldnames=public_fields)
+        private_writer = csv.DictWriter(private, fieldnames=private_fields)
+        public_writer.writeheader()
+        private_writer.writeheader()
+        for row, source, band in selected:
+            opaque_id = uuid.uuid5(uuid.NAMESPACE_URL, f'{seed}:final-audit:{row["parent_record_id"]}').hex[:16]
+            public_writer.writerow({'opaque_id': opaque_id, 'target_pv': row['target_pv'],
+                                    'source_sentence': row['source_sentence'],
+                                    'reference_sentence': row['selected_reference_sentence']})
+            private_writer.writerow({'opaque_id': opaque_id, 'parent_record_id': row['parent_record_id'],
+                                     'final_source': source, 'confidence_band': band,
+                                     'uncalibrated_confidence': row.get('uncalibrated_confidence'),
+                                     'generation_model': row.get('generation_model'),
+                                     'repair_attempt': row.get('repair_attempt')})
+    manifest_path.write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
+    return manifest
+
+
 def repair_summary(queue: list[dict[str, Any]], records: list[dict[str, Any]], *, threshold: float) -> dict[str, Any]:
     """Summarize append-only attempts, choosing the first accepted row per parent."""
     parents = {row['record_id']: row for row in queue}
@@ -317,9 +494,17 @@ def attempt_record(parent: dict[str, Any], *, attempt: int, model: str, reasonin
     try:
         validation_row = {**parent, 'reference_sentence': candidate}
         candidate_sha256 = hashlib.sha256(candidate.encode('utf-8')).hexdigest()
+        # Jev's idempotency namespace is global to its endpoint.  The same
+        # parent/candidate can legitimately be evaluated in different repair
+        # model comparisons, so scope it to the GPT configuration too.
+        configuration_sha256 = hashlib.sha256(json.dumps(
+            {'model': model, 'reasoning_effort': reasoning_effort, 'prompt_sha256': prompt_hash()},
+            sort_keys=True,
+        ).encode('utf-8')).hexdigest()[:16]
         judgment = jev_judge.judge(
             validation_row,
-            idempotency_key=f"paws-repair-{parent['record_id']}-{attempt}-{candidate_sha256}-{getattr(jev_judge, 'model', 'jev')}",
+            idempotency_key=(f"paws-repair-{configuration_sha256}-{parent['record_id']}-{attempt}-"
+                             f"{candidate_sha256}-{getattr(jev_judge, 'model', 'jev')}"),
         )
     except Exception as error:
         return {**record, 'status': 'jev_error', 'jev_error': str(error)[:500]}

@@ -1,0 +1,20 @@
+{
+  "expected_generations": 600,
+  "observed_generations": 600,
+  "status_counts": {
+    "ok": 600
+  },
+  "missing_configurations": 0,
+  "extra_configurations": 0,
+  "duplicate_configurations": 0,
+  "manifest_hash_mismatches": 0,
+  "dataset_hash_matches_current_corpus": true,
+  "source_reference_mismatches": 0,
+  "seeded_selection_matches": true,
+  "demonstration_csv_hashes_match": true,
+  "demonstrations_match_across_variants": true,
+  "demo_membership_self_exclusion_and_lemma_disjointness_checks_passed": true,
+  "empty_completions": 0,
+  "excluded_ids_in_pilot": 0,
+  "note": "Structural checks and surface-string comparisons only. No parser/BERTScore or complete semantic adjudication performed. Input review candidates were not automatically excluded."
+}

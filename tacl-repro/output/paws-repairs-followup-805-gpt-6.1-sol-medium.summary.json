@@ -1,0 +1,61 @@
+{
+  "queue_count": 805,
+  "completed_count": 805,
+  "accepted_count": 602,
+  "first_attempt_accepted": 546,
+  "second_attempt_accepted": 56,
+  "explicit_failures": 203,
+  "api_errors": 0,
+  "jev_errors": 57,
+  "unresolved_api_errors": 0,
+  "unresolved_jev_errors": 0,
+  "accepted_with_numeric_confidence": 602,
+  "review_flagged_count": 380,
+  "review_threshold": 0.7,
+  "accepted_pv_handling": {
+    "changed_non_equivalently": 5,
+    "head_only": 71,
+    "other_equivalent": 438,
+    "retained": 88
+  },
+  "baseline_failure_stratum": {
+    "meaning_and_usability": {
+      "queue_count": 180,
+      "accepted_count": 147,
+      "explicit_failures": 33,
+      "completed_count": 180
+    },
+    "meaning_only": {
+      "queue_count": 616,
+      "accepted_count": 446,
+      "explicit_failures": 170,
+      "completed_count": 616
+    },
+    "usability_only": {
+      "queue_count": 9,
+      "accepted_count": 9,
+      "explicit_failures": 0,
+      "completed_count": 9
+    }
+  },
+  "source_sets": {
+    "labeled_final": {
+      "queue_count": 84,
+      "accepted_count": 57,
+      "explicit_failures": 27,
+      "completed_count": 84
+    },
+    "labeled_swap": {
+      "queue_count": 1,
+      "accepted_count": 1,
+      "explicit_failures": 0,
+      "completed_count": 1
+    },
+    "unlabeled_final": {
+      "queue_count": 720,
+      "accepted_count": 544,
+      "explicit_failures": 176,
+      "completed_count": 720
+    }
+  }
+}

@@ -1,0 +1,13 @@
+prompt_mode,demo_policy,shots,left,right,planned_items_n,eligible_items_n,disagreeing_items_n,disagreement_ratio
+target_specified,complex_only,0,prompt_1,prompt_2,50,50,7,0.14
+target_specified,complex_only,0,prompt_1,prompt_3,50,50,4,0.08
+target_specified,complex_only,0,prompt_2,prompt_3,50,50,5,0.1
+target_specified,complex_only,5,prompt_1,prompt_2,50,49,3,0.061224489795918366
+target_specified,complex_only,5,prompt_1,prompt_3,50,50,2,0.04
+target_specified,complex_only,5,prompt_2,prompt_3,50,49,3,0.061224489795918366
+target_unspecified,complex_only,0,prompt_1,prompt_2,50,50,6,0.12
+target_unspecified,complex_only,0,prompt_1,prompt_3,50,50,7,0.14
+target_unspecified,complex_only,0,prompt_2,prompt_3,50,50,9,0.18
+target_unspecified,complex_only,5,prompt_1,prompt_2,50,50,5,0.1
+target_unspecified,complex_only,5,prompt_1,prompt_3,50,50,6,0.12
+target_unspecified,complex_only,5,prompt_2,prompt_3,50,50,6,0.12

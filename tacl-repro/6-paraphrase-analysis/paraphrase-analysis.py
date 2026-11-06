@@ -10,6 +10,7 @@ import random
 import uuid
 from pathlib import Path
 
+
 import pandas as pd
 
 
@@ -60,7 +61,7 @@ def analyse(nlp, text: str, target: str) -> dict:
 def blind_export(diagnostics: pd.DataFrame, output_dir: Path, sample_size: int, seed: int) -> None:
     eligible = diagnostics[diagnostics['status'].eq('ok')].copy()
     rng, chosen = random.Random(seed), []
-    groups = [group for _, group in eligible.groupby(['prompt_mode', 'demo_policy', 'shots', 'class'], dropna=False)]
+    groups = [group for _, group in eligible.groupby(['prompt_variant', 'prompt_mode', 'demo_policy', 'shots', 'class'], dropna=False)]
     while groups and len(chosen) < min(sample_size, len(eligible)):
         next_groups = []
         for group in groups:
@@ -78,7 +79,7 @@ def blind_export(diagnostics: pd.DataFrame, output_dir: Path, sample_size: int, 
         public[f'pv_paraphrasing_{reviewer}_0_retained_1_head_2_equivalent'] = ''
         public[f'fluency_{reviewer}_1_4'] = ''
     public.to_csv(output_dir / 'blind-human-review.csv', index=False)
-    sample[['opaque_id', 'record_id', 'prompt_mode', 'demo_policy', 'shots', 'class']].to_csv(output_dir / 'blind-human-review-private-map.csv', index=False)
+    sample[['opaque_id', 'record_id', 'prompt_variant', 'prompt_mode', 'demo_policy', 'shots', 'class']].to_csv(output_dir / 'blind-human-review-private-map.csv', index=False)
 
 
 def reviewer_agreement(path: Path) -> pd.DataFrame:
@@ -116,6 +117,15 @@ def main() -> None:
     nlp = stanza.Pipeline('en', processors='tokenize,pos,lemma,depparse', use_gpu=not args.cpu, verbose=False)
     records = [json.loads(line) for line in args.results.read_text(encoding='utf-8').splitlines() if line]
     for row in records:
+        row.setdefault('prompt_variant', 'legacy')
+    # Retries are append-only; retain the latest success per experimental cell.
+    deduplicated = {}
+    for row in records:
+        key = tuple(row[k] for k in ('record_id', 'prompt_variant', 'prompt_mode', 'demo_policy', 'shots'))
+        if key not in deduplicated or row['status'] == 'ok' or deduplicated[key]['status'] != 'ok':
+            deduplicated[key] = row
+    records = list(deduplicated.values())
+    for row in records:
         if row['status'] == 'ok':
             row['exact_input_copy'] = row['normalized_completion'] == ' '.join(row['source_sentence'].strip().split())
             row.update(analyse(nlp, row['normalized_completion'], row.get('target_pv_lemma', row['target_pv'])))
@@ -132,9 +142,9 @@ def main() -> None:
         successful.loc[valid.index, 'bertscore_f1'] = score
         frame.loc[valid.index, 'bertscore_f1'] = score
     summary = []
-    for key, group in successful.groupby(['prompt_mode', 'demo_policy', 'shots']):
+    for key, group in successful.groupby(['prompt_mode', 'demo_policy', 'shots', 'prompt_variant']):
         denominator = group[~group['class'].isin(['parse_failure', 'ambiguous_target_head_in_other_vpc'])]
-        summary.append({'prompt_mode': key[0], 'demo_policy': key[1], 'shots': key[2],
+        summary.append({'prompt_mode': key[0], 'demo_policy': key[1], 'shots': key[2], 'prompt_variant': key[3],
                         'generated_n': len(group), 'metric_denominator_n': len(denominator),
                         'bertscore_denominator_n': denominator['bertscore_f1'].notna().sum(),
                         'BERTScore_model': BERTSCORE_MODEL,
@@ -145,7 +155,7 @@ def main() -> None:
                         'ambiguous_n': (group['class'] == 'ambiguous_target_head_in_other_vpc').sum(),
                         'exact_input_copy_n': group['exact_input_copy'].sum()})
     frame.to_json(args.output_dir / 'per_item_diagnostics.jsonl', orient='records', lines=True, force_ascii=False)
-    pd.DataFrame(summary).sort_values(['prompt_mode', 'shots', 'demo_policy']).to_csv(args.output_dir / 'metrics-by-configuration.csv', index=False)
+    pd.DataFrame(summary).sort_values(['prompt_mode', 'shots', 'demo_policy', 'prompt_variant']).to_csv(args.output_dir / 'metrics-by-configuration.csv', index=False)
     if args.review_csv:
         reviewer_agreement(args.review_csv).to_csv(args.output_dir / 'human-review-agreement.csv', index=False)
     else:

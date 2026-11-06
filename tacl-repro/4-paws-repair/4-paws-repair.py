@@ -9,10 +9,12 @@ from pathlib import Path
 
 REPRO_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPRO_DIR / 'src'))
+from corpus_exclusions import read_exclusions
 from paws_judge import make_judge, read_jsonl, source_file_sha256
 from paws_repair import (attempt_record, markdown_summary, repair_queue, repair_summary,
                          write_or_validate_manifest, write_or_validate_followup_manifest,
-                         output_filename)
+                         output_filename, materialize_final_corpus, markdown_final_report,
+                         write_final_audit)
 
 
 def parse_args() -> argparse.Namespace:
@@ -31,6 +33,19 @@ def parse_args() -> argparse.Namespace:
     parser.add_argument('--summary-json', type=Path)
     parser.add_argument('--summary-markdown', type=Path)
     parser.add_argument('--summary', action='store_true', help='Write/print a summary without API calls')
+    parser.add_argument('--materialize-final', action='store_true',
+                        help='Write the conservative final corpus; never calls an API')
+    parser.add_argument('--terra-results', type=Path, help='Completed Terra repair JSONL for --materialize-final')
+    parser.add_argument('--sol-results', type=Path, help='Completed Sol follow-up JSONL for --materialize-final')
+    parser.add_argument('--exclusions-csv', type=Path, help='Instance exclusion IDs/reasons for --materialize-final')
+    parser.add_argument('--final-output', type=Path, help='Final corpus JSONL path')
+    parser.add_argument('--unresolved-output', type=Path, help='Excluded unresolved-parent JSONL path')
+    parser.add_argument('--write-final-audit', type=Path,
+                        help='Existing materialized final JSONL: write the blinded 100-item audit and exit')
+    parser.add_argument('--final-audit-csv', type=Path, help='Public blind audit CSV path')
+    parser.add_argument('--final-audit-private-map', type=Path, help='Private provenance CSV path')
+    parser.add_argument('--final-audit-manifest', type=Path, help='Final-audit manifest JSON path')
+    parser.add_argument('--audit-seed', type=int, default=20261030)
     parser.add_argument('--dry-run', action='store_true', help='Select queue/manifest but make no API calls')
     parser.add_argument('--run', action='store_true', help='Permit OpenAI and Jev requests')
     args = parser.parse_args()
@@ -48,11 +63,52 @@ def parse_args() -> argparse.Namespace:
         parser.error('--dry-run and --run are mutually exclusive')
     if args.run and not args.model:
         parser.error('--model is required with --run')
+    if args.exclusions_csv and not args.materialize_final:
+        parser.error('--exclusions-csv requires --materialize-final')
+    if args.materialize_final and (not args.terra_results or not args.sol_results):
+        parser.error('--materialize-final requires --terra-results and --sol-results')
+    if any((args.final_audit_csv, args.final_audit_private_map, args.final_audit_manifest)) and not args.write_final_audit:
+        parser.error('--final-audit-* options require --write-final-audit')
     return args
 
 
 def main() -> None:
     args = parse_args()
+    if args.write_final_audit:
+        final_path = args.write_final_audit
+        if not final_path.exists():
+            raise SystemExit(f'final corpus does not exist: {final_path}')
+        public = args.final_audit_csv or REPRO_DIR / 'data' / 'paws-final-repaired-audit-100.csv'
+        private = args.final_audit_private_map or public.with_name('paws-final-repaired-audit-100-private-map.csv')
+        manifest = args.final_audit_manifest or public.with_name('paws-final-repaired-audit-100-manifest.json')
+        summary = write_final_audit(read_jsonl(final_path), public, private, manifest,
+                                    source_sha256=source_file_sha256(final_path), threshold=args.threshold,
+                                    seed=args.audit_seed)
+        print(json.dumps({**summary, 'public_csv': str(public), 'private_map_csv': str(private),
+                          'manifest': str(manifest)}, indent=2))
+        return
+    if args.materialize_final:
+        for path in (args.terra_results, args.sol_results):
+            if not path.exists():
+                raise SystemExit(f'repair results do not exist: {path}')
+        final, report, unresolved = materialize_final_corpus(
+            read_jsonl(args.results), read_jsonl(args.terra_results), read_jsonl(args.sol_results),
+            threshold=args.threshold, exclusions=read_exclusions(args.exclusions_csv))
+        if args.exclusions_csv:
+            report['exclusions_csv_sha256'] = source_file_sha256(args.exclusions_csv)
+        output = args.final_output or REPRO_DIR / 'output' / 'paws-final-repaired.jsonl'
+        unresolved_output = args.unresolved_output or output.with_name(output.stem + '-unresolved.jsonl')
+        report_json = output.with_name(output.stem + '-report.json')
+        report_md = output.with_name(output.stem + '-report.md')
+        for path in (output, unresolved_output, report_json, report_md):
+            path.parent.mkdir(parents=True, exist_ok=True)
+        output.write_text(''.join(json.dumps(row, ensure_ascii=False) + '\n' for row in final), encoding='utf-8')
+        unresolved_output.write_text(''.join(json.dumps(row, ensure_ascii=False) + '\n' for row in unresolved), encoding='utf-8')
+        report_json.write_text(json.dumps(report, indent=2) + '\n', encoding='utf-8')
+        report_md.write_text(markdown_final_report(report), encoding='utf-8')
+        print(json.dumps({**report, 'final_output': str(output), 'unresolved_output': str(unresolved_output),
+                          'report_json': str(report_json), 'report_markdown': str(report_md)}, indent=2))
+        return
     queue = repair_queue(read_jsonl(args.results))
     source_hash = source_file_sha256(args.results)
     manifest = None

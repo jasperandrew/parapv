@@ -1,0 +1,5 @@
+prompt_mode,demo_policy,shots,planned_items_n,complete_items_n,incomplete_items_n,mean_distinct_outputs,items_with_multiple_outputs_n,multiple_outputs_ratio
+target_specified,complex_only,0,50,50,0,2.52,45,0.9
+target_specified,complex_only,5,50,50,0,1.74,28,0.56
+target_unspecified,complex_only,0,50,50,0,2.78,50,1.0
+target_unspecified,complex_only,5,50,50,0,1.98,36,0.72

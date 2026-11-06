@@ -8,7 +8,8 @@ import pytest
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / 'src'))
 
-from paws_repair import (attempt_record, followup_queue, output_filename, pilot_sample, repair_summary,
+from paws_repair import (attempt_record, followup_queue, materialize_final_corpus, output_filename, pilot_sample, repair_summary,
+                         write_final_audit,
                          write_or_validate_manifest)
 
 
@@ -79,6 +80,20 @@ def test_attempt_records_errors_and_neutral_prompt_without_old_reference():
     assert error['status'] == 'generation_error' and 'network unavailable' in error['generation_error']
 
 
+def test_validation_idempotency_key_is_scoped_to_repair_configuration():
+    row = parent('a:meaning_only:1', 'meaning_only', 'a')
+    keys = []
+    class Judge:
+        model = 'jev-1.13.0'
+        def judge(self, _, **kwargs):
+            keys.append(kwargs['idempotency_key'])
+            return {'meaning_preserved': {'value': True}, 'reference_usable': {'value': True}}
+    for model in ('gpt-6.1-terra', 'gpt-6.1-sol'):
+        attempt_record(row, attempt=1, model=model, reasoning_effort='medium', jev_judge=Judge(),
+                       candidate='Identical candidate.')
+    assert len(set(keys)) == 2
+
+
 def test_summary_has_attempts_errors_and_pilot_breakdowns():
     rows = [parent('a:1', 'meaning_only', 'a'), parent('b:2', 'usability_only', 'b')]
     accepted = {'parent_record_id': 'a:1', 'attempt': 1, 'status': 'ok',
@@ -114,3 +129,55 @@ def test_followup_queue_combines_exhausted_and_low_confidence_acceptances():
     selected, counts = followup_queue(rows, [accepted_low, accepted_high, exhausted, {**exhausted, 'attempt': 2}], threshold=.7)
     assert [row['record_id'] for row in selected] == ['a:1', 'c:3']
     assert counts == {'exhausted_count': 1, 'low_confidence_count': 1, 'selected_count': 2}
+
+
+def test_materialization_keeps_terra_and_uses_sol_only_as_recovery():
+    def baseline(record_id, meaning, usable):
+        return {'record_id': record_id, 'source_sentence': 'Source.', 'reference_sentence': 'Original.',
+                'target_pv': 'take off', 'judge': 'jev', 'status': 'ok',
+                'judgment': {'meaning_preserved': {'value': meaning}, 'reference_usable': {'value': usable},
+                             'pv_handling': {'value': 'other_equivalent'}, 'uncalibrated_confidence': .9}}
+    base = [baseline('a:1', True, True), baseline('a:2', False, True), baseline('a:3', False, False)]
+    def accepted(parent_id, text, model):
+        return {'parent_record_id': parent_id, 'candidate_reference_sentence': text, 'attempt': 1,
+                'created_unix': 1, 'model': model, 'status': 'ok',
+                'jev_judgment': {'meaning_preserved': {'value': True}, 'reference_usable': {'value': True},
+                                 'pv_handling': {'value': 'other_equivalent'}, 'uncalibrated_confidence': .8}}
+    terra = [accepted('a:2', 'Terra repair.', 'terra')]
+    sol = [accepted('a:2', 'Do not replace Terra.', 'sol'), accepted('a:3', 'Sol recovery.', 'sol')]
+    final, report, unresolved = materialize_final_corpus(base, terra, sol)
+    assert [(row['parent_record_id'], row['final_source'], row['selected_reference_sentence']) for row in final] == [
+        ('a:1', 'original', 'Original.'), ('a:2', 'terra_repair', 'Terra repair.'), ('a:3', 'sol_repair', 'Sol recovery.')]
+    assert report['final_count'] == 3 and report['sol_recovery_count'] == 1 and not unresolved
+
+    filtered, filtered_report, filtered_unresolved = materialize_final_corpus(
+        base, terra, sol, exclusions={'a:3': 'Invalid extracted target'})
+    assert [row['parent_record_id'] for row in filtered] == ['a:1', 'a:2']
+    assert filtered == final[:2] and not filtered_unresolved
+    assert filtered_report['manual_excluded_count'] == 1
+    assert filtered_report['manual_exclusions'] == {'a:3': 'Invalid extracted target'}
+    assert filtered_report['sol_recovery_count'] == 0
+    assert len(base) == 3 and len(sol) == 2
+    with pytest.raises(ValueError, match='absent from baseline'):
+        materialize_final_corpus(base, terra, sol, exclusions={'typo': 'Invalid target'})
+
+
+def test_final_audit_is_blind_and_uses_existing_annotator_schema(tmp_path: Path):
+    rows = []
+    quotas = {('original', 'high'): 20, ('original', 'low'): 25, ('terra_repair', 'high'): 20,
+              ('terra_repair', 'low'): 25, ('sol_repair', 'high'): 5, ('sol_repair', 'low'): 5}
+    for (source, band), count in quotas.items():
+        for index in range(count):
+            rows.append({'parent_record_id': f'{source}:{band}:{index}', 'final_source': source,
+                         'target_pv': 'take off', 'source_sentence': 'Source.',
+                         'selected_reference_sentence': 'Reference.',
+                         'uncalibrated_confidence': .6 if band == 'low' else .8,
+                         'generation_model': 'hidden-model', 'repair_attempt': 1})
+    public, private, manifest = tmp_path / 'public.csv', tmp_path / 'private.csv', tmp_path / 'manifest.json'
+    summary = write_final_audit(rows, public, private, manifest, source_sha256='test', seed=1)
+    assert sum(summary['selected_counts'].values()) == 100
+    public_text = public.read_text()
+    assert 'hidden-model' not in public_text and 'final_source' not in public_text
+    assert public_text.splitlines()[0].split(',') == [
+        'opaque_id', 'target_pv', 'source_sentence', 'reference_sentence',
+        'meaning_preserved', 'reference_usable', 'pv_handling', 'reviewer', 'notes']
