@@ -1,0 +1,12 @@
+{
+  "source_construction": {
+    "type": "choice",
+    "instructions": "What grammatical relationship, if any, does the target word have with the designated verb in this sentence?",
+    "criteria": {
+      "verb_particle": "The target word functions as a particle in a verb-particle construction with the designated verb.",
+      "verb_preposition": "The target word heads a prepositional phrase dependent on the designated verb, with or without an expressed complement.",
+      "other": "The target word has neither relationship with the designated verb.",
+      "unclear": "The supplied sentence provides insufficient context to determine the relationship."
+    }
+  }
+}

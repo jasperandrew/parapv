@@ -1,0 +1,6 @@
+Return only the completed paraphrase, without added quotation marks or formatting.
+
+Sentence: {source_sentence}
+
+Another way to say the given sentence, while retaining semantic meaning, is:
+

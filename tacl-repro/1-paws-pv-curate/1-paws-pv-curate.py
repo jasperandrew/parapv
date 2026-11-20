@@ -9,7 +9,7 @@ from pathlib import Path
 REPRO_DIR = Path(__file__).resolve().parents[1]
 sys.path.insert(0, str(REPRO_DIR / 'src'))
 from cli_output import clear_progress, progress
-from pv_parsing import build_stanza_pipeline, parse_unique_texts
+from pv_parsing import build_stanza_pipeline, parse_unique_texts, select_pair_pv
 
 
 DEFAULT_OUTPUT_DIR = REPRO_DIR / 'data'
@@ -82,15 +82,7 @@ def identify_pv(sentence1: str, sentence2: str) -> str | None:
     """Return a VPC from the pair, unless absent on both sides or shared."""
     if sentence1 not in _VPC_CACHE or sentence2 not in _VPC_CACHE:
         parse_sentence_batch([sentence1, sentence2], batch_size=2)
-    vpcs1 = _VPC_CACHE[sentence1]
-    vpcs2 = _VPC_CACHE[sentence2]
-    if not vpcs1 and not vpcs2:
-        return None
-    if set(vpcs1) & set(vpcs2):
-        return None
-
-    # If the pair has several distinct VPCs, select the first in sentence order.
-    return next(iter(dict.fromkeys(vpcs1 + vpcs2)))
+    return select_pair_pv(_VPC_CACHE[sentence1], _VPC_CACHE[sentence2])
 
 
 def process_paws(

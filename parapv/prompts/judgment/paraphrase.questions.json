@@ -1,0 +1,20 @@
+{
+  "meaning_preserved": {
+    "type": "noul",
+    "instructions": "Does the reference preserve the full meaning of the source sentence, including the target PV in context?"
+  },
+  "reference_usable": {
+    "type": "noul",
+    "instructions": "Is the reference grammatical, intelligible English that is usable on its own?"
+  },
+  "pv_handling": {
+    "type": "choice",
+    "instructions": "How is the target phrasal verb handled in the reference?",
+    "criteria": {
+      "retained": "The same phrasal verb is retained.",
+      "head_only": "Only the target PV head verb remains; its particle is absent.",
+      "other_equivalent": "A different word or expression preserves the target PV meaning in context.",
+      "changed_non_equivalently": "The target PV meaning is changed, lost, or not equivalently expressed."
+    }
+  }
+}

@@ -1,0 +1,7 @@
+Return only the completed paraphrase, without added quotation marks or formatting.
+
+Sentence: {source_sentence}
+Target Phrasal Verb: {target_pv}
+
+Another way to say the given sentence, while replacing only the target phrasal verb with an expression that is semantically equivalent within the sentence context and keeping all other text unchanged, is:
+

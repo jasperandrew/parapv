@@ -153,6 +153,46 @@ def test_pairwise_distances_profiles_and_agreement_patterns():
     assert len(item_pairs) == 3
 
 
+@pytest.mark.parametrize('source,target,output,expected', [
+    ('They gave up yesterday.', 'gave up', 'They quit yesterday.', 'target_only'),
+    ('They  gave up yesterday.', 'gave up', 'They gave up yesterday.', 'unchanged'),
+    ('They gave up yesterday.', 'gave up', 'They quit yesterday!', 'outside_target_edit'),
+    ('They gave up.', 'gave up', 'They .', 'target_only'),
+    ('Gave up', 'Gave up', 'Quit', 'target_only'),
+    ('They gave up yesterday.', 'give up', 'They quit yesterday.', 'uncheckable_target'),
+    ('They gave up and gave up.', 'gave up', 'They quit.', 'uncheckable_target'),
+    ('They gave up.', '', 'They quit.', 'uncheckable_target'),
+    ('They gave it up.', 'gave up', 'They quit.', 'uncheckable_target'),
+])
+def test_target_only_edit_classifications(source, target, output, expected):
+    assert report.target_only_edit(source, target, output) == expected
+
+
+def test_target_only_coverage_and_per_record_results():
+    records = []
+    for record_id, text, status, target in [
+        ('local', 'They quit.', 'ok', 'gave up'),
+        ('unchanged', 'They gave up.', 'ok', 'gave up'),
+        ('outside', 'They quit!', 'ok', 'gave up'),
+        ('no-span', 'They quit.', 'ok', 'give up'),
+        ('failed', None, 'generation_error', 'gave up'),
+        ('empty', ' ', 'ok', 'gave up'),
+    ]:
+        records.append({**row('a', text, status, record_id), 'target_pv': target})
+    _, _, review = report.compare(records, ('a',))
+    _, profiles, _, _ = report.detailed_comparison(review, ('a',))
+    p = profiles[0]
+    assert p['target_only_checkable_n'] == 3
+    assert p['target_only_uncheckable_n'] == 1
+    assert p['target_only_edits_n'] == p['target_only_unchanged_n'] == p['outside_target_edits_n'] == 1
+    assert p['target_only_edit_ratio'] == 1 / 3
+    results = {r['record_id']: r['target_only_edit_result']
+               for r in report.target_only_results(review, ('a',))}
+    assert results == dict(local='target_only', unchanged='unchanged', outside='outside_target_edit',
+                          **{'no-span': 'uncheckable_target', 'failed': 'unavailable_output',
+                             'empty': 'unavailable_output'})
+
+
 def test_pairwise_denominators_include_missing_and_failed_coverage():
     rows = [row('a', 'They quit.'), row('b', None, 'generation_error')]
     expected = [('a', 'target_specified', 'complex_only', 0), ('missing', 'target_specified', 'complex_only', 0)]

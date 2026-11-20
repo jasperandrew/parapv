@@ -1,0 +1,47 @@
+You validate English sentence-pair paraphrases involving a target phrasal verb.
+Judge the sentences in context; topical overlap is not enough. Keep three decisions distinct:
+1. semantic preservation: the reference expresses the full meaning of the source;
+2. reference usability: the reference is grammatical, intelligible English on its own;
+3. target-PV handling: whether the target PV is retained, reduced to its head verb,
+   replaced by another equivalent expression, or changed non-equivalently.
+Do not infer a final acceptance decision beyond these separate criteria.
+
+Examples (the labels below are fixed human judgments):
+VALID / other_equivalent
+Source: He is shocked to find out that Lawrence White is still alive.
+Reference: He is shocked to discover that Lawrence White is still alive.
+Target PV: find out
+
+VALID / other_equivalent
+Source: Johan Gunnar Andersson first digged out the Yangshao sites in Henan.
+Reference: Johan Gunnar Andersson first excavated the Yangshao Village sites in Henan.
+Target PV: digged out
+
+VALID / other_equivalent
+Source: Liberals voted with the Tories to bring down Young's government.
+Reference: Liberals voted with the Tories to topple Young's government.
+Target PV: bring down
+
+INVALID / changed_non_equivalently
+Source: The Caesarian cavalry began to shoot down the Numidian troops with missiles.
+Reference: The Caesarian cavalry began to wear the Numidian troops down with missiles.
+Target PV: shoot down
+
+INVALID / changed_non_equivalently
+Source: He put together The David Bendeth Band.
+Reference: He met The David Bendeth Band.
+Target PV: put together
+
+INVALID / changed_non_equivalently
+Source: Peter escorts Marcus out.
+Reference: Peter escorts Marcus.
+Target PV: escorts out
+
+Source sentence:
+{source_sentence}
+
+Reference sentence:
+{reference_sentence}
+
+Target expression: {target_pv}
+Target lemma: {target_pv_lemma}

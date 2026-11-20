@@ -1,0 +1,12 @@
+{
+  "source_construction": {
+    "type": "choice",
+    "instructions": "How is the designated target expression used in this sentence?",
+    "criteria": {
+      "verb_particle": "The target forms a verb-particle construction, possibly with an additional preposition.",
+      "verb_preposition": "The target combines a verb with a prepositional dependent, with or without an expressed complement.",
+      "other": "The target belongs to neither construction, including nonverbal or nonmatching expressions.",
+      "unclear": "The supplied sentence provides insufficient context to determine the construction."
+    }
+  }
+}

@@ -47,3 +47,8 @@ pilot/data/suspect_xlsx_multisense_candidates.json
 
 notes/
 other-data/
+reviews/
+output/
+data/
+
+HANDOFF.md

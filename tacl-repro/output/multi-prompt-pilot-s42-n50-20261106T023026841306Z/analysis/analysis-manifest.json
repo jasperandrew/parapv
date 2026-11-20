@@ -2,7 +2,7 @@
   "results_path": "tacl-repro/output/multi-prompt-pilot-s42-n50-20261106T023026841306Z/generations.jsonl",
   "results_sha256": "61ab79ce78461dffa7b875f5e5378639d617e0add88ea2d2b1d89537cb26aee5",
   "run_manifest_path": "tacl-repro/output/multi-prompt-pilot-s42-n50-20261106T023026841306Z/run-manifest.json",
-  "run_manifest_file_sha256": "13c0e7504a4f504e2e56feb490f3bdd3a76e4a6167070f30e17c3181f84a664a",
+  "run_manifest_file_sha256": "ad05b04f7116653210cb5ceb92db9f4131c777874d870009f00e5940a7696309",
   "run_manifest_canonical_sha256": "9fc87fee94962e1bd2b0c149dbad49d4b0c8ba8d225ee9bfb1aae7a905bf2e7e",
   "selected_instance_ids": [
     "unlabeled_final:train:129548",
@@ -56,7 +56,7 @@
     "unlabeled_final:train:346788",
     "unlabeled_final:train:108197"
   ],
-  "report_script_sha256": "907cc3417f94c07c128ee66df82b48f9c373e2751377509d80a2b501b7c0917f",
-  "python_version": "3.12.13 | packaged by conda-forge | (main, Mar  5 2026, 16:50:00) [GCC 14.3.0]",
-  "comparison_version": "paired-prompt-variation-v1"
+  "report_script_sha256": "00cd8c3a630f35aff24e978f7fa2285a09d2dbce5c134095a67ecfbb7c442eb7",
+  "python_version": "3.14.9 (main, Nov  7 2026, 10:30:28) [GCC 16.2.1 20260810]",
+  "comparison_version": "paired-prompt-variation-v2"
 }

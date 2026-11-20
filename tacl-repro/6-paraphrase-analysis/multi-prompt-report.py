@@ -95,6 +95,34 @@ def token_distance(left, right):
     return 1 - SequenceMatcher(None, left, right, autojunk=False).ratio()
 
 
+def target_only_edit(source, target, output):
+    """Classify literal target-span edits; this does not judge meaning."""
+    source, target, output = map(normalized, (source, target, output))
+    if not target or source.count(target) != 1:
+        return 'uncheckable_target'
+    if output == source:
+        return 'unchanged'
+    prefix, suffix = source.split(target)
+    if (output.startswith(prefix) and output.endswith(suffix)
+            and len(output) >= len(prefix) + len(suffix)):
+        return 'target_only'
+    return 'outside_target_edit'
+
+
+def target_only_results(review, variants):
+    results = []
+    for block in review:
+        for variant in variants:
+            usable = block[f'{variant}_status'] == 'ok' and bool(block[variant])
+            results.append({**{key: block[key] for key in
+                ('record_id', 'prompt_mode', 'demo_policy', 'shots', 'target_pv', 'source_sentence')},
+                'prompt_variant': variant, 'output': block[variant],
+                'status': block[f'{variant}_status'],
+                'target_only_edit_result': target_only_edit(
+                    block['source_sentence'], block['target_pv'], block[variant]) if usable else 'unavailable_output'})
+    return results
+
+
 def detailed_comparison(review, variants):
     """Pair the same instances within each mode/policy/shot configuration.
 
@@ -110,11 +138,20 @@ def detailed_comparison(review, variants):
         for variant in variants:
             successful = [b for b in blocks if b[f'{variant}_status'] == 'ok' and b[variant]]
             missing = sum(b[f'{variant}_status'] == 'missing' for b in blocks)
+            edit_results = [target_only_edit(b['source_sentence'], b['target_pv'], b[variant])
+                            for b in successful]
+            checkable = sum(result != 'uncheckable_target' for result in edit_results)
             profiles.append({**configuration, 'prompt_variant': variant,
                 'planned_items_n': len(blocks), 'successful_items_n': len(successful),
                 'missing_items_n': missing, 'failed_or_empty_items_n': len(blocks) - len(successful) - missing,
                 'mean_word_count': statistics.mean(len(b[variant].split()) for b in successful) if successful else None,
                 'exact_input_copies_n': sum(b[variant] == normalized(b['source_sentence']) for b in successful),
+                'target_only_checkable_n': checkable,
+                'target_only_uncheckable_n': edit_results.count('uncheckable_target'),
+                'target_only_edits_n': edit_results.count('target_only'),
+                'target_only_unchanged_n': edit_results.count('unchanged'),
+                'outside_target_edits_n': edit_results.count('outside_target_edit'),
+                'target_only_edit_ratio': edit_results.count('target_only') / checkable if checkable else None,
                 'extra_response_labels_n': sum('Paraphrase:' in b[variant] or 'Phrasal Verb:' in b[variant] for b in successful)})
         for left, right in itertools.combinations(variants, 2):
             paired = []
@@ -184,12 +221,27 @@ def markdown_report(summary, comparisons, profiles, patterns, review, variants):
             f"{number(p['mean_token_sequence_distance'])} | {number(p['median_token_sequence_distance'])} | "
             f"{p['different_after_case_and_punctuation_normalization_n']}/{p['paired_items_n']} |")
     lines += ['', '## Per-prompt behavior', '',
-        '| Mode | Policy | Shots | Prompt | Successful / planned | Mean words | Input copies | Extra response labels |',
+        '| Mode | Policy | Shots | Prompt | Successful / planned | Mean words | Unchanged | Extra response labels |',
         '| --- | --- | ---: | --- | ---: | ---: | ---: | ---: |']
     for p in profiles:
         lines.append(f"| {p['prompt_mode']} | {p['demo_policy']} | {p['shots']} | {p['prompt_variant']} | "
             f"{p['successful_items_n']}/{p['planned_items_n']} | {number(p['mean_word_count'])} | "
             f"{p['exact_input_copies_n']} | {p['extra_response_labels_n']} |")
+    lines += ['', '## Target-only edit check', '',
+        '| Mode | Policy | Shots | Prompt | Target-only / checkable | Unchanged (checkable) | Outside-target edits | Uncheckable targets |',
+        '| --- | --- | ---: | --- | ---: | ---: | ---: | ---: |']
+    for p in profiles:
+        lines.append(f"| {p['prompt_mode']} | {p['demo_policy']} | {p['shots']} | {p['prompt_variant']} | "
+            f"{p['target_only_edits_n']}/{p['target_only_checkable_n']} | {p['target_only_unchanged_n']} | "
+            f"{p['outside_target_edits_n']} | {p['target_only_uncheckable_n']} |")
+    lines += ['', 'The check requires exactly one literal target occurrence in the source after whitespace '
+        'normalization. A changed output passes only if the source prefix and suffix outside that span '
+        'are preserved exactly, including case and punctuation. Unchanged outputs are counted separately '
+        'and do not pass. Missing, failed, and empty outputs are excluded from the checkable denominator. '
+        'Sources without a unique literal target span are uncheckable; separable targets are not aligned. '
+        'This is a strict surface check: punctuation-only edits outside the target fail, while deletion '
+        'or a non-equivalent replacement inside it can pass. It does not validate meaning or the target extraction. '
+        'Per-record results are in target-only-edits.csv; aggregate counts are also in prompt-profiles.csv.', '']
     lines += ['', '## Agreement patterns', '',
         '| Mode | Policy | Shots | Pattern | Items |', '| --- | --- | ---: | --- | ---: |']
     counts = defaultdict(int)
@@ -204,6 +256,7 @@ def markdown_report(summary, comparisons, profiles, patterns, review, variants):
         'Counts and distances measure surface changes. They can reflect target replacements, edits elsewhere '
         'in the sentence, response annotations, or meaning changes. They do not establish semantic equivalence '
         'or the number of distinct target replacements. No prompt is automatically ranked as better.', '',
+        'Unchanged means the output matches the source sentence after whitespace normalization; case and punctuation must match. '
         'All strings have whitespace normalized. Pairwise metrics use successful, nonempty outputs for both '
         'prompts; diversity metrics require all variants. Profiles report missing/failed coverage separately '
         'in CSV. Extra response labels means the output contains Paraphrase: or Phrasal Verb:.', '',
@@ -231,7 +284,8 @@ def markdown_report(summary, comparisons, profiles, patterns, review, variants):
     lines += ['', '## Files', '',
         '- `prompt-comparison.csv` / `prompt-pairwise.csv`: identical pairwise summaries.',
         '- `prompt-pairwise-items.csv`: per-item distances and pair coverage.',
-        '- `prompt-profiles.csv`: per-prompt coverage, length, copies, and response labels.',
+        '- `prompt-profiles.csv`: per-prompt coverage, length, unchanged outputs, and response labels.',
+        '- `target-only-edits.csv`: per-record target-only edit classifications for each prompt.',
         '- `prompt-agreement-patterns.csv`: agreement groups for each item/configuration.',
         '- `prompt-diversity.csv`: distinct-output counts on complete blocks.',
         '- `prompt-side-by-side-review.csv`: aligned outputs with blank human-review fields.',
@@ -265,6 +319,7 @@ def main():
     for filename, rows in [('prompt-diversity.csv', summary), ('prompt-pairwise.csv', comparisons),
                            ('prompt-comparison.csv', comparisons), ('prompt-profiles.csv', profiles),
                            ('prompt-agreement-patterns.csv', patterns), ('prompt-pairwise-items.csv', item_pairs),
+                           ('target-only-edits.csv', target_only_results(review, variants)),
                            ('prompt-side-by-side-review.csv', review)]:
         destination = output_dir / filename
         # Preserve manual annotations when regenerating the side-by-side sheet.
@@ -286,7 +341,7 @@ def main():
         'run_manifest_path': str(manifest_path), 'run_manifest_file_sha256': file_hash(manifest_path),
         'run_manifest_canonical_sha256': digest,
         'selected_instance_ids': selected_ids, 'report_script_sha256': file_hash(Path(__file__)),
-        'python_version': sys.version, 'comparison_version': 'paired-prompt-variation-v1'}
+        'python_version': sys.version, 'comparison_version': 'paired-prompt-variation-v2'}
     (output_dir / 'analysis-manifest.json').write_text(json.dumps(provenance, indent=2, ensure_ascii=False) + '\n', encoding='utf-8')
     print(f'Wrote {len(review)} aligned blocks to {output_dir}')
     print('Report: ' + str(output_dir / 'prompt-variation.md'))

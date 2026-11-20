@@ -1,0 +1,15 @@
+
+In a verb-particle construction, the particle combines with the head verb within a phrasal verb ("They looked up the number"; "the number" is what they looked up).
+In many transitive phrasal verbs, the object can "split" the verb and particle ("They looked the number up").
+Sometimes the particle may additionally be followed by a prepositional dependent ("They held the paper up to the sunlight"; "up" is the particle, "to the sunlight" is the prepositional dependent).
+
+In a verb-preposition construction, the verb is followed by a prepositional dependent ("They looked up the chimney"; "up the chimney" is where they looked).
+The preposition may occur without its own expressed complement ("They looked up"; "up" is the direction they looked).
+
+Determine the grammatical relationship of the candidate words in the designated target expression, as interpreted within the surrounding grammatical/phrasal context of the given source sentence. The supplied words and lemma may not represent a construction actually used there.
+
+Source sentence:
+{source_sentence}
+
+Target expression: {target_pv}
+Target lemma: {target_pv_lemma}

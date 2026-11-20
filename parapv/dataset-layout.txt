@@ -1,0 +1,21 @@
+parapv.csv
+    id
+    target_pv
+    source
+    basic_rephrase
+    pv_rephrase
+
+parapv-metadata.jsonl
+    id
+    record_ids
+    jev_rating
+        confidence
+        probabilities
+            verb_particle
+            verb_preposition
+            other
+            unclear
+
+parapv-factsheet.md
+    shared models, settings, saved prompts, annotation definitions
+    corpus descriptions, input hashes, aggregate statistics

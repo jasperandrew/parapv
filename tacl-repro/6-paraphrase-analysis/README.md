@@ -1,5 +1,24 @@
 # Repeatable comparison of prompt variants
 
+## Reduced generation CSV
+
+Export a run's raw generation records with the standard library only:
+
+```bash
+python tacl-repro/6-paraphrase-analysis/export-generations-csv.py \
+  tacl-repro/output/multi-prompt-pilot-s42-n50-20261106T023026841306Z
+```
+
+Accepts a run directory or JSONL file. By default, writes `generations.csv`
+beside `generations.jsonl`; use `--output PATH` to choose another location.
+Rerunning replaces the CSV. Columns, in order, are `record_id`, `prompt_mode`,
+`shots`, `prompt_variant`, `raw_completion`, `source_sentence`, `target_pv`.
+All records stay in input order, including retries and failures; no filtering,
+deduplication, or text normalization is applied. Missing/null completions are
+empty CSV cells, and embedded commas, quotes, and newlines are CSV-escaped.
+
+## Prompt comparison reports
+
 From the repository root, pass a run directory to the standard-library-only
 report script:
 
@@ -21,8 +40,10 @@ Outputs:
   summaries within each mode, demo policy, and shot count. Includes difference
   counts, denominators, mean/median token distance, and a case/punctuation
   sensitivity check.
-- `prompt-profiles.csv`: each prompt's coverage, average word count, exact
-  input-copy count, and extra response-label count.
+- `prompt-profiles.csv`: each prompt's coverage, average word count,
+  unchanged-output count, target-only edit counts/ratio, and extra response-label count.
+- `target-only-edits.csv`: per-record target-only edit classifications for
+  each prompt, with source/output text and generation status.
 - `prompt-agreement-patterns.csv`: whether all outputs agree, all differ, or
   one prompt is the outlier; also records the explicit agreement groups.
 - `prompt-pairwise-items.csv`: per-instance distances, agreement, and coverage
@@ -40,6 +61,20 @@ The run-manifest hash on every generation is checked. Retries retain the latest 
 failure if no success exists. Recorded variants must use the same source,
 reference, target, and demonstration IDs/order within a comparison block.
 All modes, policies, and shot counts remain separate.
+
+Unchanged outputs match the source sentence after whitespace normalization,
+including case and punctuation. The CSV field is `exact_input_copies_n`.
+
+The target-only edit check requires exactly one literal target occurrence in
+the whitespace-normalized source. A changed output passes if it preserves the
+prefix and suffix outside that span exactly, including case and punctuation.
+The report shows passing edits / checkable successful outputs, unchanged
+checkable outputs, outside-target edits, and uncheckable targets. Missing,
+failed, and empty outputs are excluded; no unique literal span means
+uncheckable, including separable targets that cannot be matched literally.
+An unchanged output does not pass. This checks surface locality, not semantic
+equivalence: deletions or wrong replacements within the span can pass, and
+punctuation/formatting edits outside it fail. Both target modes are reported.
 
 Strings are whitespace-normalized. Token distance is
 `1 - SequenceMatcher(..., autojunk=False).ratio()`, using whitespace-separated

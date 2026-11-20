@@ -1,0 +1,7 @@
+Replace only the designated target expression in the following sentence with an expression that is semantically equivalent within the sentence context. Keep all other text unchanged. Return only the complete sentence.
+
+Source sentence:
+{source_sentence}
+
+Target expression: {target_pv}
+Target lemma: {target_pv_lemma}
