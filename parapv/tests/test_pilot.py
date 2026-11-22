@@ -6,6 +6,7 @@ import tempfile
 import unittest
 from pathlib import Path
 from types import SimpleNamespace
+from parapv.tests.test_parapv import use_legacy_judgment_questions
 from unittest.mock import Mock, patch
 
 from parapv import pilot, prompts
@@ -20,6 +21,7 @@ class PilotTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
+        use_legacy_judgment_questions(self, self.root / 'legacy-judgment-prompts')
         self.work = self.root / 'work'
         self.demos = [source(f'd:train:{i}', f'Example {i} took part.', 'took part', f'lemma {i}')
                       for i in range(6)]

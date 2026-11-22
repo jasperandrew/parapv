@@ -24,25 +24,24 @@ class ProgressTests(unittest.TestCase):
 
     def test_both_variants_have_one_combined_percentage(self):
         output = io.StringIO()
-        logger = ProgressLogger({'stage': 'primary', 'prompt_mode': 'both', 'variants': {
+        logger = ProgressLogger({'stage': 'generation', 'prompt_mode': 'both', 'variants': {
             'basic': {'selected_count': 3}, 'pv-span': {'selected_count': 2}}}, stream=output)
         logger.start()
         for processed, selected in ((1, 3), (3, 3), (1, 2), (2, 2)):
-            logger({'stage': 'primary', 'processed': processed, 'selected': selected})
-        self.assertIn('primary/basic | 3/5 (60.0%)', output.getvalue())
-        self.assertIn('primary/pv-span | 4/5 (80.0%)', output.getvalue())
+            logger({'stage': 'generation', 'processed': processed, 'selected': selected})
+        self.assertIn('generation/basic | 3/5 (60.0%)', output.getvalue())
+        self.assertIn('generation/pv-span | 4/5 (80.0%)', output.getvalue())
         self.assertIn('5/5 (100.0%)', output.getvalue())
 
-    def test_empty_and_blocked_variants_need_no_callbacks(self):
+    def test_empty_variants_need_no_callbacks(self):
         output = io.StringIO()
-        report = {'stage': 'recovery', 'prompt_mode': 'both', 'variants': {
-            'basic': {'selected_count': 0}, 'pv-span': {'blocked': True}}}
+        report = {'stage': 'generation', 'prompt_mode': 'both', 'variants': {
+            'basic': {'selected_count': 0}, 'pv-span': {'selected_count': 0}}}
         logger = ProgressLogger(report, stream=output)
         logger.start()
         logger.finish(report)
         self.assertIn('0/0 (100.0%)', output.getvalue())
-        self.assertIn('recovery/pv-span: blocked', output.getvalue())
-        self.assertIn('Finished recovery', output.getvalue())
+        self.assertIn('Finished generation', output.getvalue())
 
     def test_cli_keeps_progress_on_stderr_and_json_on_stdout(self):
         stdout, stderr = io.StringIO(), io.StringIO()

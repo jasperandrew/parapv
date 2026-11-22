@@ -40,7 +40,7 @@ class JudgmentPromptTests(unittest.TestCase):
         folder = self.prompt_copy()
         with patch.object(rubric, 'PROMPT_DIRECTORY', folder):
             spec = rubric.judgment_spec()
-            config = configuration(self.work, 'primary')
+            config = {**spec, 'jev_model': clients.JEV_MODEL, 'jev_endpoint': clients.JEV_ENDPOINT}
             with patch.object(clients, 'load_env'), patch.dict('os.environ', {'JEV_API_KEY': 'fake'}):
                 client = clients.make_judge(config)
             (folder / 'paraphrase.txt').write_text('Changed {source_sentence} {reference_sentence} {target_pv}')
@@ -57,81 +57,6 @@ class JudgmentPromptTests(unittest.TestCase):
             self.assertEqual(sent_questions, spec['questions'])
             self.assertEqual(key, 'test')
             self.assertTrue(client.judge(row, idempotency_key='again')['meaning_preserved']['value'])
-
-    def test_edits_bind_both_production_stages_and_leave_annotation_settings_independent(self):
-        folder = self.prompt_copy()
-        with patch.object(rubric, 'PROMPT_DIRECTORY', folder):
-            before = {stage: configuration(self.work, stage) for stage in ('primary', 'recovery', 'annotation')}
-            template = folder / 'paraphrase.txt'
-            template.write_text(template.read_text() + '\nAdditional instruction.')
-            questions = json.loads((folder / 'paraphrase.questions.json').read_text())
-            questions['pv_handling']['criteria']['retained'] = 'Custom retained criterion.'
-            (folder / 'paraphrase.questions.json').write_text(json.dumps(questions))
-            for stage in ('primary', 'recovery'):
-                after = configuration(self.work, stage)
-                self.assertNotEqual(before[stage]['rubric_sha256'], after['rubric_sha256'])
-                self.assertNotEqual(before[stage]['questions_sha256'], after['questions_sha256'])
-                self.assertEqual(after['rubric'], template.read_text().strip())
-                self.assertEqual(after['questions'], questions)
-            self.assertEqual(configuration(self.work, 'annotation'), before['annotation'])
-
-    def test_prompt_or_question_edit_rejects_resume_and_preserves_saved_work(self):
-        folder = self.prompt_copy()
-        with patch.object(rubric, 'PROMPT_DIRECTORY', folder):
-            self.execute()
-            config_path = self.work / 'primary/config.json'
-            log_path = self.work / 'primary/attempts.jsonl'
-            before = file_hash(config_path), file_hash(log_path)
-            for name in ('paraphrase.txt', 'paraphrase.questions.json'):
-                path = folder / name
-                original = path.read_text()
-                if name.endswith('.txt'):
-                    changed = original + '\nNew instruction.'
-                else:
-                    questions = json.loads(original)
-                    questions['pv_handling']['instructions'] = 'Changed handling question?'
-                    changed = json.dumps(questions)
-                path.write_text(changed)
-                with self.subTest(name=name), self.assertRaisesRegex(ValueError, 'incompatible configuration'):
-                    self.execute()
-                self.assertEqual((file_hash(config_path), file_hash(log_path)), before)
-                path.write_text(original)
-            self.execute()
-            self.generator.assert_called_once()
-
-    def test_invalid_templates_fail_before_clients_generation_or_bound_state(self):
-        folder = self.prompt_copy()
-        factory = Mock()
-        with patch.object(rubric, 'PROMPT_DIRECTORY', folder):
-            for template in ('', '{source_sentence} {reference_sentence}',
-                             '{source_sentence} {target_pv}',
-                             '{source_sentence} {reference_sentence} {target_pv} {unknown}',
-                             '{source_sentence} {reference_sentence} {target_pv'):
-                (folder / 'paraphrase.txt').write_text(template)
-                with self.subTest(template=template), self.assertRaisesRegex(ValueError, 'judgment template'):
-                    execute(self.work, 'primary', run=True, generator=self.generator, judge_factory=factory)
-        factory.assert_not_called()
-        self.generator.assert_not_called()
-        self.assertFalse((self.work / 'primary/config.json').exists())
-
-    def test_invalid_questions_fail_before_clients_generation_or_bound_state(self):
-        folder = self.prompt_copy()
-        valid = rubric.judgment_spec()['questions']
-        malformed = [[], {}, {**valid, 'pv_handling': 'bad'},
-                     {**valid, 'meaning_preserved': {'type': 'choice', 'instructions': 'Wrong type'}},
-                     {**valid, 'reference_usable': {'type': 'noul', 'instructions': ''}},
-                     {**valid, 'pv_handling': {**valid['pv_handling'], 'criteria': {}}},
-                     {**valid, 'pv_handling': {**valid['pv_handling'], 'criteria': {
-                         **valid['pv_handling']['criteria'], 'retained': ''}}}]
-        factory = Mock()
-        with patch.object(rubric, 'PROMPT_DIRECTORY', folder):
-            for questions in malformed:
-                (folder / 'paraphrase.questions.json').write_text(json.dumps(questions))
-                with self.subTest(questions=questions), self.assertRaises(ValueError):
-                    execute(self.work, 'primary', run=True, generator=self.generator, judge_factory=factory)
-        factory.assert_not_called()
-        self.generator.assert_not_called()
-        self.assertFalse((self.work / 'primary/config.json').exists())
 
 
 class PilotJudgmentPromptTests(unittest.TestCase):

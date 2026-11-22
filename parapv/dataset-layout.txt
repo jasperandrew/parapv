@@ -8,13 +8,21 @@ parapv.csv
 parapv-metadata.jsonl
     id
     record_ids
-    jev_rating
-        confidence
-        probabilities
-            verb_particle
-            verb_preposition
-            other
-            unclear
+    jev_annotation
+        verb_construction
+            confidence
+            probabilities
+                verb_particle
+                verb_preposition
+                other
+                unclear
+        meaning_retainment
+            basic_probabilities
+                full_meaning_preserved
+                core_message_preserved
+            pv_probabilities
+                full_meaning_preserved
+                core_message_preserved
 
 parapv-factsheet.md
     shared models, settings, saved prompts, annotation definitions

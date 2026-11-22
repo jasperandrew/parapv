@@ -29,10 +29,9 @@ class ProgressLogger:
         label = preview.get('annotation_mode', preview['prompt_mode'])
         variants = preview.get('variants', {label: preview})
         self.phases = [(mode, result['selected_count']) for mode, result in variants.items()
-                       if not result.get('blocked') and result['selected_count']]
+                       if result['selected_count']]
         self.total = sum(count for _, count in self.phases)
         self.stage = preview['stage']
-        self.blocked = [mode for mode, result in variants.items() if result.get('blocked')]
         self.phase_index = 0
         self.phase_processed = 0
         self.offset = 0
@@ -50,8 +49,6 @@ class ProgressLogger:
         self.write(f'Starting {self.stage}: {self.total:,} selected source visits; '
                    'saved results will be skipped.')
         self.display('start')
-        for mode in self.blocked:
-            self.write(f'{self.stage}/{mode}: blocked; primary work remains unresolved.')
 
     def display(self, label):
         elapsed = self.clock() - self.started

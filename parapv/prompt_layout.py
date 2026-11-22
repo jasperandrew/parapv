@@ -33,12 +33,34 @@ RELOCATION_HASHES = {
     ),
 }
 
-# Only generation-first eligibility changed. Saved templates, settings, source
-# bindings, rendered inputs, and downstream judgment identities remain enforced.
-ELIGIBILITY_HASHES = {
-    'batch.py': (
-        RELOCATION_HASHES['batch.py'][1],
-        'd04e055e3df5c47cbfca7d6327073c5908ee8bf67cf678d77d65fa4ae7da710c',
+# Exact compatible generation-first implementations after prompt relocation.
+GENERATION_BATCH_HASHES = (
+    RELOCATION_HASHES['batch.py'][1],
+    'd04e055e3df5c47cbfca7d6327073c5908ee8bf67cf678d77d65fa4ae7da710c',
+    '9f7516c3ed43d1bc7c1cac3bfada5a674c18185cff3b5e87a57458f2a7d47270',
+    'caeba719cd23f9d268ba9b3726a02ade87dd699f19d1788d464473b3c212b774',
+    '40b603e9ae554b4efbfc6a68c492321312dfc4974179c495544c1aa90bccafe9',
+)
+
+
+ANNOTATION_RETIRE_JUDGE_HASHES = {
+    'workflow.py': (
+        {'5b352fed1eb57eae19553f4b4a1d0997baa97a65f92cfbff21397e2bca4f2417',
+         '08cf1983496c2ad484d66c974b90346ce7eca03f73a7f00a414ef222292c37ce',
+         RELOCATION_HASHES['workflow.py'][1]},
+        '515d21b2facde7ab4255339beddd2f2e7fdd9b12c5e857d0442653ca2897c169',
+    ),
+    'clients.py': (
+        {'d1f1f144676da408a0ffca1b1228853320288815ce8c2961ea64df4cd0bd9173'},
+        '7ea39a0a8e68f8cf8f98dd04ca3ccf38c19d306117d843dceec3a621436d0daf',
+    ),
+    'prompts.py': (
+        {'9bd541d21e98b66c2a50a28662b7f9c175f5b30da936370186b1fb6b235233aa'},
+        RELOCATION_HASHES['prompts.py'][1],
+    ),
+    'rubric.py': (
+        {'65efb0a5bafd713447a287f324ecfad97dda5873f3412d05f7e150febeaf94a9'},
+        RELOCATION_HASHES['rubric.py'][1],
     ),
 }
 
@@ -51,19 +73,17 @@ def compatible_configuration(path, expected):
     relocated = deepcopy(saved)
     hashes = relocated.get('implementation_sha256', {})
     current = expected.get('implementation_sha256', {})
-    transitions = [RELOCATION_HASHES]
-    if (saved.get('pipeline') == 'generation-first'
-            and saved.get('stage') in ('generation', 'judgment', 'repair')):
-        transitions.append(ELIGIBILITY_HASHES)
-    for name, target in current.items():
-        candidate = hashes.get(name)
-        for change in transitions:
-            before, after = change.get(name, (None, None))
-            if candidate is not None and candidate == before:
-                candidate = after
-            if candidate == target:
-                hashes[name] = target
-                break
+    if (saved.get('pipeline') == 'generation-first' and saved.get('stage') == 'generation'
+            and current.get('batch.py') == GENERATION_BATCH_HASHES[-1]
+            and hashes.get('batch.py') in (RELOCATION_HASHES['batch.py'][0], *GENERATION_BATCH_HASHES)):
+        hashes['batch.py'] = GENERATION_BATCH_HASHES[-1]
+    if saved.get('stage') == 'annotation':
+        for name, (before, after) in ANNOTATION_RETIRE_JUDGE_HASHES.items():
+            if hashes.get(name) in before and current.get(name) == after:
+                hashes[name] = after
+    for name, (before, after) in RELOCATION_HASHES.items():
+        if hashes.get(name) == before and current.get(name) == after:
+            hashes[name] = after
 
     package = Path(__file__).resolve().parent
     folders = {str(package / f'{kind}_prompts'): str(package / 'prompts' / kind)

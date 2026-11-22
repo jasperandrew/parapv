@@ -98,7 +98,7 @@ def usage_costs(logs, pricing):
 
 
 def forecast(sources, logs, pricing, *, endpoint='https://jevmodel.org/v1/systemone',
-             annotation_mode=DEFAULT_ANNOTATION_MODE, generation_sources=None, include_imported=False):
+             annotation_mode=DEFAULT_ANNOTATION_MODE, generation_sources=None):
     records = usage_records(logs)
 
     def mean(field, fallback, *, phase, mode=None, model=None):
@@ -112,44 +112,27 @@ def forecast(sources, logs, pricing, *, endpoint='https://jevmodel.org/v1/system
     if rate is None:
         return {'status': 'unpriced_endpoint', 'endpoint': endpoint}
     annotation_tokens = mean('input_tokens', 650, phase='annotation')
-    judge_tokens = mean('input_tokens', 950, phase='judging')
     annotation = len(sources) * annotation_tokens * rate / 1e6
-    primary, recovery, variants = 0., 0., {}
+    variants = {}
     generation_sources = sources if generation_sources is None else generation_sources
+    count = len(generation_sources)
     for mode in ('basic', 'pv-span'):
-        # Legacy primary/recovery workflows reuse basic imports; production generates every retained source.
-        count = (sum(not s['imported_reference'] for s in generation_sources)
-                 if mode == 'basic' and not include_imported else len(generation_sources))
         it = mean('input_tokens', 50 if mode == 'basic' else 110, phase='generation', mode=mode, model='gpt-6.1-terra')
         ot = mean('output_tokens', 30, phase='generation', mode=mode, model='gpt-6.1-terra')
-        si = mean('input_tokens', it, phase='generation', mode=mode, model='gpt-6.1-sol')
-        so = mean('output_tokens', ot + 40, phase='generation', mode=mode, model='gpt-6.1-sol')
-        terra, sol = (pricing['generation_per_million'][m] for m in ('gpt-6.1-terra', 'gpt-6.1-sol'))
-        one_primary = count * (it * terra['input'] + ot * terra['output'] + judge_tokens * rate) / 1e6
-        one_recovery = count * (si * sol['input'] + so * sol['output'] + judge_tokens * rate) / 1e6
+        terra = pricing['generation_per_million']['gpt-6.1-terra']
         variants[mode] = {'eligible_sources': count, 'mean_generation_input_tokens': it,
                           'mean_generation_output_tokens': ot,
-                          'generation_once_usd': count * (it * terra['input'] + ot * terra['output']) / 1e6,
-                          'optional_judgment_once_usd': count * judge_tokens * rate / 1e6,
-                          'primary_with_judging_usd': [1.3 * one_primary, 1.5 * one_primary],
-                          'recovery_with_judging_usd': [.05 * 2 * one_recovery, .1 * 2.5 * one_recovery]}
-        primary += one_primary
-        recovery += one_recovery
+                          'generation_once_usd': count * (it * terra['input'] + ot * terra['output']) / 1e6}
+    generation = sum(v['generation_once_usd'] for v in variants.values())
     return {'status': 'estimate', 'annotation_mode': annotation_mode,
-            'basis': 'Optional full judged/repaired workflow including pilot work. For GPT-only generation use '
-                     'variants.*.generation_once_usd; judging and repair are optional, separate costs.',
+            'basis': 'One generation per pair. Source annotation counts once.',
             'endpoint_rate_used': endpoint, 'annotation_usd': annotation, 'variants': variants,
-            'total_both_usd': [annotation + 1.3 * primary + .05 * 2 * recovery,
-                               annotation + 1.5 * primary + .1 * 2.5 * recovery],
-            'all_eight_attempts_at_mean_lengths_usd': annotation + 4 * primary + 4 * recovery,
-            'planning_allowance_usd': 100,
-            'assumptions': '1.3–1.5 primary attempts; 5–10% reach recovery with 2–2.5 recovery attempts. '
-                           'Observed saved token means replace defaults where available; annotation counts once.'}
+            'total_once_usd': annotation + generation}
 
 
 def cost_report(work, sources, logs, *, endpoint='https://jevmodel.org/v1/systemone', save=False,
-                annotation_mode=DEFAULT_ANNOTATION_MODE, generation_sources=None, include_imported=False):
+                annotation_mode=DEFAULT_ANNOTATION_MODE, generation_sources=None):
     pricing = pricing_for(work, save=save)
     return {**usage_costs(logs, pricing), 'full_workflow_forecast': forecast(
         sources, logs, pricing, endpoint=endpoint, annotation_mode=annotation_mode,
-        generation_sources=generation_sources, include_imported=include_imported)}
+        generation_sources=generation_sources)}

@@ -23,24 +23,23 @@ def execute(work, stage, **options):
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest='command', required=True)
-    for name in ('prepare', 'generate', 'judge', 'repair', 'recover', 'annotate', 'materialize', 'pilot'):
+    for name in ('prepare', 'generate', 'annotate', 'materialize', 'pilot'):
         command = sub.add_parser(name)
         command.add_argument('--work-dir', type=Path, default=ROOT / 'parapv/data',
                              help='Independent snapshot, logs, and exports directory')
-        if name in ('generate', 'judge', 'repair', 'recover', 'materialize', 'pilot'):
+        if name in ('generate', 'materialize', 'pilot'):
             command.add_argument('--prompt-mode', choices=('basic', 'pv-span', 'both'),
                                  default='both')
-        if name in ('generate', 'judge', 'repair', 'recover'):
+        if name == 'generate':
             command.add_argument('--prompt-style', choices=STYLES, default=None,
                                  help='Defaults to naturalistic for new runs; otherwise use the saved generation style')
             command.add_argument('--limit', type=int, default=None,
                                  help='Use the first N sources in scope; saved work still counts')
-        if name in ('judge', 'repair', 'recover'):
-            command.add_argument('--datasets', nargs='+', default=None,
-                                 help='Restrict this optional pass, e.g. --datasets paws')
         if name in ('annotate', 'materialize'):
             command.add_argument('--annotation-mode', choices=ANNOTATION_MODES, default=DEFAULT_ANNOTATION_MODE,
                                  help='Classify the full expression or the target word relative to its head')
+        if name == 'materialize':
+            command.add_argument('--meaning-run', help='Attach a completed full meaning run to the paired export')
         if name == 'annotate':
             command.add_argument('--limit', type=int, default=None,
                                  help='Use the first N sources in the selected scope; saved work still counts')
@@ -55,7 +54,7 @@ def main(argv=None):
             action.add_argument('--report-only', action='store_true', help='Rebuild reports from frozen saved pilot')
             command.add_argument('--jev-model', default=JEV_MODEL)
             command.add_argument('--jev-endpoint', default=None)
-        if name in ('generate', 'judge', 'repair', 'recover', 'annotate'):
+        if name in ('generate', 'annotate'):
             command.add_argument('--scope', choices=('pilot', 'all'), default='pilot')
             command.add_argument('--run', action='store_true', help='Execute paid calls; otherwise preview')
             command.add_argument('--jev-model', default=JEV_MODEL)
@@ -65,7 +64,8 @@ def main(argv=None):
         if args.command == 'prepare':
             result = prepare(args.work_dir)
         elif args.command == 'materialize':
-            result = materialize(args.work_dir, prompt_mode=args.prompt_mode, annotation_mode=args.annotation_mode)
+            result = materialize(args.work_dir, prompt_mode=args.prompt_mode, annotation_mode=args.annotation_mode,
+                                 meaning_run=args.meaning_run)
         elif args.command == 'pilot':
             options = dict(name=args.pilot_name, limit=args.limit, shots=tuple(args.shots), styles=tuple(args.styles),
                            prompt_mode=args.prompt_mode, seed=args.seed,
@@ -82,16 +82,14 @@ def main(argv=None):
                 result = execute_pilot(args.work_dir, **options)
         else:
             load_env()
-            stage = {'generate': 'generation', 'judge': 'judgment', 'repair': 'repair',
-                     'recover': 'repair', 'annotate': 'annotation'}[args.command]
-            options = dict(scope=args.scope, jev_model=args.jev_model, jev_endpoint=args.jev_endpoint,
+            stage = {'generate': 'generation', 'annotate': 'annotation'}[args.command]
+            options = dict(scope=args.scope, jev_endpoint=args.jev_endpoint,
                            prompt_mode=getattr(args, 'prompt_mode', 'basic'))
-            if args.command in ('generate', 'judge', 'repair', 'recover'):
+            if args.command == 'generate':
                 options['prompt_style'] = args.prompt_style
                 options['limit'] = args.limit
-            if args.command in ('judge', 'repair', 'recover'):
-                options['datasets'] = args.datasets
             if args.command == 'annotate':
+                options['jev_model'] = args.jev_model
                 options['annotation_mode'] = args.annotation_mode
                 options['limit'] = args.limit
             if args.run:
@@ -104,7 +102,7 @@ def main(argv=None):
                 result = execute(args.work_dir, stage, run=False, **options)
         print(json.dumps(result, ensure_ascii=False, indent=2, sort_keys=True))
         # A service failure remains resumable but should be visible to shell automation.
-        return 2 if result.get('unresolved_errors') or result.get('blocked_variants') else 0
+        return 2 if result.get('unresolved_errors') else 0
     except (ValueError, OSError, KeyError, RuntimeError) as exc:
         print(f'parapv: {exc}', file=sys.stderr)
         return 2

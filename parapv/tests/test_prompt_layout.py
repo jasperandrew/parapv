@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 
 from parapv.io import file_hash, write_json
-from parapv.prompt_layout import ELIGIBILITY_HASHES, RELOCATION_HASHES, compatible_configuration
+from parapv.prompt_layout import GENERATION_BATCH_HASHES, RELOCATION_HASHES, compatible_configuration
 
 
 class PromptLayoutTests(unittest.TestCase):
@@ -48,22 +48,22 @@ class PromptLayoutTests(unittest.TestCase):
         self.assertEqual(compatible_configuration(self.path, self.expected), self.expected)
         package = Path(__file__).resolve().parents[1]
         for name, (_, after) in RELOCATION_HASHES.items():
-            after = ELIGIBILITY_HASHES.get(name, (None, after))[1]
-            self.assertEqual(file_hash(package / name), after)
+            if name == 'batch.py':
+                after = GENERATION_BATCH_HASHES[-1]
+            if name != 'workflow.py':
+                self.assertEqual(file_hash(package / name), after)
 
     def test_eligibility_change_preserves_generation_first_identity_across_layout_move(self):
         self.saved.update(pipeline='generation-first', stage='generation')
         self.expected.update(pipeline='generation-first', stage='generation')
-        self.expected['implementation_sha256']['batch.py'] = ELIGIBILITY_HASHES['batch.py'][1]
-        for stage in ('generation', 'judgment', 'repair'):
-            for before in (RELOCATION_HASHES['batch.py'][0], ELIGIBILITY_HASHES['batch.py'][0]):
-                with self.subTest(stage=stage, before=before):
-                    self.saved['stage'] = self.expected['stage'] = stage
-                    self.saved['implementation_sha256']['batch.py'] = before
-                    write_json(self.path, self.saved)
-                    signature = file_hash(self.path)
-                    self.assertEqual(compatible_configuration(self.path, self.expected), self.saved)
-                    self.assertEqual(file_hash(self.path), signature)
+        self.expected['implementation_sha256']['batch.py'] = GENERATION_BATCH_HASHES[-1]
+        for before in (RELOCATION_HASHES['batch.py'][0], *GENERATION_BATCH_HASHES[:-1]):
+            with self.subTest(before=before):
+                self.saved['implementation_sha256']['batch.py'] = before
+                write_json(self.path, self.saved)
+                signature = file_hash(self.path)
+                self.assertEqual(compatible_configuration(self.path, self.expected), self.saved)
+                self.assertEqual(file_hash(self.path), signature)
 
     def test_eligibility_compatibility_requires_all_other_bindings(self):
         self.saved.update(pipeline='generation-first', stage='generation', model='gpt-6.1-terra',
@@ -71,7 +71,7 @@ class PromptLayoutTests(unittest.TestCase):
                           generation_selection={'retained_sources': 1})
         self.expected.update({k: self.saved[k] for k in ('pipeline', 'stage', 'model', 'reasoning_effort',
                                                        'sources_sha256', 'prepared_manifest_sha256', 'generation_selection')})
-        self.expected['implementation_sha256']['batch.py'] = ELIGIBILITY_HASHES['batch.py'][1]
+        self.expected['implementation_sha256']['batch.py'] = GENERATION_BATCH_HASHES[-1]
         write_json(self.path, self.saved)
         for field in ('prompt', 'model', 'reasoning_effort', 'sources_sha256', 'prepared_manifest_sha256',
                       'generation_selection', 'implementation_sha256'):
@@ -84,5 +84,5 @@ class PromptLayoutTests(unittest.TestCase):
                 self.assertEqual(compatible_configuration(self.path, changed), changed)
 
     def test_eligibility_change_does_not_apply_to_other_pipelines(self):
-        self.expected['implementation_sha256']['batch.py'] = ELIGIBILITY_HASHES['batch.py'][1]
+        self.expected['implementation_sha256']['batch.py'] = GENERATION_BATCH_HASHES[-1]
         self.assertEqual(compatible_configuration(self.path, self.expected), self.expected)

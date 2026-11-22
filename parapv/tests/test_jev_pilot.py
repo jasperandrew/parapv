@@ -12,7 +12,7 @@ from parapv.clients import JEV_ENDPOINT, JEV_MODEL
 from parapv.io import append, digest, events, file_hash, read_json, write_json, write_jsonl
 from parapv.prepare import DATASETS, load_prepared, prepare
 from parapv.rubric import judgment_spec
-from parapv.tests.test_parapv import source
+from parapv.tests.test_parapv import source, use_legacy_judgment_questions
 
 
 class FakeJev:
@@ -42,6 +42,7 @@ class JevPilotTests(unittest.TestCase):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
+        use_legacy_judgment_questions(self, self.root / 'legacy-judgment-prompts')
         self.work = self.root / 'data'
         pools = {}
         for dataset in DATASETS:

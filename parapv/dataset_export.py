@@ -41,19 +41,21 @@ def dataset_rows(sources, results, annotations):
         if source['record_ids'] != record_ids:
             raise ValueError(f'incomplete dataset record tracking: {sid}')
         for mode in MODES:
-            if selected[mode][sid]['generation_stage'] not in ('generation', 'repair'):
+            if selected[mode][sid]['generation_stage'] != 'generation':
                 raise ValueError(f'dataset requires current-run {mode} output: {sid}')
         data.append({'id': number, 'target_pv': source['target_pv'], 'source': source['source_sentence'],
                      'basic_rephrase': selected['basic'][sid]['selected_reference_sentence'],
                      'pv_rephrase': selected['pv-span'][sid]['selected_reference_sentence']})
         annotation = annotations[sid]
         metadata.append({'id': number, 'record_ids': record_ids,
-                         'jev_rating': {'confidence': annotation.get('confidence'),
-                                        'probabilities': annotation.get('probabilities')}})
+                         'jev_annotation': {'verb_construction': {
+                             'confidence': annotation.get('confidence'),
+                             'probabilities': annotation.get('probabilities'),
+                         }}})
     return {**summary, 'status': 'complete', 'rows': len(data)}, data, metadata
 
 
-def fact_sheet(work, sources, all_sources, selection, snapshots, annotation_runs, annotation_mode, reports):
+def fact_sheet(work, sources, all_sources, selection, snapshots, annotation_runs, annotation_mode, reports, *, meaning=None):
     """Use saved run specifications, including historical annotation wording."""
     corpora = {}
     for dataset in sorted({d for s in all_sources for d in s['datasets']}):
@@ -65,31 +67,24 @@ def fact_sheet(work, sources, all_sources, selection, snapshots, annotation_runs
             'original_records': sum(c['dataset'] == dataset for s in retained for c in s['contributions']),
         }
     generations = {mode: snapshots[mode][0] for mode in MODES}
-    optional = {}
-    for mode in MODES:
-        root = work if mode == 'basic' else work / 'variants/pv-span'
-        optional[mode] = {stage: read_json(root / stage / 'config.json') for stage in ('judgment', 'repair')
-                          if (root / stage / 'config.json').exists()}
     specifications = {
         'generation': generations,
         'source_annotation': {mode: config for mode, (_, config) in annotation_runs.items() if config},
         'metadata_annotation_mode': annotation_mode,
         'generation_selection': selection,
-        'optional_judgment_and_repair': optional,
         'prepared_manifest': read_json(work / 'prepared/manifest.json'),
         'prepared_inputs': read_json(work / 'prepared/config.json')['inputs'],
     }
+    if meaning is not None:
+        specifications['meaning_retainment'] = meaning
     statistics = {
         'prepared_sources': len(all_sources), 'selected_sources': len(sources),
         'original_records': sum(len(s['contributions']) for s in sources),
         'unique_record_ids': len({rid for s in sources for rid in s['record_ids']}),
         'corpora': corpora,
         'variants': {mode: {key: reports[mode][key] for key in (
-            'references', 'accepted', 'unjudged', 'judgment_errors', 'repaired_references', 'remaining_failures')}
+            'references', 'remaining_failures')}
                      for mode in MODES},
-        'selected_generation_stages': {mode: {'repair': report['repaired_references'],
-                                             'generation': report['references'] - report['repaired_references']}
-                                       for mode, report in reports.items()},
     }
     # Detailed row traces remain in the independent audit files.
     sections = [
@@ -98,12 +93,15 @@ def fact_sheet(work, sources, all_sources, selection, snapshots, annotation_runs
         'IDs are specific to this cohort. Targets retain the recorded expression; no lemmatization is applied. '
         'Sentence text is preserved exactly; CSV uses standard quoting and UTF-8.',
         'parapv.csv contains id, target_pv, source, basic_rephrase, pv_rephrase. '
-        'parapv-metadata.jsonl has matching IDs and ordering, all sorted original record_ids, and jev_rating. '
-        'jev_rating.confidence is Jev\'s native source-classification confidence; probabilities are copied unchanged. '
+        'parapv-metadata.jsonl has matching IDs and ordering, all sorted original record_ids, and jev_annotation. '
+        'jev_annotation.verb_construction.confidence is Jev\'s native source-classification confidence; probabilities are copied unchanged. '
         'Missing native values remain null; confidence is never replaced by the selected-option probability.',
-        'Each paraphrase is the corresponding mode\'s selected current-run generation or accepted optional repair. '
-        'Historical imports are provenance only. Pair judgments are optional: an exported paraphrase may be unjudged. '
+        'Each paraphrase is the corresponding mode\'s selected current-run generation. '
+        'Historical imports are provenance only. '
         'Source classification describes the source target, not paraphrase quality.',
+        ('jev_annotation.meaning_retainment contains basic_probabilities and pv_probabilities. '
+         'Each contains the native full_meaning_preserved and core_message_preserved probabilities.'
+         if meaning is not None else 'Meaning scores can be attached using a completed full meaning run.'),
         '## Aggregate statistics and corpus descriptions',
         '```json\n' + json.dumps(statistics, ensure_ascii=False, sort_keys=True, indent=2) + '\n```',
         '## Shared models, settings, exact prompts, and annotation definitions',
@@ -112,8 +110,8 @@ def fact_sheet(work, sources, all_sources, selection, snapshots, annotation_runs
         'Record IDs retain corpus prefixes; released splits remain provenance and do not create dataset splits.',
         '```json\n' + json.dumps(specifications, ensure_ascii=False, sort_keys=True, indent=2) + '\n```',
         '## Detailed audit exports',
-        'references.jsonl, accepted.jsonl, unresolved.jsonl and their pv-span/ counterparts retain full provenance, '
-        'model and generation/judgment traces. prompt-comparison.jsonl aligns both modes with existing source IDs. '
+        'references.jsonl and unresolved.jsonl and their pv-span/ counterparts retain full provenance, '
+        'model and generation traces. prompt-comparison.jsonl aligns both modes with existing source IDs. '
         'source-annotations.jsonl and annotations/<mode>/ preserve source classifications; '
         'generation-excluded.jsonl records cohort exclusions. costs.json reports aggregate usage and estimates.',
     ]
@@ -122,7 +120,7 @@ def fact_sheet(work, sources, all_sources, selection, snapshots, annotation_runs
 
 def write_dataset(root, summary, data, metadata, facts=None):
     if summary['status'] != 'complete':
-        # A later rejected judgment must not leave a stale complete release available.
+        # An incomplete generation or annotation pass withdraws a stale complete release.
         for name in DATASET_FILES:
             (root / name).unlink(missing_ok=True)
         return summary

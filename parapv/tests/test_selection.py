@@ -1,15 +1,16 @@
-"""Generation selection: native confidence, retained imports, recovery, and exports."""
+"""Generation selection: native confidence, retained imports, and exports."""
 import copy
 import unittest
 from unittest.mock import patch
 
 from parapv import pilot
 from parapv.io import events, file_hash, read_json, write_json, write_jsonl
-from parapv.materialize import materialize
+from parapv.batch_materialize import materialize
 from parapv.prepare import load_prepared
 from parapv.selection import DEFAULT_POLICY, generation_cohort, selection_policy
 from parapv.tests import test_parapv as fixtures
 from parapv.workflow import execute, stage_directory
+from parapv.batch import execute as generate
 
 
 class SelectionTests(unittest.TestCase):
@@ -32,53 +33,20 @@ class SelectionTests(unittest.TestCase):
     def policy(self, **kwargs):
         write_json(self.work / 'generation-selection.json', {**DEFAULT_POLICY, **kwargs})
 
-    def execute(self, stage='primary', **kwargs):
-        return execute(self.work, stage, scope='all', run=True, generator=self.generator,
-                       judge_factory=lambda c: self.judge, **kwargs)
+    def execute(self, stage='generation', **kwargs):
+        return generate(self.work, stage, scope='all', run=True, generator=self.generator, **kwargs)
 
     def test_native_confidence_boundary_and_label_filter_preview(self):
         selected, metadata = generation_cohort(self.work, self.sources)
         self.assertEqual({s['source_sentence'] for s in selected}, {self.rows[i]['source_sentence'] for i in (0, 1)})
         self.assertEqual(metadata['retained_sources'], 2)
         self.assertEqual(metadata['excluded_by_reason'], {'below_confidence': 1, 'non_pv_label': 4, 'missing_confidence': 1})
-        result = execute(self.work, 'primary', scope='all', prompt_mode='both')
+        result = generate(self.work, 'generation', scope='all', prompt_mode='both')
         self.assertEqual(result['network_calls'], 0)
-        self.assertEqual(result['variants']['basic']['selected_count'], 1)
+        self.assertEqual(result['variants']['basic']['selected_count'], 2)
         self.assertEqual(result['variants']['pv-span']['selected_count'], 2)
         self.assertEqual(result['variants']['pv-span']['configuration']['generation_selection'], metadata)
         self.generator.assert_not_called()
-
-    def test_both_generation_paths_imports_exports_and_cost_forecasts(self):
-        annotated_config = self.work / 'annotation/full-construction/config.json'
-        before = file_hash(annotated_config)
-        result = self.execute(prompt_mode='both')
-        self.assertEqual(self.generator.call_count, 3)
-        self.assertEqual(result['variants']['basic']['accepted'], 1)  # Imported sources aren't in execution counts.
-        self.assertEqual(result['variants']['pv-span']['accepted'], 2)
-        exported = materialize(self.work, prompt_mode='both')
-        self.assertEqual(exported['unique_sources'], 2)
-        self.assertEqual(exported['prepared_unique_sources'], 8)
-        self.assertEqual(exported['variants']['basic']['accepted'], 2)
-        self.assertEqual(exported['variants']['basic']['imported_references'], 1)
-        self.assertEqual(exported['variants']['pv-span']['accepted'], 2)
-        self.assertEqual(len(events(self.work / 'exports/generation-excluded.jsonl')), 6)
-        self.assertEqual(len(events(self.work / 'exports/source-annotations.jsonl')), 8)
-        self.assertEqual(events(self.work / 'exports/unresolved.jsonl'), [])
-        forecast = exported['costs']['full_workflow_forecast']['variants']
-        self.assertEqual(forecast['basic']['eligible_sources'], 1)
-        self.assertEqual(forecast['pv-span']['eligible_sources'], 2)
-        self.assertEqual(file_hash(annotated_config), before)
-
-    def test_recovery_does_not_wait_for_or_generate_excluded_sources(self):
-        self.judge.judgments = [fixtures.judgment(False)] * 12
-        self.execute(prompt_mode='both')
-        self.assertEqual(self.generator.call_count, 12)
-        recovered = self.execute('recovery', prompt_mode='both')
-        self.assertEqual(self.generator.call_count, 15)
-        self.assertEqual(recovered['variants']['basic']['accepted'], 1)
-        self.assertEqual(recovered['variants']['pv-span']['accepted'], 2)
-        self.assertEqual(len(read_json(self.work / 'recovery/queue.json')['source_ids']), 1)
-        self.assertEqual(len(read_json(self.work / 'variants/pv-span/recovery/queue.json')['source_ids']), 2)
 
     def test_production_includes_retained_imports_in_generation_exports_and_forecasts(self):
         from parapv.batch import execute as generate
@@ -106,7 +74,7 @@ class SelectionTests(unittest.TestCase):
 
     def test_resume_rejects_policy_and_annotation_snapshot_changes(self):
         self.execute(prompt_mode='pv-span')
-        config_path = self.work / 'variants/pv-span/primary/config.json'
+        config_path = self.work / 'variants/pv-span/generation/config.json'
         before = file_hash(config_path)
         self.policy(min_confidence=.90)
         with self.assertRaisesRegex(ValueError, 'incompatible configuration'):
@@ -141,7 +109,7 @@ class SelectionTests(unittest.TestCase):
         config_path = self.work / 'annotation/full-construction/config.json'
         before = file_hash(config_path)
         self.policy(min_confidence=.99)
-        result = self.execute('annotation')
+        result = execute(self.work, 'annotation', scope='all', run=True, judge_factory=lambda _: self.judge)
         self.assertEqual(result['annotated'], 8)
         self.assertEqual(file_hash(config_path), before)
 

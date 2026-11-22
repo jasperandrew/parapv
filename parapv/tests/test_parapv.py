@@ -13,7 +13,7 @@ from parapv import clients
 from parapv.annotation import annotation_spec
 from parapv.clients import JEV_ENDPOINT, JEV_MODEL, JevClient, validate_annotation
 from parapv.io import append, digest, events, file_hash, lock, read_json, write_bytes, write_json, write_jsonl
-from parapv.materialize import materialize
+from parapv.batch_materialize import materialize
 from parapv.prepare import build_sources, load_prepared, pilot_ids, prepare, source_id
 from parapv.workflow import configuration, execute, stage_directory, validate_events
 
@@ -126,11 +126,30 @@ class ImportTests(unittest.TestCase):
         self.assertEqual(sum(s['source_sentence'].startswith('train') for s in selected_rows), 2)
 
 
+def use_legacy_judgment_questions(test, folder):
+    import shutil
+    from unittest.mock import patch
+    from parapv import rubric
+
+    folder.mkdir()
+    for name in ('paraphrase.txt', 'paraphrase.questions.json'):
+        shutil.copyfile(rubric.PROMPT_DIRECTORY / name, folder / name)
+    question_path = folder / 'paraphrase.questions.json'
+    questions = read_json(question_path)
+    questions['reference_usable'] = {
+        'type': 'noul', 'instructions': 'Is the reference grammatical, intelligible English that is usable on its own?'}
+    write_json(question_path, questions)
+    override = patch.object(rubric, 'PROMPT_DIRECTORY', folder)
+    override.start()
+    test.addCleanup(override.stop)
+
+
 class WorkflowTests(unittest.TestCase):
     def setUp(self):
         self.temp = tempfile.TemporaryDirectory()
         self.addCleanup(self.temp.cleanup)
         self.root = Path(self.temp.name)
+        use_legacy_judgment_questions(self, self.root / 'legacy-judgment-prompts')
         self.work = self.root / 'work'
         self.generator = Mock(return_value=('They took a seat.', 'response-1', {'tokens': 4}))
         self.judge = FakeJudge()
@@ -145,167 +164,12 @@ class WorkflowTests(unittest.TestCase):
         return prepare(self.work, pools={dataset: pool}, references={dataset: ref},
                        verify_counts=False)
 
-    def execute(self, stage='primary', **kwargs):
-        return execute(self.work, stage, run=True, generator=self.generator,
+    def execute(self, stage='annotation', **kwargs):
+        return execute(self.work, stage, run=True,
                        judge_factory=lambda config: self.judge, **kwargs)
 
-    def log(self, stage='primary'):
+    def log(self, stage='annotation'):
         return events(stage_directory(self.work, stage) / 'attempts.jsonl')
-
-    def test_preview_makes_no_calls_or_writes(self):
-        before = sorted(str(p.relative_to(self.work)) for p in self.work.rglob('*'))
-        result = execute(self.work, 'primary', generator=self.generator,
-                         judge_factory=lambda c: self.fail('preview instantiated client'))
-        self.assertTrue(result['preview'])
-        self.assertEqual(result['network_calls'], 0)
-        self.generator.assert_not_called()
-        self.assertEqual(before, sorted(str(p.relative_to(self.work)) for p in self.work.rglob('*')))
-
-    def test_source_only_generation_unchanged_acceptance_and_trace(self):
-        self.judge.judgments = [judgment(confidence=.2, handling='head_only')]
-        self.assertEqual(self.execute()['accepted'], 1)
-        self.generator.assert_called_once_with('gpt-6.1-terra', 'They sat down.', 'none')
-        payload = self.judge.judge_calls[0][0]
-        self.assertEqual(set(payload), {'source_sentence', 'target_pv', 'target_pv_lemma', 'reference_sentence'})
-        output = materialize(self.work)
-        self.assertEqual(output['terra_acceptances'], 1)
-        row = events(self.work / 'exports/accepted.jsonl')[0]
-        self.assertTrue(row['review_flag'])
-        self.assertEqual(row['generation_attempt'], 1)
-        self.assertEqual(row['reference_trace']['response_id'], 'response-1')
-        self.assertEqual(row['source_pv_annotation']['status'], 'missing')
-
-    def test_imported_reference_skips_new_calls(self):
-        a = source()
-        self.make_pool([a], [reference(a, model='gpt-6.1-sol')])
-        self.assertEqual(self.execute()['total'], 0)
-        self.generator.assert_not_called()
-        report = materialize(self.work)
-        self.assertEqual(report['imported_references'], 1)
-        row = events(self.work / 'exports/accepted.jsonl')[0]
-        self.assertEqual(row['generation_stage'], 'imported')
-        self.assertEqual(row['generation_model'], 'gpt-6.1-sol')
-        self.assertEqual(row['generation_origin'], 'terra_repair')
-
-    def test_independent_four_attempt_budgets_and_recovery_model(self):
-        self.judge.judgments = [judgment(False)] * 8
-        self.assertEqual(self.execute()['exhausted'], 1)
-        self.assertEqual(self.execute('recovery')['exhausted'], 1)
-        self.assertEqual(self.generator.call_count, 8)
-        self.generator.assert_called_with('gpt-6.1-sol', 'They sat down.', 'medium')
-        self.execute('recovery')
-        self.assertEqual(self.generator.call_count, 8)
-        for stage in ('primary', 'recovery'):
-            self.assertEqual([e['attempt'] for e in self.log(stage) if e['status'] == 'completed'], [1, 2, 3, 4])
-        report = materialize(self.work)
-        self.assertEqual(report['remaining_failures'], 1)
-        self.assertEqual(events(self.work / 'exports/unresolved.jsonl')[0]['resolution_status'], 'recovery_exhausted')
-
-    def test_stop_at_first_acceptance_and_recovery_trace(self):
-        self.judge.judgments = [judgment(False)] * 4 + [judgment(False), judgment()]
-        self.execute()
-        self.execute('recovery')
-        self.assertEqual(self.generator.call_count, 6)
-        report = materialize(self.work)
-        self.assertEqual(report['sol_recoveries'], 1)
-        row = events(self.work / 'exports/accepted.jsonl')[0]
-        self.assertEqual(row['generation_stage'], 'recovery')
-        self.assertEqual(row['generation_attempt'], 2)
-        self.assertEqual(row['generation_config'], {'reasoning_effort': 'medium', 'prompt_style': 'normal'})
-
-    def test_generation_errors_do_not_consume_attempts(self):
-        self.generator.side_effect = [RuntimeError('outage'), ('Saved.', 'r', {})]
-        first = self.execute()
-        self.assertEqual(first['completed_attempts'], 0)
-        self.assertEqual(first['unresolved_errors'], 1)
-        self.assertEqual(self.execute()['accepted'], 1)
-        self.assertEqual([e['attempt'] for e in self.log()], [1, 1, 1])
-
-    def test_judge_retry_reuses_saved_candidate_and_idempotency_key(self):
-        self.judge.judgments = [RuntimeError('outage'), judgment()]
-        first = self.execute()
-        self.assertEqual(first['completed_attempts'], 0)
-        self.assertEqual(first['unresolved_errors'], 1)
-        self.assertEqual(self.execute()['accepted'], 1)
-        self.generator.assert_called_once()
-        self.assertEqual(self.judge.judge_calls[0], self.judge.judge_calls[1])
-        self.assertEqual([e['status'] for e in self.log()], ['generated', 'judge_error', 'completed'])
-
-    def test_candidate_persisted_before_judge_and_interrupt_resume(self):
-        original = self.judge.judge
-
-        def interrupted(row, *, idempotency_key):
-            self.assertEqual(self.log()[-1]['status'], 'generated')
-            raise KeyboardInterrupt()
-
-        self.judge.judge = interrupted
-        with self.assertRaises(KeyboardInterrupt):
-            self.execute()
-        self.judge.judge = original
-        self.execute()
-        self.generator.assert_called_once()
-
-    def test_recovery_requires_full_primary_including_service_errors(self):
-        with self.assertRaisesRegex(ValueError, 'complete primary pool'):
-            self.execute('recovery')
-        self.judge.judgments = [RuntimeError('service error')]
-        self.execute()
-        with self.assertRaisesRegex(ValueError, 'service errors'):
-            self.execute('recovery')
-        self.assertFalse((self.work / 'recovery/queue.json').exists())
-
-    def test_low_confidence_acceptance_never_triggers_recovery(self):
-        self.judge.judgments = [judgment(confidence=.01)]
-        self.execute()
-        self.assertEqual(self.execute('recovery')['total'], 0)
-        self.assertEqual(read_json(self.work / 'recovery/queue.json')['source_ids'], [])
-        self.generator.assert_called_once()
-
-    def test_frozen_recovery_queue_rejects_primary_changes(self):
-        self.judge.judgments = [judgment(False)] * 4
-        self.execute()
-        self.execute('recovery')
-        with (self.work / 'primary/attempts.jsonl').open('a') as f:
-            f.write('\n')
-        for action in (lambda: self.execute('recovery'), lambda: materialize(self.work), lambda: self.execute()):
-            with self.assertRaisesRegex(ValueError, 'changed after recovery'):
-                action()
-        # The independent source-only annotation stage never reads primary decisions.
-        self.assertEqual(self.execute('annotation')['annotated'], 1)
-
-    def test_configuration_and_prepared_hash_protection(self):
-        self.execute()
-        with self.assertRaisesRegex(ValueError, 'incompatible configuration'):
-            self.execute(jev_model='another-model')
-        path = self.work / 'prepared/sources.jsonl'
-        with path.open('a') as f:
-            f.write('\n')
-        with self.assertRaisesRegex(ValueError, 'prepared data changed'):
-            self.execute()
-
-    def test_log_without_manifest_and_conflicting_events_rejected(self):
-        self.execute()
-        config = read_json(self.work / 'primary/config.json')
-        log = self.log()
-        sid = log[0]['source_id']
-        with self.assertRaisesRegex(ValueError, 'terminal state'):
-            validate_events(log + [log[-1]], {sid}, config)
-        altered = copy.deepcopy(log)
-        altered[-1]['candidate_reference_sentence'] = 'Changed'
-        with self.assertRaisesRegex(ValueError, 'saved candidate'):
-            validate_events(altered, {sid}, config)
-        (self.work / 'primary/config.json').unlink()
-        with self.assertRaisesRegex(ValueError, 'without a configuration'):
-            self.execute()
-
-    def test_pilot_to_full_resume_shares_budget(self):
-        self.make_pool([source(f's:train:{i}', f'Person {i} sat down.') for i in range(102)])
-        first = self.execute(scope='pilot')
-        self.assertEqual(first['accepted'], 100)
-        self.assertEqual(first['selected_count'], 100)
-        second = self.execute(scope='all')
-        self.assertEqual(second['accepted'], 102)
-        self.assertEqual(self.generator.call_count, 102)
 
     def test_annotation_only_receives_target_and_source(self):
         self.execute('annotation')
@@ -341,44 +205,6 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(self.execute('annotation')['annotated'], 1)
         self.assertEqual(self.judge.annotation_calls[0], self.judge.annotation_calls[1])
 
-    def test_annotation_independent_from_acceptance_recovery_rank_and_review(self):
-        a = source()
-        self.make_pool([a], [reference(a, confidence=.8)])
-        self.judge.annotations = [{'class': 'other', 'confidence': .01}]
-        self.execute('annotation')
-        report = materialize(self.work)
-        self.assertEqual(report['accepted'], 1)
-        row = events(self.work / 'exports/accepted.jsonl')[0]
-        self.assertEqual(row['uncalibrated_confidence'], .8)
-        self.assertFalse(row['review_flag'])
-        self.assertFalse(row['source_pv_annotation']['is_true_pv'])
-        self.assertEqual(self.execute('recovery')['total'], 0)
-
-    def test_annotate_exhausted_sources_and_full_pool_exports(self):
-        self.judge.judgments = [judgment(False)] * 4
-        self.execute()
-        self.execute('annotation')
-        report = materialize(self.work)
-        self.assertEqual(report['accepted'], 0)
-        self.assertEqual(report['annotation_coverage'], {'completed': 1})
-        self.assertEqual(len(events(self.work / 'exports/source-annotations.jsonl')), 1)
-        self.assertEqual(events(self.work / 'exports/unresolved.jsonl')[0]['source_pv_annotation']['class'], 'verb_particle')
-
-    def test_unique_source_exports_provenance_and_historical_attempts_do_not_spend_budget(self):
-        a, b = source(), source('s:test:2')
-        a['provenance'] = {'historical_attempts': [{'accepted': False}] * 20}
-        self.make_pool([a, b])
-        self.judge.judgments = [judgment(False)] * 4
-        self.execute()
-        self.assertEqual(self.generator.call_count, 4)
-        report = materialize(self.work)
-        self.assertEqual(report['unique_sources'], 1)
-        self.assertEqual(report['original_records'], 2)
-        unresolved = events(self.work / 'exports/unresolved.jsonl')
-        self.assertEqual(len(unresolved), 1)
-        self.assertEqual(len(unresolved[0]['contributions']), 2)
-        self.assertEqual(unresolved[0]['source_pv_annotation']['status'], 'missing')
-
     def test_snapshots_preserved_and_preparation_idempotent(self):
         snap = self.work / 'prepared/snapshots/pool-paws.jsonl'
         self.assertEqual(snap.read_bytes(), (self.root / 'pool.jsonl').read_bytes())
@@ -386,50 +212,6 @@ class WorkflowTests(unittest.TestCase):
         prepare(self.work, pools={'paws': self.root / 'pool.jsonl'}, references={'paws': self.root / 'refs.jsonl'},
                 verify_counts=False)
         self.assertEqual(previous, file_hash(self.work / 'prepared/sources.jsonl'))
-
-    def test_annotation_configuration_separate_from_primary(self):
-        self.execute()
-        self.execute('annotation')
-        with self.assertRaisesRegex(ValueError, 'incompatible configuration'):
-            self.execute('annotation', jev_model='changed')
-        self.execute()
-        self.generator.assert_called_once()
-
-    def test_recovery_preview_does_not_freeze_queue(self):
-        self.judge.judgments = [judgment(False)] * 4
-        self.execute()
-        preview = execute(self.work, 'recovery')
-        self.assertEqual(preview['selected_count'], 1)
-        self.assertFalse((self.work / 'recovery/queue.json').exists())
-
-    def test_mixed_pool_recovery_eligibility_and_import_priority(self):
-        a, b, c = source(), source('s:train:2', 'We sat down.'), source('s:train:3', 'He sat down.')
-        self.make_pool([a, b, c], [reference(a)])
-        self.judge.judge = lambda row, **kw: judgment(meaning=row['source_sentence'] == b['source_sentence'])
-        self.assertEqual(self.execute(scope='all')['exhausted'], 1)
-        self.judge.judge = lambda row, **kw: judgment()
-        self.execute('recovery', scope='all')
-        queue = read_json(self.work / 'recovery/queue.json')
-        self.assertEqual(queue['source_ids'], [source_id(c['source_sentence'])])
-        report = materialize(self.work)
-        self.assertEqual((report['imported_references'], report['terra_acceptances'], report['sol_recoveries']), (1, 1, 1))
-        self.assertEqual(self.generator.call_count, 6)
-
-    def test_recovery_pilot_to_full_and_frozen_queue_tamper(self):
-        self.make_pool([source(f's:train:{i}', f'Person {i} sat down.') for i in range(101)])
-        self.judge.judge = lambda row, **kw: judgment(False)
-        self.execute(scope='all')
-        self.judge.judge = lambda row, **kw: judgment()
-        self.assertEqual(self.execute('recovery', scope='pilot')['accepted'], 100)
-        frozen = file_hash(self.work / 'recovery/queue.json')
-        self.assertEqual(self.execute('recovery', scope='all')['accepted'], 101)
-        self.assertEqual(file_hash(self.work / 'recovery/queue.json'), frozen)
-        self.assertEqual(self.generator.call_count, 505)
-        queue = read_json(self.work / 'recovery/queue.json')
-        queue['source_ids'].pop()
-        write_json(self.work / 'recovery/queue.json', queue)
-        with self.assertRaisesRegex(ValueError, 'incompatible configuration'):
-            self.execute('recovery')
 
     def test_annotation_pilot_to_full_and_invalid_response_retry(self):
         self.make_pool([source(f's:train:{i}', f'Person {i} sat down.') for i in range(101)])
@@ -441,13 +223,9 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(second['annotated'], 101)
         self.assertEqual(second['unresolved_errors'], 0)
         self.assertEqual(len(self.judge.annotation_calls), 102)
-        self.assertEqual(materialize(self.work)['annotation_coverage'], {'completed': 101})
-
-    def test_invalid_judgment_retries_same_candidate(self):
-        self.judge.judgments = [{'meaning_preserved': {'value': 'yes'}}, judgment()]
-        self.assertEqual(self.execute()['unresolved_errors'], 1)
-        self.assertEqual(self.execute()['accepted'], 1)
-        self.generator.assert_called_once()
+        materialize(self.work)
+        self.assertTrue(all(row['source_pv_annotation']['status'] == 'completed'
+                            for row in events(self.work / 'exports/source-annotations.jsonl')))
 
     def test_target_conflict_diagnostics_and_unchanged_inputs(self):
         pool = self.root / 'conflict.jsonl'
@@ -459,13 +237,6 @@ class WorkflowTests(unittest.TestCase):
         self.assertIn('target conflict', read_json(work / 'prepared/diagnostics.json')['error'])
         self.assertFalse((work / 'prepared/sources.jsonl').exists())
         self.assertEqual(file_hash(pool), old_hash)
-
-    def test_changed_snapshot_rejected_even_if_sources_unchanged(self):
-        snap = self.work / 'prepared/snapshots/pool-paws.jsonl'
-        with snap.open('a') as f:
-            f.write('\n')
-        with self.assertRaisesRegex(ValueError, 'prepared data changed'):
-            materialize(self.work)
 
 
 class PersistenceAndAdapterTests(unittest.TestCase):
@@ -509,6 +280,9 @@ class PersistenceAndAdapterTests(unittest.TestCase):
             model='gpt-6.1-terra', input=clients.PROMPT + '\n\nExact source.\n', reasoning={'effort': 'none'})
 
     def test_jev_choice_raw_usage_and_boolean_adapter(self):
+        temp = tempfile.TemporaryDirectory()
+        self.addCleanup(temp.cleanup)
+        use_legacy_judgment_questions(self, Path(temp.name) / 'legacy-judgment-prompts')
         client = JevClient('fake')
         client.request = Mock(return_value={'answers': {'source_construction': {
             'choice': 'verb_preposition', 'probabilities': {'verb_preposition': .83, 'unclear': .17}}}, 'usage': {'tokens': 10}})

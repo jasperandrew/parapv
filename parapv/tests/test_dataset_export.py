@@ -2,8 +2,9 @@
 import csv
 import json
 import unittest
+from unittest.mock import Mock, patch
 
-from parapv import batch
+from parapv import batch, meaning_full
 from parapv.batch_materialize import materialize
 from parapv.dataset_export import CSV_FIELDS, DATASET_FILES, dataset_rows
 from parapv.io import events, file_hash, lock, read_json, write_json
@@ -56,9 +57,9 @@ class DatasetExportTests(unittest.TestCase):
         for source, row, meta in zip(sources, data, metadata):
             self.assertEqual(row['source'], source['source_sentence'])
             self.assertEqual(row['target_pv'], source['target_pv'])
-            self.assertEqual(set(meta), {'id', 'record_ids', 'jev_rating'})
+            self.assertEqual(set(meta), {'id', 'record_ids', 'jev_annotation'})
             self.assertEqual(meta['record_ids'], sorted({c['record_id'] for c in source['contributions']}))
-            self.assertEqual(meta['jev_rating'], {'confidence': .81, 'probabilities': {
+            self.assertEqual(meta['jev_annotation']['verb_construction'], {'confidence': .81, 'probabilities': {
                 'verb_particle': .42, 'verb_preposition': .31, 'other': .2, 'unclear': .07}})
             for mode, column in [('basic', 'basic_rephrase'), ('pv-span', 'pv_rephrase')]:
                 generation = events(batch.directory(self.work, 'generation', mode) / 'attempts.jsonl')
@@ -69,6 +70,40 @@ class DatasetExportTests(unittest.TestCase):
         hashes = report['final_dataset']['output_sha256']
         self.assertEqual(set(hashes), set(DATASET_FILES))
         self.assertEqual(materialize(self.work)['final_dataset']['output_sha256'], hashes)
+
+    def test_completed_meaning_run_is_joined_and_validated_before_writes(self):
+        self.make_pool([fixtures.source('a:1', 'They sat down.')], [])
+        self.annotate()
+        self.generate()
+        original = materialize(self.work)['final_dataset']['output_sha256']
+        client = Mock(model=meaning_full.MODEL, endpoint=meaning_full.JEV_ENDPOINT)
+        scores = [{meaning_full.QUESTIONS[0]: .61, meaning_full.QUESTIONS[1]: .82},
+                  {meaning_full.QUESTIONS[0]: .73, meaning_full.QUESTIONS[1]: .94}]
+        client.request.side_effect = [
+            {'model': client.model, 'answers': {k: {'noul': v} for k, v in score.items()}}
+            for score in scores
+        ]
+        meaning_full.execute(self.work, run=True, judge_factory=lambda _: client)
+        name = meaning_full.DEFAULT_NAME
+        enriched = materialize(self.work, meaning_run=name)['final_dataset']['output_sha256']
+        self.assertEqual(enriched['parapv.csv'], original['parapv.csv'])
+        meta, = events(self.work / 'exports/parapv-metadata.jsonl')
+        self.assertEqual(meta['jev_annotation']['meaning_retainment'],
+                         dict(zip(('basic_probabilities', 'pv_probabilities'), scores)))
+        self.assertEqual(materialize(self.work, meaning_run=name)['final_dataset']['output_sha256'], enriched)
+
+        directory = self.work / 'jev-pilots' / name
+        config, pairs, config_hash = meaning_full.load_snapshot(directory / 'snapshot.json')
+        pairs[0]['reference_sentence'] += ' changed'
+        with patch.object(meaning_full, 'load_snapshot', return_value=(config, pairs, config_hash)):
+            with self.assertRaisesRegex(ValueError, 'do not match'):
+                materialize(self.work, meaning_run=name)
+        log = directory / 'attempts.jsonl'
+        log.write_bytes(b''.join(log.read_bytes().splitlines(keepends=True)[:-1]))
+        with self.assertRaisesRegex(ValueError, 'incomplete'):
+            materialize(self.work, meaning_run=name)
+        for filename, sha in enriched.items():
+            self.assertEqual(file_hash(self.work / 'exports' / filename), sha)
 
     def test_incomplete_modes_and_missing_annotations_do_not_publish(self):
         self.annotate()
@@ -106,21 +141,6 @@ class DatasetExportTests(unittest.TestCase):
         self.generate()
         materialize(self.work)
         self.assertEqual(self.csv_rows()[0]['basic_rephrase'], 'They took a seat.')
-
-    def test_rejected_output_withdraws_pair_and_accepted_repair_is_selected(self):
-        self.annotate()
-        self.generate()
-        materialize(self.work)
-        self.judge.judgments = [fixtures.judgment(False)]
-        batch.execute(self.work, 'judgment', scope='all', prompt_mode='basic', run=True,
-                      judge_factory=lambda cfg: self.judge)
-        self.assertEqual(materialize(self.work)['final_dataset']['status'], 'pending')
-        self.assertTrue(all(not (self.work / 'exports' / name).exists() for name in DATASET_FILES))
-        self.generator.return_value = ('Repaired output.', 'repair', None)
-        batch.execute(self.work, 'repair', scope='all', prompt_mode='basic', run=True,
-                      generator=self.generator, judge_factory=lambda cfg: self.judge)
-        self.assertEqual(materialize(self.work)['final_dataset']['status'], 'complete')
-        self.assertEqual(self.csv_rows()[0]['basic_rephrase'], 'Repaired output.')
 
     def test_fact_sheet_uses_bound_specs_and_retained_corpus_statistics(self):
         self.make_pool([fixtures.source(), fixtures.source('x:2', 'Others sat down.')])
@@ -177,8 +197,8 @@ class DatasetContractTests(unittest.TestCase):
         self.assertEqual([r['source'] for r in data], [s['source_sentence'] for s in sources])
         for source, meta in zip(sources, metadata):
             self.assertEqual(meta['record_ids'], source['record_ids'])
-            self.assertEqual(meta['jev_rating']['probabilities'], annotations[source['source_id']]['probabilities'])
-            self.assertIsNone(meta['jev_rating']['confidence'])
+            self.assertEqual(meta['jev_annotation']['verb_construction']['probabilities'], annotations[source['source_id']]['probabilities'])
+            self.assertIsNone(meta['jev_annotation']['verb_construction']['confidence'])
 
     def test_incomplete_record_tracking_and_historical_selection_are_rejected(self):
         sources, results, annotations = self.fixture()

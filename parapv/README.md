@@ -5,7 +5,7 @@ basic and PV-targeted GPT references, and a shared annotation of the source's
 **designated** target construction or head. Run commands from the repository root.
 Preparation, previews, materialization, and offline tests use Python 3.10+ and
 its standard library. Paid generation additionally needs the `openai` package.
-Jev pair judging and repair are optional separate passes. GPT generation needs
+Meaning preservation is scored in a separate pass. GPT generation needs
 only OpenAI credentials; source annotation is an independent process.
 
 ## Prepare offline
@@ -48,7 +48,7 @@ Read-only inputs:
 - `tacl-repro/output/paws-final-repaired.jsonl`
 - `tacl-repro/output/{magpie,tu-roth}-final.jsonl`
 
-Import only finalized GPT generations/repairs with successful Jev meaning and
+Import only finalized historical GPT references with successful Jev meaning and
 usability judgments. Highest saved Jev `uncalibrated_confidence` wins; ascending
 original record ID, dataset, and reference text break ties. Missing confidence
 sorts last. Every accepted alternative and original finalized row/judgment stays
@@ -230,7 +230,7 @@ Store `class`, full `probabilities`, `selected_option_probability`, Jev's native
 metadata. Native confidence and selected-option probability are separate values.
 Annotation labels do not change paraphrase acceptance, reference ranking, or
 paraphrase review flags. Optional generation selection can restrict the source
-cohort before generation and recovery; it does not relabel annotations.
+cohort before generation; it does not relabel annotations.
 
 `annotation/<mode>/summary.json` includes `source_pv_distribution`; standalone
 `annotation/<mode>/distribution.json` and `.md` provide overall/per-dataset class counts,
@@ -272,7 +272,7 @@ cutoff. Set `pv_only` to `false` to allow other labels. Set `enabled` to `false`
 to disable selection entirely. A workspace without this file uses the full
 prepared pool. The annotation mode is independently configurable.
 
-Generation, optional repair, new prompt experiments, exports, and generation
+Generation, new prompt experiments, exports, and generation
 cost forecasts all use this rule. Filtering requires
 completed annotations for the entire prepared pool; missing confidence is
 excluded when a numeric cutoff is enabled. Prepared snapshots and the full
@@ -283,12 +283,11 @@ they are not counted as pending generation failures.
 Generation previews show `generation_selection`, including retained/excluded
 counts by dataset and the settings. The policy and annotation hashes are frozen
 into generation configuration. Change settings before starting a run; changing
-them after saved generation work requires a fresh run/workspace. Recovery uses
-the same selected cohort. Active filtered runs protect their annotation snapshot
+them after saved generation work requires a fresh run/workspace. Active filtered runs protect their annotation snapshot
 with a shared lock. Historical experiment reports still use their saved source
 sets and templates.
 
-## Generate first; optionally judge and repair later
+## Generate paraphrases
 
 Paid commands preview by default. New production runs default to **both prompt
 modes, naturalistic wording, zero-shot**. Generation makes one GPT call per
@@ -302,19 +301,10 @@ python -m parapv generate --scope all
 # Generate all references with GPT only, then export them offline.
 python -m parapv generate --scope all --run
 python -m parapv materialize
-
-# Optional later passes, each separately previewable by omitting --run.
-python -m parapv judge --scope all --run
-python -m parapv repair --scope all --run
-python -m parapv materialize
-
-# Or limit optional validation and repair to PAWS.
-python -m parapv judge --scope all --datasets paws --run
-python -m parapv repair --scope all --datasets paws --run
 ```
 
-Use `OPENAI_API_KEY` for generation. Only optional `judge`, `repair`, `annotate`,
-and the separate `pilot` experiment require `JEV_API_KEY` (or `JEVMODEL_API_KEY`).
+Use `OPENAI_API_KEY` for generation. Source annotation, meaning scoring, and Jev pilots use
+`JEV_API_KEY` (or `JEVMODEL_API_KEY`).
 Environment values override repository-root `.env`. `JEV_API_URL`,
 `--jev-endpoint`, and `--jev-model` configure Jev; defaults remain
 `https://jevmodel.org/v1/systemone` and `jev-1.13.0`. Credentials are never logged.
@@ -326,26 +316,12 @@ commands infer each path's saved style. The explicit equivalent is
 is rejected. Both paths generate their own references for every retained source,
 including sources with historical imports. Imports remain source provenance.
 
-`judge` evaluates saved GPT outputs once and never generates or repairs.
-`repair` considers only completed Jev rejections, regenerates with Sol/medium,
-and judges each replacement, stopping at the first acceptance or four completed
-rejections. It never treats an unjudged reference or a service error as a rejection.
-No optional process starts automatically. `recover` is an alias for `repair`.
-You may judge a limited completed generation subset and extend it later; no full
-primary-pool completion or frozen recovery queue is required.
-
 `--scope pilot|all` defaults to pilot. Both production paths use the same saved
 500-source pilot IDs, intersected with their eligible cohort. `--limit N` takes
 the first N selected sources per path; saved work counts toward that limit.
-`judge` and `repair` also accept `--datasets paws ...`; datasets restrict the
-invocation, not the saved run, so a later pass can extend coverage.
-
-The new logs use `generation/`, `judgment/`, and `repair/` under the workspace
-(and `variants/pv-span/` for targeted output). Existing `primary/` and `recovery/`
-logs are preserved as historical runs and are not mixed into the new production
-pipeline. The prepared snapshot, source annotations, and selection policy remain
-reusable. Historical imported references are preserved as provenance. There is
-no need to delete old logs or repeat preparation/source annotation.
+Generation logs live under `generation/` (or `variants/pv-span/generation/`).
+Older production logs and imported references remain available as provenance.
+The prepared snapshot, source annotations, and selection policy remain reusable.
 
 Generation prompts use named placeholders, like annotation prompts. Edit these
 files directly; editing Python code is unnecessary:
@@ -398,10 +374,10 @@ current reference.
 
 `both` executes independent paths sequentially. A saved generation in one does
 not skip generation in the other. Each path makes one initial successful GPT
-request per source; semantic retries happen only in the optional repair process.
+request per source.
 Technical generation errors leave the source pending and retry on the next invocation.
 
-Jev's pair-judgment prompt uses the same editable-file structure as generation
+The research pilots’ pair-judgment prompt uses the same editable-file structure as generation
 and annotation:
 
 - `parapv/prompts/judgment/paraphrase.txt`: rubric, examples, and named placeholders.
@@ -416,7 +392,7 @@ is appended. Move, repeat, or remove examples directly in the text file. Use
 Question wording and criteria are editable, while question names, types, and
 the four handling class names must retain their schema.
 
-Optional judgment/repair processes and experiments save the exact template and
+Research experiments save the exact template and
 questions in their configurations. Clients use these bound snapshots throughout
 a run. Invalid files fail before Jev calls; editing a judgment specification
 requires a new judgment run after judgments have been saved. Generation itself
@@ -514,9 +490,7 @@ reports use provider token usage and the existing editable pricing file.
 
 Repeat the same command to resume. Generation configuration binds prepared-source
 hashes, selected cohort, prompt mode/style, GPT model/reasoning, rendered template,
-and generation implementation. Judgment configuration separately binds that
-generation identity and the Jev model, endpoint, rubric, and questions. Repair
-binds both configurations. Changing bound settings is rejected before new calls.
+and generation implementation. Changing bound settings is rejected before new calls.
 Both modes are preflighted before a paid dual-mode invocation begins.
 
 The eligibility expansion to include imported sources recognizes only the exact
@@ -542,12 +516,7 @@ Annotation uses `annotation/<mode>/`. Commands use the existing immutable prepar
 snapshot. Source annotation can be omitted unless the enabled generation-selection
 policy explicitly requires it; the current workspace already has those annotations.
 
-Successful initial generations, completed judgments (accepted or rejected), and
-terminal repair results are skipped. Generated repair candidates are fsynced before
-judging. A Jev service failure saves the candidate and deterministic idempotency key;
-resume retries the same candidate without another GPT call. Technical errors consume
-no completed repair attempts. Generation and judging requests have separate start
-and finish timestamps, including failures, so timings can identify service latency.
+Successful generations are skipped on resume. A generation service failure leaves the source pending.
 
 Live CLI runs log timestamped progress to stderr at startup, after the first
 source, roughly every 25 sources, and at the end of each variant. Each update
@@ -583,9 +552,7 @@ python -m parapv materialize --prompt-mode both
 ```
 
 Materialization can run before any paid work or after generation alone.
-It reads the generation-first logs and never requires pair judgments. Both modes
-select their own current-run GPT outputs. Accepted optional repairs
-replace the corresponding rejected originals in the selected export. There is
+It reads saved generation and source annotation logs. Each mode selects its own current-run GPT output. There is
 no automatic cross-prompt winner.
 
 With `--prompt-mode both` (the default), materialization also produces the final
@@ -594,10 +561,13 @@ source-annotation mode is complete:
 
 - `exports/parapv.csv`: exactly `id,target_pv,source,basic_rephrase,pv_rephrase`.
 - `exports/parapv-metadata.jsonl`: exactly `id`, sorted `record_ids`, and
-  `jev_rating`, containing native source-classification `confidence` and the
+  `jev_annotation`. Its `verb_construction` contains native source-classification `confidence` and the
   unchanged `probabilities` mapping (`verb_particle`, `verb_preposition`, `other`,
   `unclear`). Missing native values remain null; confidence never falls back to
   the selected-option probability or a pair judgment.
+- Select a completed full meaning run with `--meaning-run meaning-full-v1`. Its
+  native scores appear in `jev_annotation.meaning_retainment` under
+  `basic_probabilities` and `pv_probabilities`.
 - `exports/parapv-factsheet.md`: shared models, settings, exact saved prompts,
   annotation definitions, corpus descriptions, input hashes, and aggregate counts.
 
@@ -612,44 +582,30 @@ policy rather than being hard-coded into the exporter.
 `comparison-report.json` and the command result include `final_dataset`: status,
 selected-source count, missing references per mode, missing annotations, row count,
 and hashes of the completed dataset files. While coverage is incomplete, audit
-exports still refresh and the paired dataset is withheld. A later rejection or
-incomplete annotation mode withdraws a previously exported pair on the next
-dual-mode materialization; accepted repairs restore it. Single-mode commands
+exports still refresh and the paired dataset is withheld. An incomplete annotation mode withdraws a previously exported pair on the next
+dual-mode materialization. Single-mode commands
 refresh only their audit exports and leave any existing paired dataset alone.
 Materialization uses the existing writer locks and refuses to race generation;
 run it after the active generation command exits.
 
 Detailed audit files remain separate:
 
-- `exports/references.jsonl` is the selected-reference audit export. Each row has
-  `judgment_status`: `unjudged`, `error` (Jev failed), or `accepted`. Unjudged/error
-  rows have null Jev judgment and review flag; they are never labeled accepted.
-- `exports/accepted.jsonl` contains only current-run judged acceptances. It omits
-  unjudged GPT outputs and historical imports.
-- `exports/unresolved.jsonl` contains sources lacking a generation and judged
-  rejections without an accepted repair, with saved candidates and error traces.
-  A source with a historical import remains unresolved until its current-run
-  generation succeeds; the import is never a fallback reference.
+- `exports/references.jsonl` contains selected references and their generation traces.
+- `exports/unresolved.jsonl` records pending or failed generations.
 - Targeted output uses `exports/pv-span/` with the same filenames.
 - Shared `exports/source-annotations.jsonl` covers all prepared sources, explicitly
   recording completed, failed, or missing annotation. `generation-excluded.jsonl`
   records exclusions under the existing source-selection policy.
 - With both modes, `exports/prompt-comparison.jsonl` records each path's reference,
-  validation status, model/stage, and historical reuse. Reports separate unjudged
-  references, judged acceptances, errors, repairs, imports, and unresolved sources.
+  generation status, model, and historical reuse. Reports count generated references and unresolved sources.
 
-Full original provenance and generation/judgment traces remain in exported rows.
-The original initial GPT responses always remain in the generation log even after
-optional repairs. Historical imports remain source provenance and are never
+The original GPT responses remain in the generation log. Historical imports remain source provenance and are never
 selected in the comparison; `historical_reuse` is false for both modes.
 
 ## Cost reporting
 
-Generation, pair judging, repair, and source annotation are separate costs.
-The forecast exposes `variants.*.generation_once_usd` for the GPT-only pass and
-`optional_judgment_once_usd` for optional pair judging. Its older full-workflow
-ranges remain estimates for choosing to run repeated judging and repair, not a
-required cost for generation. No billing provider is changed or credits purchased.
+The forecast covers one generation per pair and counts source annotation once.
+
 Production forecasts count every retained source in both modes, including sources
 with historical imports. These are full-pass estimates, including saved work.
 
@@ -678,12 +634,9 @@ usage. Run `materialize` after annotation and after the generation pilot to
 refresh shared `exports/costs.json`, which aggregates all variants and annotation
 once and updates the full-workflow forecast using observed token means.
 
-Forecast defaults: 50/110 generation input tokens for basic/targeted, 30 Terra
-output tokens, 40 extra output tokens for Sol reasoning, 950 Jev pair-input tokens,
-and 650 source-annotation input tokens. Assume 1.3–1.5 primary attempts and
-5–10% reaching recovery with 2–2.5 recovery attempts. Observed saved usage replaces
-these defaults where available. The forecast includes all work, not an extra
-charge to add on top of the pilot.
+Forecast defaults are 50/110 generation input tokens for basic/targeted,
+30 generation output tokens, and 650 source-annotation input tokens.
+Observed usage replaces these defaults where available.
 
 Saved candidates are counted once across generated/error/completed events.
 Reasoning is already included in `output_tokens` and is not charged twice.
@@ -741,8 +694,7 @@ python -m unittest discover -s parapv/tests -v
 
 Fixtures and mocked clients cover import/deduplication/conflicts, unfiltered source retention,
 reference ranking, both exact prompt inputs, import isolation, independent
-legacy budgets/recovery queues, generation-first defaults, optional judging,
-PAWS-only validation, unjudged exports, shared pilots, configuration protection, candidate
+generation defaults, shared pilots, configuration protection, candidate
 retries, interruption, source-only annotation, all construction classes,
 particle and full-construction framing, occurrence mapping, independent mode
 logs, identical limited samples, mode selection in exports and cost forecasts,

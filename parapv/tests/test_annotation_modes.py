@@ -9,7 +9,7 @@ from parapv import clients
 from parapv import annotation as annotation_module
 from parapv.annotation import annotation_payload, annotation_spec, format_annotation, head_target, particle_targets
 from parapv.io import digest, events, file_hash, read_json
-from parapv.materialize import materialize
+from parapv.batch_materialize import materialize
 from parapv.prepare import load_prepared
 from parapv.tests import test_parapv as fixtures
 from parapv.workflow import configuration, execute, stage_directory, validate_events
@@ -308,12 +308,9 @@ class AnnotationModeTests(unittest.TestCase):
         self.execute('annotation', annotation_mode='particle')
         for mode, label in [('full-construction', 'verb_particle'), ('particle', 'verb_preposition')]:
             report = materialize(self.work, annotation_mode=mode)
-            self.assertEqual(report['accepted'], 1)
-            self.assertEqual(report['annotation_mode'], mode)
-            self.assertEqual(report['attempt_logs_sha256']['annotation'], file_hash(
-                stage_directory(self.work, 'annotation', annotation_mode=mode) / 'attempts.jsonl'))
-            self.assertEqual(report['source_pv_distribution']['classes'][label], 1)
-            annotation = events(self.work / 'exports/accepted.jsonl')[0]['source_pv_annotation']
+            self.assertEqual(report['variants']['basic']['annotation_mode'], mode)
+            self.assertEqual(report['variants']['basic']['source_pv_distribution']['classes'][label], 1)
+            annotation = events(self.work / 'exports/source-annotations.jsonl')[0]['source_pv_annotation']
             self.assertEqual(annotation['class'], label)
             self.assertEqual(annotation['annotation_mode'], mode)
             self.assertEqual(report['costs']['saved_requests'], 2)
