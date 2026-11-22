@@ -3,10 +3,6 @@
     "type": "noul",
     "instructions": "Does the reference preserve the full meaning of the source sentence, including the target PV in context?"
   },
-  "reference_usable": {
-    "type": "noul",
-    "instructions": "Is the reference grammatical, intelligible English that is usable on its own?"
-  },
   "pv_handling": {
     "type": "choice",
     "instructions": "How is the target phrasal verb handled in the reference?",

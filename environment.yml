@@ -17,7 +17,7 @@ dependencies:
       - bert-score      # Backend required by evaluate.load('bertscore')
       # - anthropic           # add back if you wire up a Claude provider in llm.py
 
-  # --- dataset-collection track only (PLAN.md), currently paused ---
+  # --- dataset-collection track only (llms/PLAN.md), currently paused ---
   # Uncomment when starting the open-dataset build; not needed for the 40-item POC.
   # After install, also run: python -m spacy download en_core_web_sm
   # - spacy

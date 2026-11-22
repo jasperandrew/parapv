@@ -1,0 +1,10 @@
+{
+  "full_meaning_preserved": {
+    "type": "noul",
+    "instructions": "Does the reference preserve the full meaning of the source? Allow ordinary paraphrasing, but require preservation of meaningful details, participants and their roles, relations, negation, quantities, timing, modality, certainty, and implications. Added or omitted content counts against equivalence when it changes what is conveyed."
+  },
+  "core_message_preserved": {
+    "type": "noul",
+    "instructions": "Does the reference preserve the source’s main claim or message? Allow minor changes in nuance, emphasis, specificity, or evidential framing when the central meaning remains the same. Changes to the central event, participants, relations, polarity, or outcome count against preservation."
+  }
+}

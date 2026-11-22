@@ -33,7 +33,7 @@ Thumbs.db
 
 # ---- Third-party corpora (license / redistribution sensitive) ----
 # These are downloaded research datasets, not our work, and several carry
-# redistribution constraints (see DATASETS.md). Re-fetch rather than commit.
+# redistribution constraints (see llms/DATASETS.md). Re-fetch rather than commit.
 # GUM is CC BY and *may* be committed with attribution if you want reproducibility —
 # remove the line below to track it.
 pilot/data/external
@@ -50,5 +50,4 @@ other-data/
 reviews/
 output/
 data/
-
-HANDOFF.md
+/llms/

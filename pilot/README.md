@@ -81,7 +81,7 @@ results/
 ```
 
 External human gold + corpora live under `../data/external/` (McCarthy, Bannard, GUM);
-see `../DATASETS.md`.
+see `../llms/DATASETS.md`.
 
 ## Run (from the project root, env activated)
 

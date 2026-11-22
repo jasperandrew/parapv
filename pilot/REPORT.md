@@ -94,7 +94,7 @@ annotation engine, calibrated against independent human gold. Feasibility breaks
 | 3 | Works token-level (the dataset format), sense pinned | **🟡 partial** | 8 hand-written minimal pairs separated cleanly (`typology_token_demo.json`) — but constructed, not naturalistic; no quantitative token check |
 | 4 | Token-level agreement vs gold | **✅ done** | two blind human-validated slices: slice 1 (n=74) verb Spearman 0.56 / overall 61% / qwκ 0.52; fresh slice (n=50) verb 76% 3-way / overall **78%** / **qwκ 0.70** — confirmed out of sample |
 | 5 | Particle-function axis validated | **✅ done (88% fresh)** | axis-bleed fixed via the decoupled prompt (developed in the `refine_particle.py` A/B, now promoted to `typology.py`): 57%→70% in-sample, **88% on a fresh non-overlapping slice** (`fresh_slice.py`); residual = spatial↔aspectual gradient only, no bleed |
-| 6 | Provenance/operational sourcing at scale | **🟡 in progress** | open corpora mapped (`DATASETS.md`); GUM (CC BY) pulled, 211 `compound:prt` occurrences — dry-run below |
+| 6 | Provenance/operational sourcing at scale | **🟡 in progress** | open corpora mapped (`llms/DATASETS.md`); GUM (CC BY) pulled, 211 `compound:prt` occurrences — dry-run below |
 | 7 | Cost | **✅ fine** | ~450 calls so far; full study is a linear scale-up |
 
 **Verdict (updated after fresh-slice re-validation): GO.** The two hardest *conceptual* risks

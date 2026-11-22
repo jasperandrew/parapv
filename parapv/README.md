@@ -693,6 +693,46 @@ are marked incomplete/unpriced rather than silently reported as zero. Use
 `known_cost_usd` for the priced subtotal; `estimated_cost_usd` is null when the
 saved usage cannot all be priced. Unsaved responses cannot be accounted for.
 
+## Standalone Jev batching pilot
+
+```bash
+python -m parapv.jev_pilot                 # Read-only preview; no API calls or writes
+python -m parapv.jev_pilot --run           # Paid execution, or resume unfinished requests
+python -m parapv.jev_pilot --report-only   # Offline reports from the frozen pilot alone
+```
+
+This experimental comparison uses both saved production generations for 25
+sources (five per corpus), excluding judgment demonstrations, with three repeats
+and seed 42. It compares bundled meaning/usability/PV questions, meaning followed
+by usability+PV, and fully sequential questions. Routing passes at P(yes) >= 0.5;
+the state and question wording stay identical. No paraphrases are generated.
+
+Use `--work-dir PATH`, `--pilot-name NAME` (default `batching-v1`),
+`--source-count N` (a multiple of five), `--repeats N`, and `--seed N` to change
+the design. The unfiltered design is capped at 900 successful logical calls;
+technical retries are additional. `--jev-model` requires a pinned version and
+`--jev-endpoint` defaults to the existing Jev endpoint. Review the preview before
+invoking `--run`; the pilot does not change production behavior automatically.
+
+Everything is isolated under `jev-pilots/<name>/`: frozen configuration and pairs,
+an independent lock, durable `attempts.jsonl`, and `reports/{report.md,summary.json,
+requests.csv,pairs.csv}`. Each repeat/workflow/stage has its own idempotency key;
+up to three technical attempts per invocation reuse that key. Resume skips saved
+successes and filtered stages. Changed inputs/settings/prompts or resolved-model
+drift stop execution; choose a new pilot name for a new experiment. Report-only
+needs no production inputs or credentials and writes only the pilot reports.
+Production data, logs, exports, prompts, and shared pricing are never written.
+
+Reports use returned input usage; missing usage is unpriced. All attempted work
+and retry overhead are separate from paired comparisons, which require completed
+sources with both generation modes and all repeats, without retries in either
+compared workflow. Exploratory 95% intervals resample whole sources within corpora
+and report both equal-corpus and retained-production-corpus weights. Cost and time
+are assessed separately: a saving requires the entire interval above 10%; an
+interval within +/-10% indicates practical equivalence. Agreement measures
+consistency, not accuracy. Stage survival, latency distributions, errors, and
+approximate break-even pass rates accompany the estimates.
+
 ## Offline verification
 
 ```bash
@@ -710,3 +750,109 @@ native confidence versus selected probability, ratios and empty denominators,
 annotation independence, paired exports, edit diagnostics, and cost accounting
 without double-counting pilot or reasoning tokens. No test makes network or paid
 calls. Preparation enforces approved real-input counts separately.
+
+## Human-reviewed idiomaticity diagnostic
+
+This standalone mini-pilot uses 18 genuine source sentences in nine candidate
+semantic contrasts and two prepositional controls, with three independent Jev
+requests per sentence (60 successful calls). All text is selected verbatim from
+unfiltered prepared sources, preserving source IDs, original record IDs, corpus
+provenance and designated target spans. It generates no paraphrases.
+
+```bash
+python -m parapv.idiomaticity_pilot                 # Read-only preview; no API calls
+python -m parapv.idiomaticity_pilot --prepare       # Create the blind manual review
+# Complete meaning in parapv/data/jev-pilots/idiomaticity-v1/review.csv
+python -m parapv.idiomaticity_pilot --run           # Paid; validate, freeze, execute/resume
+python -m parapv.idiomaticity_pilot --report-only   # Rebuild reports offline
+```
+
+Use `--work-dir PATH` and `--pilot-name NAME` (default `idiomaticity-v1`).
+Preparation writes `review.csv` and `REVIEW.txt` with a randomized item order and
+no candidate labels, pair groupings or model answers. Edit only `meaning`
+(`idiomatic`, `compositional`, `unclear`). An idiomatic use has a conventional expression-specific
+meaning that is not straightforwardly composed from the ordinary contextual
+meanings of its parts. Physical events may still be idiomatic.
+
+Each main pair must have one idiomatic and one compositional context.
+The primary items and controls are designated in advance; review rates meaning only. Unclear or invalid judgments block execution. Repeating `--prepare`
+preserves the existing review. For rejected candidates, save the preview's
+`candidate_spec` array as a JSON file, replace the relevant `source_id` and spans
+using another unfiltered prepared source, and run `--prepare --candidate-spec
+PATH --pilot-name NEW_NAME`. Each selection contains `source_id`, `group`
+(`primary` or `control`), `pair_id` (shared by the two primary contexts, null for
+controls), and zero-based, end-exclusive `head_span` and `particle_span`.
+Spans may be omitted when saved selection metadata or unique surface occurrences
+identify the target. The design must retain nine pairs and two controls. Review
+all items afresh under the new name; never use Jev answers to select replacements.
+
+Candidates and settings are bound at preparation. Validated human labels, the
+prompt and question, pinned `jev-1.13.0`, default endpoint, provider-default
+sampling, and seed-42 execution order are frozen before the first paid request.
+Each request contains only one sentence, its expression and designated words and
+spans; no human labels, pair partners, classifications or previous responses are
+sent. Changed settings or labels and resolved-model drift block execution.
+
+Artifacts use an independent lock under `jev-pilots/<name>/`. `attempts.jsonl`
+saves payloads, raw responses, returned model and usage, errors and monotonic
+request durations. Each item/repeat has a distinct idempotency key; three technical
+attempts per invocation reuse that key, and resume skips successes. Report-only
+uses frozen artifacts without production data or credentials and writes only
+`reports/{report.md,summary.json,items.csv}`.
+
+Reports separate the 18 designated PV items from the two controls. They include
+per-repeat accuracy and confusion counts, item accuracy by majority over all
+three repeats, repeat consistency, probability ranges, pair correctness and every
+human–Jev disagreement. Primary classification uses P(yes) >= 0.5; the prespecified
+secondary cutoff uses P(yes) > 0.7. Incomplete items have no majority decision.
+Returned usage from successful and failed responses is counted; missing usage is
+unpriced, and interrupted calls can hide charges. This deliberately selected,
+small diagnostic set does not estimate production accuracy or probability
+calibration; repeats are not independent gold items.
+
+## Focused meaning preservation pilot
+
+`python -m parapv.meaning_pilot` previews a local experiment using the exact 50
+frozen references from `batching-v1`. It asks full semantic equivalence and core
+message preservation together, with three repeats (150 successful calls).
+Use `--run` to execute or resume and `--report-only` to rebuild reports offline.
+`--work-dir`, `--pilot-name` (default `meaning-v1`), and `--baseline-pilot`
+(default `batching-v1`) select the local artifacts. No references are regenerated.
+
+The new prompt contains no grammar or PV-handling judgment, demonstrations,
+previous probabilities, or review labels. Model `jev-1.13.0`, the baseline endpoint,
+provider-default sampling, and seed 42 are frozen. An independent lock and durable
+request log protect retries and resume; three technical attempts per unfinished
+request reuse its idempotency key. Model drift blocks execution.
+
+`reports/summary.json`, `items.csv`, and `report.md` describe both questions,
+repeat consistency, inclusive cutoffs 0.5/0.7/0.8, and paired comparisons with all
+three old workflows. These comparisons are not accuracy estimates. The separate
+`paraphrase-review.md` sorts all pairs by median full-meaning probability and
+shows both median scores and the original generation prompt name without
+source/reference labels. All artifacts remain local; existing runs are preserved.
+
+Expand the completed focused pilot to 250 pairs while retaining its 50 results:
+
+```bash
+python -m parapv.meaning_expansion                # Read-only preview
+python -m parapv.meaning_expansion --run          # Judge only 200 new pairs
+python -m parapv.meaning_expansion --report-only  # Rebuild local combined reports
+```
+
+The default `meaning-v2-250` pilot freezes a verified copy of `meaning-v1`'s
+original pairs and request log in `inherited.json`. It adds 100 distinct sources
+with both saved generation prompts, balancing additions across the five corpora
+using seed 42 without using any meaning scores for selection. No generation
+calls are made. The prompt, questions, model, endpoint, sampling, and original
+150 responses remain unchanged. Only the 200 new pairs receive three repeats
+(600 new requests). `--pair-count`, `--parent-pilot`, `--pilot-name`, and
+`--work-dir` select the expansion; additional pairs must be a positive multiple
+of ten. Resume uses frozen artifacts without rereading production inputs.
+
+Combined reports and the sorted review file contain all 250 pairs. The CSV marks
+`result_origin` as `retained` or `new`. Costs for new attempts and retained calls
+are separate. Corpus and retained/new summaries help inspect patterns; baseline
+comparisons explicitly count only pairs with original batching judgments. No
+missing historical scores are invented. Three consecutive technical failures
+stop execution with progress saved; rerun `--run` to retry unfinished work.
