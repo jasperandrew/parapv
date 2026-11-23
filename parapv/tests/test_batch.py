@@ -9,8 +9,7 @@ from parapv import __main__ as cli
 from parapv import batch
 from parapv.batch_materialize import materialize
 from parapv.costs import usage_records
-from parapv.io import events, file_hash, write_bytes, write_json
-from parapv.prompt_layout import RELOCATION_HASHES
+from parapv.io import events, write_bytes, write_json
 from parapv.tests import test_parapv as fixtures
 
 
@@ -73,9 +72,9 @@ class GenerationFirstTests(unittest.TestCase):
         self.assertTrue(all(r['status'] == 'generated' for r in comparison['references'].values()))
         self.assertEqual(row['source_pv_annotation']['status'], 'missing')
 
-    def test_imported_sources_generate_once_and_select_current_outputs(self):
+    def test_pool_sources_generate_once_and_select_current_outputs(self):
         source = fixtures.source()
-        self.make_pool([source], [fixtures.reference(source)])
+        self.make_pool([source])
         before = materialize(self.work)
         for mode in ('basic', 'pv-span'):
             self.assertEqual(before['variants'][mode]['references'], 0)
@@ -90,17 +89,17 @@ class GenerationFirstTests(unittest.TestCase):
         for mode, folder in [('basic', 'exports'), ('pv-span', 'exports/pv-span')]:
             row = events(self.work / folder / 'references.jsonl')[0]
             self.assertEqual(row['reference_trace'], self.log(mode=mode)[0])
-            self.assertIsNotNone(row['imported_reference'])  # Kept as source provenance.
+            self.assertNotIn('imported_reference', row)
         comparison = events(self.work / 'exports/prompt-comparison.jsonl')[0]
-        self.assertTrue(all(not r['historical_reuse'] for r in comparison['references'].values()))
+        self.assertTrue(all('historical_reuse' not in r for r in comparison['references'].values()))
         forecasts = exported['costs']['full_workflow_forecast']['variants']
         self.assertAlmostEqual(forecasts['basic']['generation_once_usd'], .0002)
         self.assertAlmostEqual(forecasts['pv-span']['generation_once_usd'], .00026)
         self.assertFalse(self.judge.judge_calls)
 
-    def test_imported_source_failure_remains_unresolved_and_resumes(self):
+    def test_source_failure_remains_unresolved_and_resumes(self):
         source = fixtures.source()
-        self.make_pool([source], [fixtures.reference(source)])
+        self.make_pool([source])
         self.generator.side_effect = [RuntimeError('transport'), ('Fresh output.', 'fresh', None)]
         self.assertEqual(self.run_stage(prompt_mode='basic')['unresolved_errors'], 1)
         exported = materialize(self.work, prompt_mode='basic')
@@ -112,20 +111,12 @@ class GenerationFirstTests(unittest.TestCase):
         materialize(self.work, prompt_mode='basic')
         self.assertEqual(events(self.work / 'exports/references.jsonl')[0]['selected_reference_sentence'], 'Fresh output.')
 
-    def test_existing_runs_extend_imported_pool_preserving_configurations_and_logs(self):
+    def test_existing_runs_extend_scope_preserving_configurations_and_logs(self):
         source = fixtures.source()
-        self.make_pool([source, fixtures.source('x:2', 'We sat down.')], [fixtures.reference(source)])
+        self.make_pool([source, fixtures.source('x:2', 'We sat down.')])
 
-        def old_hash(path):
-            return RELOCATION_HASHES[path.name][0] if path.name in ('batch.py', 'prompts.py') else file_hash(path)
-
-        # Emulate the saved production runs: basic skipped imports; targeted did not.
-        from parapv.prepare import load_prepared
-        sources = load_prepared(self.work)
-        with patch.object(batch, 'file_hash', side_effect=old_hash):
-            with patch.object(batch, 'generation_cohort', return_value=([s for s in sources if not s['imported_reference']], None)):
-                self.run_stage(prompt_mode='basic')
-            self.run_stage(prompt_mode='pv-span')
+        self.run_stage(prompt_mode='basic', limit=1)
+        self.run_stage(prompt_mode='pv-span')
 
         configs, logs = {}, {}
         for mode in ('basic', 'pv-span'):
@@ -157,7 +148,7 @@ class GenerationFirstTests(unittest.TestCase):
         exported = materialize(self.work)
         self.assertEqual(exported['variants']['basic']['references'], 2)
         self.assertEqual(exported['variants']['pv-span']['references'], 2)
-        self.assertTrue(all(v['imported_references'] == 0 for v in exported['variants'].values()))
+        self.assertTrue(all('imported_references' not in v for v in exported['variants'].values()))
 
     def test_eligibility_compatibility_still_rejects_changed_rendered_inputs(self):
         self.run_stage(prompt_mode='basic')

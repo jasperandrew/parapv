@@ -28,14 +28,6 @@ def source(rid='set:train:1', text='They sat down.', target='sat down', lemma='s
             'reference_sentence': 'Historical corpus paraphrase.', 'orientation_status': 'reversed'}
 
 
-def reference(row, text='They took a seat.', confidence=.9, model='gpt-6.1-terra'):
-    return {'parent_record_id': row['record_id'], 'source_sentence': row['source_sentence'],
-            'target_pv': row['target_pv'], 'target_pv_lemma': row['target_pv_lemma'],
-            'selected_reference_sentence': text, 'generation_model': model,
-            'final_source': 'terra_repair', 'repair_attempt': 2,
-            'generation_config': {'reasoning_effort': 'none'}, 'jev_judgment': judgment(confidence=confidence)}
-
-
 class FakeJudge:
     model, endpoint = JEV_MODEL, JEV_ENDPOINT
 
@@ -62,62 +54,26 @@ class ImportTests(unittest.TestCase):
     def test_exact_dedup_stable_ids_all_provenance(self):
         a, b = source(), source('set:test:2')
         b['provenance'] = {'perplexity': 900, 'annotation': {'src_set': 'acl', 'src_split': 'test'}}
-        rows, _ = build_sources({'paws': [a], 'parasci': [b, source('set:test:3', 'They sat down. ')]}, {})
+        rows = build_sources({'paws': [a], 'parasci': [b, source('set:test:3', 'They sat down. ')]})
         self.assertEqual(len(rows), 2)
         shared = next(s for s in rows if s['source_sentence'] == a['source_sentence'])
         self.assertEqual(shared['source_id'], source_id(a['source_sentence']))
         self.assertEqual(shared['datasets'], ['parasci', 'paws'])
         self.assertEqual(len(shared['contributions']), 2)
         self.assertEqual(shared['contributions'][0]['record']['provenance']['perplexity'], 900)
-        self.assertIsNone(shared['imported_reference'])
+        self.assertNotIn('imported_reference', shared)
+        self.assertNotIn('accepted_alternatives', shared)
         self.assertEqual(shared['contributions'][1]['record']['orientation_status'], 'reversed')
         self.assertEqual(shared['contributions'][0]['released_strata'], {'acl': 'test'})
-
-    def test_all_sources_and_matching_references_are_retained(self):
-        a, b = source(), source('set:train:2', 'We sat down.')
-        rows, removed = build_sources({'paws': [a, b]}, {'paws': [reference(a), reference(b)]})
-        self.assertEqual(len(rows), 2)
-        self.assertEqual(removed, [])
-        self.assertTrue(all(row['imported_reference'] for row in rows))
 
     def test_conflicting_targets_stop(self):
         a, b = source(), source('other:all:1', target='sat', lemma='sit')
         with self.assertRaisesRegex(ValueError, 'target conflict'):
-            build_sources({'paws': [a], 'magpie': [b]}, {})
-
-    def test_highest_saved_judgment_confidence_and_ties(self):
-        a, b = source('set:train:2'), source('set:train:1')
-        low, high = reference(a, 'Low.', .5), reference(b, 'High.', .95)
-        low['uncalibrated_confidence'] = 1.0  # Outer convenience field cannot override Jev.
-        rows, _ = build_sources({'paws': [a, b]}, {'paws': [low, high]})
-        self.assertEqual(rows[0]['imported_reference']['reference_sentence'], 'High.')
-        self.assertEqual(len(rows[0]['accepted_alternatives']), 2)
-        rows, _ = build_sources({'paws': [a, b]}, {'paws': [reference(a), reference(b)]})
-        self.assertEqual(rows[0]['imported_reference']['original_record_id'], b['record_id'])
-        # Dataset and reference text complete the deterministic tie ordering.
-        rows, _ = build_sources({'paws': [a], 'magpie': [a]},
-                                {'paws': [reference(a, 'A.')], 'magpie': [reference(a, 'Z.'), reference(a, 'B.')]})
-        self.assertEqual(rows[0]['imported_reference']['reference_sentence'], 'B.')
-        self.assertEqual(rows[0]['imported_reference']['dataset'], 'magpie')
-
-    def test_original_references_excluded_even_with_high_confidence(self):
-        a = source()
-        corpus = reference(a, confidence=1)
-        corpus['final_source'] = 'original'
-        corpus['generation_model'] = None
-        rows, _ = build_sources({'paws': [a]}, {'paws': [corpus]})
-        self.assertIsNone(rows[0]['imported_reference'])
-
-    def test_reuse_requires_correspondence_gpt_and_both_decisions(self):
-        a = source()
-        for change in ({'target_pv': 'wrong'}, {'source_sentence': 'Wrong source'},
-                       {'generation_model': None}, {'jev_judgment': judgment(usable=False)}):
-            with self.subTest(change=change), self.assertRaises(ValueError):
-                build_sources({'paws': [a]}, {'paws': [{**reference(a), **change}]})
+            build_sources({'paws': [a], 'magpie': [b]})
 
     def test_pilot_round_robin_deterministic_and_globally_unique(self):
-        rows, _ = build_sources({'paws': [source(f'a:{split}:{i}', f'{split} {i} sat down.')
-                                        for split in ('train', 'test') for i in range(10)]}, {})
+        rows = build_sources({'paws': [source(f'a:{split}:{i}', f'{split} {i} sat down.')
+                                        for split in ('train', 'test') for i in range(10)]})
         selected = pilot_ids(rows, size=4)
         reversed_selection = pilot_ids(list(reversed(rows)), size=4)
         self.assertEqual(selected, reversed_selection)
@@ -155,13 +111,12 @@ class WorkflowTests(unittest.TestCase):
         self.judge = FakeJudge()
         self.make_pool([source()])
 
-    def make_pool(self, rows, refs=None, dataset='paws'):
-        pool, ref = self.root / 'pool.jsonl', self.root / 'refs.jsonl'
+    def make_pool(self, rows, dataset='paws'):
+        pool = self.root / 'pool.jsonl'
         write_jsonl(pool, rows)
-        write_jsonl(ref, refs or [])
         # Each test calls this before creating run state; a fresh directory also enables replacement fixtures.
         self.work = self.root / f'work-{len(list(self.root.glob("work-*")))}'
-        return prepare(self.work, pools={dataset: pool}, references={dataset: ref},
+        return prepare(self.work, pools={dataset: pool},
                        verify_counts=False)
 
     def execute(self, stage='annotation', **kwargs):
@@ -206,10 +161,14 @@ class WorkflowTests(unittest.TestCase):
         self.assertEqual(self.judge.annotation_calls[0], self.judge.annotation_calls[1])
 
     def test_snapshots_preserved_and_preparation_idempotent(self):
+        prepared = self.work / 'prepared'
+        manifest = read_json(prepared / 'manifest.json')
+        self.assertEqual(set(manifest['snapshots']), {'pool-paws.jsonl'})
+        self.assertNotIn('pilot-primary.json', manifest['files'])
         snap = self.work / 'prepared/snapshots/pool-paws.jsonl'
         self.assertEqual(snap.read_bytes(), (self.root / 'pool.jsonl').read_bytes())
         previous = file_hash(self.work / 'prepared/sources.jsonl')
-        prepare(self.work, pools={'paws': self.root / 'pool.jsonl'}, references={'paws': self.root / 'refs.jsonl'},
+        prepare(self.work, pools={'paws': self.root / 'pool.jsonl'},
                 verify_counts=False)
         self.assertEqual(previous, file_hash(self.work / 'prepared/sources.jsonl'))
 
@@ -233,7 +192,7 @@ class WorkflowTests(unittest.TestCase):
         old_hash = file_hash(pool)
         work = self.root / 'conflict-work'
         with self.assertRaisesRegex(ValueError, 'target conflict'):
-            prepare(work, pools={'paws': pool}, references={}, verify_counts=False)
+            prepare(work, pools={'paws': pool}, verify_counts=False)
         self.assertIn('target conflict', read_json(work / 'prepared/diagnostics.json')['error'])
         self.assertFalse((work / 'prepared/sources.jsonl').exists())
         self.assertEqual(file_hash(pool), old_hash)

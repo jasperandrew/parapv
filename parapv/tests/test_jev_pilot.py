@@ -7,7 +7,8 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
-from parapv import batch, jev_pilot as pilot
+from parapv import batch
+from parapv.experiments import jev_batching as pilot
 from parapv.clients import JEV_ENDPOINT, JEV_MODEL
 from parapv.io import append, digest, events, file_hash, read_json, write_json, write_jsonl
 from parapv.prepare import DATASETS, load_prepared, prepare
@@ -51,7 +52,7 @@ class JevPilotTests(unittest.TestCase):
                 rows.append(source('paws:train:demo', "He put together The David Bendeth Band.", 'put together', 'put together'))
             pools[dataset] = self.root / f'{dataset}.jsonl'
             write_jsonl(pools[dataset], rows)
-        prepare(self.work, pools=pools, references={}, verify_counts=False)
+        prepare(self.work, pools=pools, verify_counts=False)
         batch.execute(self.work, 'generation', run=True, scope='all',
                       generator=lambda *a: ('A saved paraphrase.', 'saved-id', {'input_tokens': 3, 'output_tokens': 4}))
         self.client = FakeJev()

@@ -1,0 +1,311 @@
+{
+  "note": "Exact message layouts before applying the model chat template; no tokenizer-based token counts.",
+  "layouts": [
+    {
+      "record_id": "unlabeled_final:train:79473",
+      "prompt_variant": "prompt_1",
+      "negative_condition": "positive_only",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Paraphrase the given sentence, changing only the given phrasal verb span, without altering altering any other text.\nSentence: In February 1857 , ten Protestant and two Catholic Liberals voted with the Tories to bring down Young 's government .\nPhrasal Verb: bring down\nParaphrase:"
+        },
+        {
+          "role": "assistant",
+          "content": "In February 1857 , ten Protestant and two Catholic Liberals voted with the Tories to topple Young 's government ."
+        },
+        {
+          "role": "user",
+          "content": "Paraphrase the given sentence, changing only the given phrasal verb span, without altering altering any other text.\nSentence: He would work out as many ways as possible to play a passage and learn them all .\nPhrasal Verb: work out\nParaphrase:"
+        },
+        {
+          "role": "assistant",
+          "content": "He would develop as many ways as possible to play a passage and learn them all ."
+        },
+        {
+          "role": "user",
+          "content": "Paraphrase the given sentence, changing only the given phrasal verb span, without altering altering any other text.\nSentence: Graves was born in Virginia and grew up near Yelvington , Kentucky , about 12 miles east of Owensboro , Kentucky on KY Hwy 144 .\nPhrasal Verb: grew up\nParaphrase:"
+        },
+        {
+          "role": "assistant",
+          "content": "Graves was born in Virginia and raised near Yelvington , Kentucky , about 12 miles east of Owensboro , Kentucky on KY Hwy 144 ."
+        },
+        {
+          "role": "user",
+          "content": "Paraphrase the given sentence, changing only the given phrasal verb span, without altering altering any other text.\nSentence: After laying down his military commission , he became an actor , first in London and then in Liverpool .\nPhrasal Verb: laying down\nParaphrase:"
+        },
+        {
+          "role": "assistant",
+          "content": "After resigning his military commission , he became an actor , first in London and then in Liverpool ."
+        },
+        {
+          "role": "user",
+          "content": "Paraphrase the given sentence, changing only the given phrasal verb span, without altering altering any other text.\nSentence: In 1885 , the first bicycle ( Safety Cycle ) was built in Queensland by Reginald Blunt of Bulimba and proudly raced on by Brisbane cyclist Peter Dowd .\nPhrasal Verb: raced on\nParaphrase:"
+        },
+        {
+          "role": "assistant",
+          "content": "In 1885 , the first bicycle ( Safety Cycle ) was built in Queensland by Reginald Blunt of Bulimba and proudly driven by Brisbane cyclist Peter Dowd ."
+        },
+        {
+          "role": "user",
+          "content": "Paraphrase the given sentence, changing only the given phrasal verb span, without altering altering any other text.\nSentence: Billy pulls out one of his guns and kills Nick .\nPhrasal Verb: pulls out\nParaphrase:"
+        }
+      ]
+    },
+    {
+      "record_id": "unlabeled_final:train:79473",
+      "prompt_variant": "prompt_1",
+      "negative_condition": "negative_once",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Paraphrase the given sentence, changing only the given phrasal verb span, without altering altering any other text.\nSentence: In February 1857 , ten Protestant and two Catholic Liberals voted with the Tories to bring down Young 's government .\nPhrasal Verb: bring down\nParaphrase:"
+        },
+        {
+          "role": "assistant",
+          "content": "In February 1857 , ten Protestant and two Catholic Liberals voted with the Tories to topple Young 's government ."
+        },
+        {
+          "role": "user",
+          "content": "Paraphrase the given sentence, changing only the given phrasal verb span, without altering altering any other text.\nSentence: He would work out as many ways as possible to play a passage and learn them all .\nPhrasal Verb: work out\nParaphrase:"
+        },
+        {
+          "role": "assistant",
+          "content": "He would develop as many ways as possible to play a passage and learn them all ."
+        },
+        {
+          "role": "user",
+          "content": "Paraphrase the given sentence, changing only the given phrasal verb span, without altering altering any other text.\nSentence: Graves was born in Virginia and grew up near Yelvington , Kentucky , about 12 miles east of Owensboro , Kentucky on KY Hwy 144 .\nPhrasal Verb: grew up\nParaphrase:"
+        },
+        {
+          "role": "assistant",
+          "content": "Graves was born in Virginia and raised near Yelvington , Kentucky , about 12 miles east of Owensboro , Kentucky on KY Hwy 144 ."
+        },
+        {
+          "role": "user",
+          "content": "Paraphrase the given sentence, changing only the given phrasal verb span, without altering altering any other text.\nSentence: After laying down his military commission , he became an actor , first in London and then in Liverpool .\nPhrasal Verb: laying down\nParaphrase:"
+        },
+        {
+          "role": "assistant",
+          "content": "After resigning his military commission , he became an actor , first in London and then in Liverpool ."
+        },
+        {
+          "role": "user",
+          "content": "Paraphrase the given sentence, changing only the given phrasal verb span, without altering altering any other text.\nSentence: In 1885 , the first bicycle ( Safety Cycle ) was built in Queensland by Reginald Blunt of Bulimba and proudly raced on by Brisbane cyclist Peter Dowd .\nPhrasal Verb: raced on\nParaphrase:"
+        },
+        {
+          "role": "assistant",
+          "content": "In 1885 , the first bicycle ( Safety Cycle ) was built in Queensland by Reginald Blunt of Bulimba and proudly driven by Brisbane cyclist Peter Dowd ."
+        },
+        {
+          "role": "user",
+          "content": "Examples of unacceptable paraphrases for this target-only task:\n\nSource: Tyler later breaks up with Vicki and starts a relationship with Jeremy .\nPhrasal verb: breaks up\nUnacceptable paraphrase: Tyler later separates from Vicki and begins a relationship with Jeremy .\nReason: The replacement of “breaks up” is acceptable, but “starts” also changes to “begins”. Preserve text outside the target span.\n\nSource: The mill had moved from Joure to Koudum to replace the mill which was burnt down .\nPhrasal verb: burnt down\nUnacceptable paraphrase: The mill had relocated from Joure to Koudum to replace the mill that had been destroyed by fire .\nReason: The fire-specific meaning is preserved, but “moved” also changes to “relocated”, with additional wording changes outside the target span.\n\nSource: He put together The David Bendeth Band and was signed by Interglobal Music , which was distributed by Epic Records .\nPhrasal verb: put together\nUnacceptable paraphrase: He met the David Bendeth Band and was signed by Interglobal Music , which was distributed by Epic Records .\nReason: “Put together” means formed the band here. “Met” changes that action to encountering the band.\n\nSource: Janice and Marcus continue their confrontation and Peter escorts Marcus out .\nPhrasal verb: escorts out\nUnacceptable paraphrase: Janice and Marcus continue their confrontation and Peter escorts Marcus .\nReason: The source says Marcus is escorted out. Removing “out” loses the direction of the action.\n\nParaphrase the given sentence, changing only the given phrasal verb span, without altering altering any other text.\nSentence: Billy pulls out one of his guns and kills Nick .\nPhrasal Verb: pulls out\nParaphrase:"
+        }
+      ]
+    },
+    {
+      "record_id": "unlabeled_final:train:79473",
+      "prompt_variant": "prompt_1",
+      "negative_condition": "negative_every_turn",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Examples of unacceptable paraphrases for this target-only task:\n\nSource: Tyler later breaks up with Vicki and starts a relationship with Jeremy .\nPhrasal verb: breaks up\nUnacceptable paraphrase: Tyler later separates from Vicki and begins a relationship with Jeremy .\nReason: The replacement of “breaks up” is acceptable, but “starts” also changes to “begins”. Preserve text outside the target span.\n\nSource: The mill had moved from Joure to Koudum to replace the mill which was burnt down .\nPhrasal verb: burnt down\nUnacceptable paraphrase: The mill had relocated from Joure to Koudum to replace the mill that had been destroyed by fire .\nReason: The fire-specific meaning is preserved, but “moved” also changes to “relocated”, with additional wording changes outside the target span.\n\nSource: He put together The David Bendeth Band and was signed by Interglobal Music , which was distributed by Epic Records .\nPhrasal verb: put together\nUnacceptable paraphrase: He met the David Bendeth Band and was signed by Interglobal Music , which was distributed by Epic Records .\nReason: “Put together” means formed the band here. “Met” changes that action to encountering the band.\n\nSource: Janice and Marcus continue their confrontation and Peter escorts Marcus out .\nPhrasal verb: escorts out\nUnacceptable paraphrase: Janice and Marcus continue their confrontation and Peter escorts Marcus .\nReason: The source says Marcus is escorted out. Removing “out” loses the direction of the action.\n\nParaphrase the given sentence, changing only the given phrasal verb span, without altering altering any other text.\nSentence: In February 1857 , ten Protestant and two Catholic Liberals voted with the Tories to bring down Young 's government .\nPhrasal Verb: bring down\nParaphrase:"
+        },
+        {
+          "role": "assistant",
+          "content": "In February 1857 , ten Protestant and two Catholic Liberals voted with the Tories to topple Young 's government ."
+        },
+        {
+          "role": "user",
+          "content": "Examples of unacceptable paraphrases for this target-only task:\n\nSource: Tyler later breaks up with Vicki and starts a relationship with Jeremy .\nPhrasal verb: breaks up\nUnacceptable paraphrase: Tyler later separates from Vicki and begins a relationship with Jeremy .\nReason: The replacement of “breaks up” is acceptable, but “starts” also changes to “begins”. Preserve text outside the target span.\n\nSource: The mill had moved from Joure to Koudum to replace the mill which was burnt down .\nPhrasal verb: burnt down\nUnacceptable paraphrase: The mill had relocated from Joure to Koudum to replace the mill that had been destroyed by fire .\nReason: The fire-specific meaning is preserved, but “moved” also changes to “relocated”, with additional wording changes outside the target span.\n\nSource: He put together The David Bendeth Band and was signed by Interglobal Music , which was distributed by Epic Records .\nPhrasal verb: put together\nUnacceptable paraphrase: He met the David Bendeth Band and was signed by Interglobal Music , which was distributed by Epic Records .\nReason: “Put together” means formed the band here. “Met” changes that action to encountering the band.\n\nSource: Janice and Marcus continue their confrontation and Peter escorts Marcus out .\nPhrasal verb: escorts out\nUnacceptable paraphrase: Janice and Marcus continue their confrontation and Peter escorts Marcus .\nReason: The source says Marcus is escorted out. Removing “out” loses the direction of the action.\n\nParaphrase the given sentence, changing only the given phrasal verb span, without altering altering any other text.\nSentence: He would work out as many ways as possible to play a passage and learn them all .\nPhrasal Verb: work out\nParaphrase:"
+        },
+        {
+          "role": "assistant",
+          "content": "He would develop as many ways as possible to play a passage and learn them all ."
+        },
+        {
+          "role": "user",
+          "content": "Examples of unacceptable paraphrases for this target-only task:\n\nSource: Tyler later breaks up with Vicki and starts a relationship with Jeremy .\nPhrasal verb: breaks up\nUnacceptable paraphrase: Tyler later separates from Vicki and begins a relationship with Jeremy .\nReason: The replacement of “breaks up” is acceptable, but “starts” also changes to “begins”. Preserve text outside the target span.\n\nSource: The mill had moved from Joure to Koudum to replace the mill which was burnt down .\nPhrasal verb: burnt down\nUnacceptable paraphrase: The mill had relocated from Joure to Koudum to replace the mill that had been destroyed by fire .\nReason: The fire-specific meaning is preserved, but “moved” also changes to “relocated”, with additional wording changes outside the target span.\n\nSource: He put together The David Bendeth Band and was signed by Interglobal Music , which was distributed by Epic Records .\nPhrasal verb: put together\nUnacceptable paraphrase: He met the David Bendeth Band and was signed by Interglobal Music , which was distributed by Epic Records .\nReason: “Put together” means formed the band here. “Met” changes that action to encountering the band.\n\nSource: Janice and Marcus continue their confrontation and Peter escorts Marcus out .\nPhrasal verb: escorts out\nUnacceptable paraphrase: Janice and Marcus continue their confrontation and Peter escorts Marcus .\nReason: The source says Marcus is escorted out. Removing “out” loses the direction of the action.\n\nParaphrase the given sentence, changing only the given phrasal verb span, without altering altering any other text.\nSentence: Graves was born in Virginia and grew up near Yelvington , Kentucky , about 12 miles east of Owensboro , Kentucky on KY Hwy 144 .\nPhrasal Verb: grew up\nParaphrase:"
+        },
+        {
+          "role": "assistant",
+          "content": "Graves was born in Virginia and raised near Yelvington , Kentucky , about 12 miles east of Owensboro , Kentucky on KY Hwy 144 ."
+        },
+        {
+          "role": "user",
+          "content": "Examples of unacceptable paraphrases for this target-only task:\n\nSource: Tyler later breaks up with Vicki and starts a relationship with Jeremy .\nPhrasal verb: breaks up\nUnacceptable paraphrase: Tyler later separates from Vicki and begins a relationship with Jeremy .\nReason: The replacement of “breaks up” is acceptable, but “starts” also changes to “begins”. Preserve text outside the target span.\n\nSource: The mill had moved from Joure to Koudum to replace the mill which was burnt down .\nPhrasal verb: burnt down\nUnacceptable paraphrase: The mill had relocated from Joure to Koudum to replace the mill that had been destroyed by fire .\nReason: The fire-specific meaning is preserved, but “moved” also changes to “relocated”, with additional wording changes outside the target span.\n\nSource: He put together The David Bendeth Band and was signed by Interglobal Music , which was distributed by Epic Records .\nPhrasal verb: put together\nUnacceptable paraphrase: He met the David Bendeth Band and was signed by Interglobal Music , which was distributed by Epic Records .\nReason: “Put together” means formed the band here. “Met” changes that action to encountering the band.\n\nSource: Janice and Marcus continue their confrontation and Peter escorts Marcus out .\nPhrasal verb: escorts out\nUnacceptable paraphrase: Janice and Marcus continue their confrontation and Peter escorts Marcus .\nReason: The source says Marcus is escorted out. Removing “out” loses the direction of the action.\n\nParaphrase the given sentence, changing only the given phrasal verb span, without altering altering any other text.\nSentence: After laying down his military commission , he became an actor , first in London and then in Liverpool .\nPhrasal Verb: laying down\nParaphrase:"
+        },
+        {
+          "role": "assistant",
+          "content": "After resigning his military commission , he became an actor , first in London and then in Liverpool ."
+        },
+        {
+          "role": "user",
+          "content": "Examples of unacceptable paraphrases for this target-only task:\n\nSource: Tyler later breaks up with Vicki and starts a relationship with Jeremy .\nPhrasal verb: breaks up\nUnacceptable paraphrase: Tyler later separates from Vicki and begins a relationship with Jeremy .\nReason: The replacement of “breaks up” is acceptable, but “starts” also changes to “begins”. Preserve text outside the target span.\n\nSource: The mill had moved from Joure to Koudum to replace the mill which was burnt down .\nPhrasal verb: burnt down\nUnacceptable paraphrase: The mill had relocated from Joure to Koudum to replace the mill that had been destroyed by fire .\nReason: The fire-specific meaning is preserved, but “moved” also changes to “relocated”, with additional wording changes outside the target span.\n\nSource: He put together The David Bendeth Band and was signed by Interglobal Music , which was distributed by Epic Records .\nPhrasal verb: put together\nUnacceptable paraphrase: He met the David Bendeth Band and was signed by Interglobal Music , which was distributed by Epic Records .\nReason: “Put together” means formed the band here. “Met” changes that action to encountering the band.\n\nSource: Janice and Marcus continue their confrontation and Peter escorts Marcus out .\nPhrasal verb: escorts out\nUnacceptable paraphrase: Janice and Marcus continue their confrontation and Peter escorts Marcus .\nReason: The source says Marcus is escorted out. Removing “out” loses the direction of the action.\n\nParaphrase the given sentence, changing only the given phrasal verb span, without altering altering any other text.\nSentence: In 1885 , the first bicycle ( Safety Cycle ) was built in Queensland by Reginald Blunt of Bulimba and proudly raced on by Brisbane cyclist Peter Dowd .\nPhrasal Verb: raced on\nParaphrase:"
+        },
+        {
+          "role": "assistant",
+          "content": "In 1885 , the first bicycle ( Safety Cycle ) was built in Queensland by Reginald Blunt of Bulimba and proudly driven by Brisbane cyclist Peter Dowd ."
+        },
+        {
+          "role": "user",
+          "content": "Examples of unacceptable paraphrases for this target-only task:\n\nSource: Tyler later breaks up with Vicki and starts a relationship with Jeremy .\nPhrasal verb: breaks up\nUnacceptable paraphrase: Tyler later separates from Vicki and begins a relationship with Jeremy .\nReason: The replacement of “breaks up” is acceptable, but “starts” also changes to “begins”. Preserve text outside the target span.\n\nSource: The mill had moved from Joure to Koudum to replace the mill which was burnt down .\nPhrasal verb: burnt down\nUnacceptable paraphrase: The mill had relocated from Joure to Koudum to replace the mill that had been destroyed by fire .\nReason: The fire-specific meaning is preserved, but “moved” also changes to “relocated”, with additional wording changes outside the target span.\n\nSource: He put together The David Bendeth Band and was signed by Interglobal Music , which was distributed by Epic Records .\nPhrasal verb: put together\nUnacceptable paraphrase: He met the David Bendeth Band and was signed by Interglobal Music , which was distributed by Epic Records .\nReason: “Put together” means formed the band here. “Met” changes that action to encountering the band.\n\nSource: Janice and Marcus continue their confrontation and Peter escorts Marcus out .\nPhrasal verb: escorts out\nUnacceptable paraphrase: Janice and Marcus continue their confrontation and Peter escorts Marcus .\nReason: The source says Marcus is escorted out. Removing “out” loses the direction of the action.\n\nParaphrase the given sentence, changing only the given phrasal verb span, without altering altering any other text.\nSentence: Billy pulls out one of his guns and kills Nick .\nPhrasal Verb: pulls out\nParaphrase:"
+        }
+      ]
+    },
+    {
+      "record_id": "unlabeled_final:train:79473",
+      "prompt_variant": "prompt_2",
+      "negative_condition": "positive_only",
+      "messages": [
+        {
+          "role": "user",
+          "content": "When someone says “In February 1857 , ten Protestant and two Catholic Liberals voted with the Tories to bring down Young 's government .”, another way to say the same thing, changing only the “bring down” span, without altering any other text, is:"
+        },
+        {
+          "role": "assistant",
+          "content": "In February 1857 , ten Protestant and two Catholic Liberals voted with the Tories to topple Young 's government ."
+        },
+        {
+          "role": "user",
+          "content": "When someone says “He would work out as many ways as possible to play a passage and learn them all .”, another way to say the same thing, changing only the “work out” span, without altering any other text, is:"
+        },
+        {
+          "role": "assistant",
+          "content": "He would develop as many ways as possible to play a passage and learn them all ."
+        },
+        {
+          "role": "user",
+          "content": "When someone says “Graves was born in Virginia and grew up near Yelvington , Kentucky , about 12 miles east of Owensboro , Kentucky on KY Hwy 144 .”, another way to say the same thing, changing only the “grew up” span, without altering any other text, is:"
+        },
+        {
+          "role": "assistant",
+          "content": "Graves was born in Virginia and raised near Yelvington , Kentucky , about 12 miles east of Owensboro , Kentucky on KY Hwy 144 ."
+        },
+        {
+          "role": "user",
+          "content": "When someone says “After laying down his military commission , he became an actor , first in London and then in Liverpool .”, another way to say the same thing, changing only the “laying down” span, without altering any other text, is:"
+        },
+        {
+          "role": "assistant",
+          "content": "After resigning his military commission , he became an actor , first in London and then in Liverpool ."
+        },
+        {
+          "role": "user",
+          "content": "When someone says “In 1885 , the first bicycle ( Safety Cycle ) was built in Queensland by Reginald Blunt of Bulimba and proudly raced on by Brisbane cyclist Peter Dowd .”, another way to say the same thing, changing only the “raced on” span, without altering any other text, is:"
+        },
+        {
+          "role": "assistant",
+          "content": "In 1885 , the first bicycle ( Safety Cycle ) was built in Queensland by Reginald Blunt of Bulimba and proudly driven by Brisbane cyclist Peter Dowd ."
+        },
+        {
+          "role": "user",
+          "content": "When someone says “Billy pulls out one of his guns and kills Nick .”, another way to say the same thing, changing only the “pulls out” span, without altering any other text, is:"
+        }
+      ]
+    },
+    {
+      "record_id": "unlabeled_final:train:79473",
+      "prompt_variant": "prompt_2",
+      "negative_condition": "negative_once",
+      "messages": [
+        {
+          "role": "user",
+          "content": "When someone says “In February 1857 , ten Protestant and two Catholic Liberals voted with the Tories to bring down Young 's government .”, another way to say the same thing, changing only the “bring down” span, without altering any other text, is:"
+        },
+        {
+          "role": "assistant",
+          "content": "In February 1857 , ten Protestant and two Catholic Liberals voted with the Tories to topple Young 's government ."
+        },
+        {
+          "role": "user",
+          "content": "When someone says “He would work out as many ways as possible to play a passage and learn them all .”, another way to say the same thing, changing only the “work out” span, without altering any other text, is:"
+        },
+        {
+          "role": "assistant",
+          "content": "He would develop as many ways as possible to play a passage and learn them all ."
+        },
+        {
+          "role": "user",
+          "content": "When someone says “Graves was born in Virginia and grew up near Yelvington , Kentucky , about 12 miles east of Owensboro , Kentucky on KY Hwy 144 .”, another way to say the same thing, changing only the “grew up” span, without altering any other text, is:"
+        },
+        {
+          "role": "assistant",
+          "content": "Graves was born in Virginia and raised near Yelvington , Kentucky , about 12 miles east of Owensboro , Kentucky on KY Hwy 144 ."
+        },
+        {
+          "role": "user",
+          "content": "When someone says “After laying down his military commission , he became an actor , first in London and then in Liverpool .”, another way to say the same thing, changing only the “laying down” span, without altering any other text, is:"
+        },
+        {
+          "role": "assistant",
+          "content": "After resigning his military commission , he became an actor , first in London and then in Liverpool ."
+        },
+        {
+          "role": "user",
+          "content": "When someone says “In 1885 , the first bicycle ( Safety Cycle ) was built in Queensland by Reginald Blunt of Bulimba and proudly raced on by Brisbane cyclist Peter Dowd .”, another way to say the same thing, changing only the “raced on” span, without altering any other text, is:"
+        },
+        {
+          "role": "assistant",
+          "content": "In 1885 , the first bicycle ( Safety Cycle ) was built in Queensland by Reginald Blunt of Bulimba and proudly driven by Brisbane cyclist Peter Dowd ."
+        },
+        {
+          "role": "user",
+          "content": "Examples of unacceptable paraphrases for this target-only task:\n\nSource: Tyler later breaks up with Vicki and starts a relationship with Jeremy .\nPhrasal verb: breaks up\nUnacceptable paraphrase: Tyler later separates from Vicki and begins a relationship with Jeremy .\nReason: The replacement of “breaks up” is acceptable, but “starts” also changes to “begins”. Preserve text outside the target span.\n\nSource: The mill had moved from Joure to Koudum to replace the mill which was burnt down .\nPhrasal verb: burnt down\nUnacceptable paraphrase: The mill had relocated from Joure to Koudum to replace the mill that had been destroyed by fire .\nReason: The fire-specific meaning is preserved, but “moved” also changes to “relocated”, with additional wording changes outside the target span.\n\nSource: He put together The David Bendeth Band and was signed by Interglobal Music , which was distributed by Epic Records .\nPhrasal verb: put together\nUnacceptable paraphrase: He met the David Bendeth Band and was signed by Interglobal Music , which was distributed by Epic Records .\nReason: “Put together” means formed the band here. “Met” changes that action to encountering the band.\n\nSource: Janice and Marcus continue their confrontation and Peter escorts Marcus out .\nPhrasal verb: escorts out\nUnacceptable paraphrase: Janice and Marcus continue their confrontation and Peter escorts Marcus .\nReason: The source says Marcus is escorted out. Removing “out” loses the direction of the action.\n\nWhen someone says “Billy pulls out one of his guns and kills Nick .”, another way to say the same thing, changing only the “pulls out” span, without altering any other text, is:"
+        }
+      ]
+    },
+    {
+      "record_id": "unlabeled_final:train:79473",
+      "prompt_variant": "prompt_2",
+      "negative_condition": "negative_every_turn",
+      "messages": [
+        {
+          "role": "user",
+          "content": "Examples of unacceptable paraphrases for this target-only task:\n\nSource: Tyler later breaks up with Vicki and starts a relationship with Jeremy .\nPhrasal verb: breaks up\nUnacceptable paraphrase: Tyler later separates from Vicki and begins a relationship with Jeremy .\nReason: The replacement of “breaks up” is acceptable, but “starts” also changes to “begins”. Preserve text outside the target span.\n\nSource: The mill had moved from Joure to Koudum to replace the mill which was burnt down .\nPhrasal verb: burnt down\nUnacceptable paraphrase: The mill had relocated from Joure to Koudum to replace the mill that had been destroyed by fire .\nReason: The fire-specific meaning is preserved, but “moved” also changes to “relocated”, with additional wording changes outside the target span.\n\nSource: He put together The David Bendeth Band and was signed by Interglobal Music , which was distributed by Epic Records .\nPhrasal verb: put together\nUnacceptable paraphrase: He met the David Bendeth Band and was signed by Interglobal Music , which was distributed by Epic Records .\nReason: “Put together” means formed the band here. “Met” changes that action to encountering the band.\n\nSource: Janice and Marcus continue their confrontation and Peter escorts Marcus out .\nPhrasal verb: escorts out\nUnacceptable paraphrase: Janice and Marcus continue their confrontation and Peter escorts Marcus .\nReason: The source says Marcus is escorted out. Removing “out” loses the direction of the action.\n\nWhen someone says “In February 1857 , ten Protestant and two Catholic Liberals voted with the Tories to bring down Young 's government .”, another way to say the same thing, changing only the “bring down” span, without altering any other text, is:"
+        },
+        {
+          "role": "assistant",
+          "content": "In February 1857 , ten Protestant and two Catholic Liberals voted with the Tories to topple Young 's government ."
+        },
+        {
+          "role": "user",
+          "content": "Examples of unacceptable paraphrases for this target-only task:\n\nSource: Tyler later breaks up with Vicki and starts a relationship with Jeremy .\nPhrasal verb: breaks up\nUnacceptable paraphrase: Tyler later separates from Vicki and begins a relationship with Jeremy .\nReason: The replacement of “breaks up” is acceptable, but “starts” also changes to “begins”. Preserve text outside the target span.\n\nSource: The mill had moved from Joure to Koudum to replace the mill which was burnt down .\nPhrasal verb: burnt down\nUnacceptable paraphrase: The mill had relocated from Joure to Koudum to replace the mill that had been destroyed by fire .\nReason: The fire-specific meaning is preserved, but “moved” also changes to “relocated”, with additional wording changes outside the target span.\n\nSource: He put together The David Bendeth Band and was signed by Interglobal Music , which was distributed by Epic Records .\nPhrasal verb: put together\nUnacceptable paraphrase: He met the David Bendeth Band and was signed by Interglobal Music , which was distributed by Epic Records .\nReason: “Put together” means formed the band here. “Met” changes that action to encountering the band.\n\nSource: Janice and Marcus continue their confrontation and Peter escorts Marcus out .\nPhrasal verb: escorts out\nUnacceptable paraphrase: Janice and Marcus continue their confrontation and Peter escorts Marcus .\nReason: The source says Marcus is escorted out. Removing “out” loses the direction of the action.\n\nWhen someone says “He would work out as many ways as possible to play a passage and learn them all .”, another way to say the same thing, changing only the “work out” span, without altering any other text, is:"
+        },
+        {
+          "role": "assistant",
+          "content": "He would develop as many ways as possible to play a passage and learn them all ."
+        },
+        {
+          "role": "user",
+          "content": "Examples of unacceptable paraphrases for this target-only task:\n\nSource: Tyler later breaks up with Vicki and starts a relationship with Jeremy .\nPhrasal verb: breaks up\nUnacceptable paraphrase: Tyler later separates from Vicki and begins a relationship with Jeremy .\nReason: The replacement of “breaks up” is acceptable, but “starts” also changes to “begins”. Preserve text outside the target span.\n\nSource: The mill had moved from Joure to Koudum to replace the mill which was burnt down .\nPhrasal verb: burnt down\nUnacceptable paraphrase: The mill had relocated from Joure to Koudum to replace the mill that had been destroyed by fire .\nReason: The fire-specific meaning is preserved, but “moved” also changes to “relocated”, with additional wording changes outside the target span.\n\nSource: He put together The David Bendeth Band and was signed by Interglobal Music , which was distributed by Epic Records .\nPhrasal verb: put together\nUnacceptable paraphrase: He met the David Bendeth Band and was signed by Interglobal Music , which was distributed by Epic Records .\nReason: “Put together” means formed the band here. “Met” changes that action to encountering the band.\n\nSource: Janice and Marcus continue their confrontation and Peter escorts Marcus out .\nPhrasal verb: escorts out\nUnacceptable paraphrase: Janice and Marcus continue their confrontation and Peter escorts Marcus .\nReason: The source says Marcus is escorted out. Removing “out” loses the direction of the action.\n\nWhen someone says “Graves was born in Virginia and grew up near Yelvington , Kentucky , about 12 miles east of Owensboro , Kentucky on KY Hwy 144 .”, another way to say the same thing, changing only the “grew up” span, without altering any other text, is:"
+        },
+        {
+          "role": "assistant",
+          "content": "Graves was born in Virginia and raised near Yelvington , Kentucky , about 12 miles east of Owensboro , Kentucky on KY Hwy 144 ."
+        },
+        {
+          "role": "user",
+          "content": "Examples of unacceptable paraphrases for this target-only task:\n\nSource: Tyler later breaks up with Vicki and starts a relationship with Jeremy .\nPhrasal verb: breaks up\nUnacceptable paraphrase: Tyler later separates from Vicki and begins a relationship with Jeremy .\nReason: The replacement of “breaks up” is acceptable, but “starts” also changes to “begins”. Preserve text outside the target span.\n\nSource: The mill had moved from Joure to Koudum to replace the mill which was burnt down .\nPhrasal verb: burnt down\nUnacceptable paraphrase: The mill had relocated from Joure to Koudum to replace the mill that had been destroyed by fire .\nReason: The fire-specific meaning is preserved, but “moved” also changes to “relocated”, with additional wording changes outside the target span.\n\nSource: He put together The David Bendeth Band and was signed by Interglobal Music , which was distributed by Epic Records .\nPhrasal verb: put together\nUnacceptable paraphrase: He met the David Bendeth Band and was signed by Interglobal Music , which was distributed by Epic Records .\nReason: “Put together” means formed the band here. “Met” changes that action to encountering the band.\n\nSource: Janice and Marcus continue their confrontation and Peter escorts Marcus out .\nPhrasal verb: escorts out\nUnacceptable paraphrase: Janice and Marcus continue their confrontation and Peter escorts Marcus .\nReason: The source says Marcus is escorted out. Removing “out” loses the direction of the action.\n\nWhen someone says “After laying down his military commission , he became an actor , first in London and then in Liverpool .”, another way to say the same thing, changing only the “laying down” span, without altering any other text, is:"
+        },
+        {
+          "role": "assistant",
+          "content": "After resigning his military commission , he became an actor , first in London and then in Liverpool ."
+        },
+        {
+          "role": "user",
+          "content": "Examples of unacceptable paraphrases for this target-only task:\n\nSource: Tyler later breaks up with Vicki and starts a relationship with Jeremy .\nPhrasal verb: breaks up\nUnacceptable paraphrase: Tyler later separates from Vicki and begins a relationship with Jeremy .\nReason: The replacement of “breaks up” is acceptable, but “starts” also changes to “begins”. Preserve text outside the target span.\n\nSource: The mill had moved from Joure to Koudum to replace the mill which was burnt down .\nPhrasal verb: burnt down\nUnacceptable paraphrase: The mill had relocated from Joure to Koudum to replace the mill that had been destroyed by fire .\nReason: The fire-specific meaning is preserved, but “moved” also changes to “relocated”, with additional wording changes outside the target span.\n\nSource: He put together The David Bendeth Band and was signed by Interglobal Music , which was distributed by Epic Records .\nPhrasal verb: put together\nUnacceptable paraphrase: He met the David Bendeth Band and was signed by Interglobal Music , which was distributed by Epic Records .\nReason: “Put together” means formed the band here. “Met” changes that action to encountering the band.\n\nSource: Janice and Marcus continue their confrontation and Peter escorts Marcus out .\nPhrasal verb: escorts out\nUnacceptable paraphrase: Janice and Marcus continue their confrontation and Peter escorts Marcus .\nReason: The source says Marcus is escorted out. Removing “out” loses the direction of the action.\n\nWhen someone says “In 1885 , the first bicycle ( Safety Cycle ) was built in Queensland by Reginald Blunt of Bulimba and proudly raced on by Brisbane cyclist Peter Dowd .”, another way to say the same thing, changing only the “raced on” span, without altering any other text, is:"
+        },
+        {
+          "role": "assistant",
+          "content": "In 1885 , the first bicycle ( Safety Cycle ) was built in Queensland by Reginald Blunt of Bulimba and proudly driven by Brisbane cyclist Peter Dowd ."
+        },
+        {
+          "role": "user",
+          "content": "Examples of unacceptable paraphrases for this target-only task:\n\nSource: Tyler later breaks up with Vicki and starts a relationship with Jeremy .\nPhrasal verb: breaks up\nUnacceptable paraphrase: Tyler later separates from Vicki and begins a relationship with Jeremy .\nReason: The replacement of “breaks up” is acceptable, but “starts” also changes to “begins”. Preserve text outside the target span.\n\nSource: The mill had moved from Joure to Koudum to replace the mill which was burnt down .\nPhrasal verb: burnt down\nUnacceptable paraphrase: The mill had relocated from Joure to Koudum to replace the mill that had been destroyed by fire .\nReason: The fire-specific meaning is preserved, but “moved” also changes to “relocated”, with additional wording changes outside the target span.\n\nSource: He put together The David Bendeth Band and was signed by Interglobal Music , which was distributed by Epic Records .\nPhrasal verb: put together\nUnacceptable paraphrase: He met the David Bendeth Band and was signed by Interglobal Music , which was distributed by Epic Records .\nReason: “Put together” means formed the band here. “Met” changes that action to encountering the band.\n\nSource: Janice and Marcus continue their confrontation and Peter escorts Marcus out .\nPhrasal verb: escorts out\nUnacceptable paraphrase: Janice and Marcus continue their confrontation and Peter escorts Marcus .\nReason: The source says Marcus is escorted out. Removing “out” loses the direction of the action.\n\nWhen someone says “Billy pulls out one of his guns and kills Nick .”, another way to say the same thing, changing only the “pulls out” span, without altering any other text, is:"
+        }
+      ]
+    }
+  ]
+}

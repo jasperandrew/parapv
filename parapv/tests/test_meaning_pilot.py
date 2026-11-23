@@ -4,7 +4,7 @@ from pathlib import Path
 import tempfile
 import unittest
 from unittest.mock import patch, Mock
-from parapv import meaning_pilot as p
+from parapv.experiments import meaning as p
 from parapv.io import events, read_json, file_hash, write_json
 
 class MeaningTests(unittest.TestCase):

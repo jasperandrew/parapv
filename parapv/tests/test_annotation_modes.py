@@ -2,6 +2,7 @@
 import copy
 import json
 import shutil
+from pathlib import Path
 import unittest
 from unittest.mock import Mock, patch
 
@@ -210,45 +211,30 @@ class AnnotationModeTests(unittest.TestCase):
         self.assertEqual(len(self.judge.annotation_calls), 2)
         self.generator.assert_not_called()
 
-    def test_resume_after_compatible_helper_edit_keeps_config_and_skips_saved_sources(self):
+    def test_resume_checks_data_without_hashing_implementation_files(self):
         self.make_pool([fixtures.source('s:train:1'), fixtures.source('s:train:2', 'We sat down.')])
         self.execute('annotation', scope='all', limit=1)
         directory = stage_directory(self.work, 'annotation')
-        config_hash = file_hash(directory / 'config.json')
-        saved_event = events(directory / 'attempts.jsonl')[0]
-        actual_hash = file_hash
+        configuration = (directory / 'config.json').read_bytes()
+        first_event = events(directory / 'attempts.jsonl')[0]
 
-        def changed_hash(path):
-            return ('changed-helper-implementation'
-                    if str(path).endswith(('/workflow.py', '/prompts.py')) else actual_hash(path))
+        def data_hash(path):
+            self.assertNotEqual(Path(path).suffix, '.py')
+            return file_hash(path)
 
-        with patch('parapv.workflow.file_hash', side_effect=changed_hash):
+        with patch('parapv.workflow.file_hash', side_effect=data_hash):
             preview = execute(self.work, 'annotation', scope='all', limit=2)
-            self.assertTrue(preview['resumed_with_implementation_change'])
             self.assertEqual(preview['selected_pending_count'], 1)
             report = self.execute('annotation', scope='all', limit=2)
         self.assertEqual(report['annotated'], 2)
-        self.assertEqual(report['selected_pending_count'], 0)
         self.assertEqual(len(self.judge.annotation_calls), 2)
-        self.assertEqual(file_hash(directory / 'config.json'), config_hash)
+        self.assertEqual((directory / 'config.json').read_bytes(), configuration)
         log = events(directory / 'attempts.jsonl')
-        self.assertEqual(log[0], saved_event)
+        self.assertEqual(log[0], first_event)
         self.assertEqual(log[0]['configuration_sha256'], log[1]['configuration_sha256'])
-        self.assertEqual(log[1]['implementation_sha256']['workflow.py'], 'changed-helper-implementation')
-        self.assertEqual(log[1]['implementation_sha256']['prompts.py'], 'changed-helper-implementation')
-        self.assertEqual(events(directory / 'scopes.jsonl')[-1]['implementation_sha256']['workflow.py'],
-                         'changed-helper-implementation')
 
-    def test_resume_still_rejects_adapter_or_saved_payload_changes(self):
+    def test_resume_rejects_changed_saved_payload(self):
         self.execute('annotation')
-        actual_hash = file_hash
-
-        def changed_adapter(path):
-            return 'changed-adapter' if str(path).endswith('/clients.py') else actual_hash(path)
-
-        with patch('parapv.workflow.file_hash', side_effect=changed_adapter), \
-                self.assertRaisesRegex(ValueError, 'incompatible configuration'):
-            self.execute('annotation')
         original_payload = annotation_payload
 
         def changed_payload(source, mode):
@@ -299,7 +285,7 @@ class AnnotationModeTests(unittest.TestCase):
 
     def test_materialize_selects_one_mode_and_counts_costs_for_both(self):
         row = fixtures.source()
-        self.make_pool([row], [fixtures.reference(row)])
+        self.make_pool([row])
         self.judge.annotations = [
             {'class': 'verb_particle', 'confidence': .9, 'usage': {'input_tokens': 600}},
             {'class': 'verb_preposition', 'confidence': .8, 'usage': {'input_tokens': 500}},

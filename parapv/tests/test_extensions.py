@@ -116,7 +116,7 @@ class PureReportTests(unittest.TestCase):
         self.assertIsNone(result['selected_option_probability'])
 
     def test_distribution_denominators_and_per_dataset(self):
-        pool, _ = build_sources({'paws': [fixtures.source(f'a:train:{i}', f'{i} sat down.') for i in range(6)]}, {})
+        pool = build_sources({'paws': [fixtures.source(f'a:train:{i}', f'{i} sat down.') for i in range(6)]})
         log = [{'source_id': pool[i]['source_id'], 'status': 'completed', 'source_pv_annotation': {'class': label}}
                for i, label in enumerate(('verb_particle', 'verb_preposition', 'other', 'unclear'))]
         log += [{'source_id': pool[4]['source_id'], 'status': 'judge_error'}]

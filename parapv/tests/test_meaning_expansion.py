@@ -2,7 +2,7 @@ import copy
 from pathlib import Path
 import unittest
 from unittest.mock import patch
-from parapv import meaning_expansion as expansion, meaning_pilot as pilot
+from parapv.experiments import meaning_expansion as expansion, meaning as pilot
 from parapv.io import digest, events, file_hash, read_json, write_json
 from parapv.tests import test_meaning_pilot as fixtures
 

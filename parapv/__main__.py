@@ -6,28 +6,28 @@ import json
 import sys
 from pathlib import Path
 
-from .annotation import ANNOTATION_MODES, DEFAULT_ANNOTATION_MODE
-from .clients import JEV_MODEL, load_env
-from .batch import execute as execute_batch
-from .batch_materialize import materialize
-from .pilot import STYLES, execute_pilot
-from .prepare import ROOT, prepare
-from .progress import ProgressLogger
-from .workflow import execute as execute_legacy
+from parapv.pipeline.annotation import ANNOTATION_MODES, DEFAULT_ANNOTATION_MODE
+from parapv.pipeline.clients import JEV_MODEL, load_env
+from parapv.pipeline.batch import execute as execute_batch
+from parapv.dataset.batch_materialize import materialize
+from parapv.pipeline.prompts import STYLES
+from parapv.dataset.prepare import ROOT, prepare
+from parapv.tools.progress import ProgressLogger
+from parapv.pipeline.workflow import execute as execute_annotation
 
 
 def execute(work, stage, **options):
-    return (execute_legacy if stage == 'annotation' else execute_batch)(work, stage, **options)
+    return (execute_annotation if stage == 'annotation' else execute_batch)(work, stage, **options)
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     sub = parser.add_subparsers(dest='command', required=True)
-    for name in ('prepare', 'generate', 'annotate', 'materialize', 'pilot'):
+    for name in ('prepare', 'generate', 'annotate', 'materialize'):
         command = sub.add_parser(name)
-        command.add_argument('--work-dir', type=Path, default=ROOT / 'parapv/data',
+        command.add_argument('--work-dir', type=Path, default=ROOT / 'parapv/output',
                              help='Independent snapshot, logs, and exports directory')
-        if name in ('generate', 'materialize', 'pilot'):
+        if name in ('generate', 'materialize'):
             command.add_argument('--prompt-mode', choices=('basic', 'pv-span', 'both'),
                                  default='both')
         if name == 'generate':
@@ -43,17 +43,6 @@ def main(argv=None):
         if name == 'annotate':
             command.add_argument('--limit', type=int, default=None,
                                  help='Use the first N sources in the selected scope; saved work still counts')
-        if name == 'pilot':
-            command.add_argument('--pilot-name', default='prompt-grid', help='Separate experiment directory label')
-            command.add_argument('--limit', type=int, default=50, help='Total paired sources across datasets')
-            command.add_argument('--shots', nargs='+', type=int, default=[0, 1, 5])
-            command.add_argument('--styles', nargs='+', choices=STYLES, default=list(STYLES))
-            command.add_argument('--seed', type=int, default=42, help='Deterministic demonstration selection seed')
-            action = command.add_mutually_exclusive_group()
-            action.add_argument('--run', action='store_true', help='Execute paid pilot calls; otherwise preview')
-            action.add_argument('--report-only', action='store_true', help='Rebuild reports from frozen saved pilot')
-            command.add_argument('--jev-model', default=JEV_MODEL)
-            command.add_argument('--jev-endpoint', default=None)
         if name in ('generate', 'annotate'):
             command.add_argument('--scope', choices=('pilot', 'all'), default='pilot')
             command.add_argument('--run', action='store_true', help='Execute paid calls; otherwise preview')
@@ -66,20 +55,6 @@ def main(argv=None):
         elif args.command == 'materialize':
             result = materialize(args.work_dir, prompt_mode=args.prompt_mode, annotation_mode=args.annotation_mode,
                                  meaning_run=args.meaning_run)
-        elif args.command == 'pilot':
-            options = dict(name=args.pilot_name, limit=args.limit, shots=tuple(args.shots), styles=tuple(args.styles),
-                           prompt_mode=args.prompt_mode, seed=args.seed,
-                           jev_model=args.jev_model, jev_endpoint=args.jev_endpoint)
-            if args.report_only:
-                result = execute_pilot(args.work_dir, report_only=True, **options)
-            elif args.run:
-                preview = execute_pilot(args.work_dir, **options)
-                progress = ProgressLogger(preview)
-                progress.start()
-                result = execute_pilot(args.work_dir, run=True, on_progress=progress, **options)
-                progress.finish(result)
-            else:
-                result = execute_pilot(args.work_dir, **options)
         else:
             load_env()
             stage = {'generate': 'generation', 'annotate': 'annotation'}[args.command]

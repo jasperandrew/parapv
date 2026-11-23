@@ -9,11 +9,12 @@ from types import SimpleNamespace
 from parapv.tests.test_parapv import use_legacy_judgment_questions
 from unittest.mock import Mock, patch
 
-from parapv import pilot, prompts
+from parapv import prompts
+from parapv.experiments import prompt_grid as pilot
 from parapv.io import digest, events, file_hash, lock, read_json, write_jsonl
 from parapv.prepare import load_prepared, prepare
 from parapv.progress import ProgressLogger
-from parapv.tests.test_parapv import FakeJudge, judgment, reference, source
+from parapv.tests.test_parapv import FakeJudge, judgment, source
 
 
 class PilotTests(unittest.TestCase):
@@ -29,14 +30,12 @@ class PilotTests(unittest.TestCase):
         self.eval = [source(f'e:train:{i}', f'Person {i} took part with {{braces}}.', 'took part', 'lemma 0')
                      for i in range(2)]
         self.pools = {}
-        pools, refs = {}, {}
+        pools = {}
         for dataset, rows in [('paws', self.demos + self.eval[:1]), ('magpie', self.eval[1:])]:
             path = self.root / f'{dataset}.jsonl'
-            rp = self.root / f'{dataset}-refs.jsonl'
             write_jsonl(path, rows)
-            write_jsonl(rp, [reference(row) for row in rows])
-            pools[dataset], refs[dataset] = path, rp
-        prepare(self.work, pools=pools, references=refs, verify_counts=False)
+            pools[dataset] = path
+        prepare(self.work, pools=pools, verify_counts=False)
         for mode in prompts.MODES:
             path = self.root / f'{mode}-demos.csv'
             with path.open('w', newline='') as f:

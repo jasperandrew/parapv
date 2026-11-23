@@ -10,7 +10,7 @@ import tempfile
 import unittest
 from unittest.mock import Mock, patch
 
-from parapv import idiomaticity_pilot as pilot
+from parapv.experiments import idiomaticity as pilot
 from parapv.clients import JEV_ENDPOINT, JEV_MODEL
 from parapv.io import digest, events, file_hash, read_json, write_bytes, write_json, write_jsonl
 

@@ -4,7 +4,8 @@ import json
 import unittest
 from unittest.mock import Mock, patch
 
-from parapv import batch, meaning_full
+from parapv import batch
+from parapv.dataset import jev_meaning
 from parapv.batch_materialize import materialize
 from parapv.dataset_export import CSV_FIELDS, DATASET_FILES, dataset_rows
 from parapv.io import events, file_hash, lock, read_json, write_json
@@ -40,7 +41,7 @@ class DatasetExportTests(unittest.TestCase):
         text = '  “They,” she said, "sat down."\r\nCafé {source_sentence}.  '
         rows = [fixtures.source('z:3', text), fixtures.source('a:1', text),
                 fixtures.source('m:2', 'Others sat down.\n')]
-        self.make_pool(rows, [fixtures.reference(rows[0], 'Historical output.')])
+        self.make_pool(rows)
         self.annotate()
         self.generator.side_effect = [(f'  Fresh {i}, "é"\r\nnext.  ', f'r{i}', None) for i in range(4)]
         self.generate()
@@ -72,19 +73,19 @@ class DatasetExportTests(unittest.TestCase):
         self.assertEqual(materialize(self.work)['final_dataset']['output_sha256'], hashes)
 
     def test_completed_meaning_run_is_joined_and_validated_before_writes(self):
-        self.make_pool([fixtures.source('a:1', 'They sat down.')], [])
+        self.make_pool([fixtures.source('a:1', 'They sat down.')])
         self.annotate()
         self.generate()
         original = materialize(self.work)['final_dataset']['output_sha256']
-        client = Mock(model=meaning_full.MODEL, endpoint=meaning_full.JEV_ENDPOINT)
-        scores = [{meaning_full.QUESTIONS[0]: .61, meaning_full.QUESTIONS[1]: .82},
-                  {meaning_full.QUESTIONS[0]: .73, meaning_full.QUESTIONS[1]: .94}]
+        client = Mock(model=jev_meaning.MODEL, endpoint=jev_meaning.JEV_ENDPOINT)
+        scores = [{jev_meaning.QUESTIONS[0]: .61, jev_meaning.QUESTIONS[1]: .82},
+                  {jev_meaning.QUESTIONS[0]: .73, jev_meaning.QUESTIONS[1]: .94}]
         client.request.side_effect = [
             {'model': client.model, 'answers': {k: {'noul': v} for k, v in score.items()}}
             for score in scores
         ]
-        meaning_full.execute(self.work, run=True, judge_factory=lambda _: client)
-        name = meaning_full.DEFAULT_NAME
+        jev_meaning.execute(self.work, run=True, judge_factory=lambda _: client)
+        name = jev_meaning.DEFAULT_NAME
         enriched = materialize(self.work, meaning_run=name)['final_dataset']['output_sha256']
         self.assertEqual(enriched['parapv.csv'], original['parapv.csv'])
         meta, = events(self.work / 'exports/parapv-metadata.jsonl')
@@ -92,10 +93,10 @@ class DatasetExportTests(unittest.TestCase):
                          dict(zip(('basic_probabilities', 'pv_probabilities'), scores)))
         self.assertEqual(materialize(self.work, meaning_run=name)['final_dataset']['output_sha256'], enriched)
 
-        directory = self.work / 'jev-pilots' / name
-        config, pairs, config_hash = meaning_full.load_snapshot(directory / 'snapshot.json')
+        directory = self.work / 'meaning-runs' / name
+        config, pairs, config_hash = jev_meaning.load_snapshot(directory / 'snapshot.json')
         pairs[0]['reference_sentence'] += ' changed'
-        with patch.object(meaning_full, 'load_snapshot', return_value=(config, pairs, config_hash)):
+        with patch.object(jev_meaning, 'load_snapshot', return_value=(config, pairs, config_hash)):
             with self.assertRaisesRegex(ValueError, 'do not match'):
                 materialize(self.work, meaning_run=name)
         log = directory / 'attempts.jsonl'
@@ -129,9 +130,9 @@ class DatasetExportTests(unittest.TestCase):
         self.assertFalse((self.work / 'exports/parapv.csv').exists())
         self.assertEqual(materialize(self.work)['final_dataset']['rows'], 1)
 
-    def test_generation_error_never_falls_back_to_import(self):
+    def test_generation_error_blocks_paired_export_until_resume(self):
         source = fixtures.source()
-        self.make_pool([source], [fixtures.reference(source, 'Historical output.')])
+        self.make_pool([source])
         self.annotate()
         self.generator.side_effect = [RuntimeError('offline'), ('Targeted output.', 'pv', None)]
         self.generate()

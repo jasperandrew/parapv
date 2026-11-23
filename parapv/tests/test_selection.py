@@ -3,7 +3,7 @@ import copy
 import unittest
 from unittest.mock import patch
 
-from parapv import pilot
+from parapv.experiments import prompt_grid as pilot
 from parapv.io import events, file_hash, read_json, write_json, write_jsonl
 from parapv.batch_materialize import materialize
 from parapv.prepare import load_prepared
@@ -19,7 +19,7 @@ class SelectionTests(unittest.TestCase):
     def setUp(self):
         fixtures.WorkflowTests.setUp(self)
         self.rows = [fixtures.source(f's:train:{i}', f'Person {i} sat down.') for i in range(8)]
-        self.make_pool(self.rows, [fixtures.reference(self.rows[i]) for i in (0, 2)])
+        self.make_pool(self.rows)
         labels = [('verb_particle', .95), ('verb_particle', .70), ('verb_particle', .69),
                   ('verb_preposition', .99), ('other', .99), ('unclear', .99),
                   ('verb_particle', None), ('other', .20)]
@@ -58,7 +58,7 @@ class SelectionTests(unittest.TestCase):
         report = export(self.work)
         for mode in ('basic', 'pv-span'):
             self.assertEqual(report['variants'][mode]['references'], 2)
-            self.assertEqual(report['variants'][mode]['imported_references'], 0)
+
             self.assertEqual(report['costs']['full_workflow_forecast']['variants'][mode]['eligible_sources'], 2)
         self.assertEqual(len(events(self.work / 'exports/generation-excluded.jsonl')), 6)
 
@@ -116,7 +116,7 @@ class SelectionTests(unittest.TestCase):
     def test_new_experiment_samples_use_same_generation_rule(self):
         row = next(s for s in self.sources if s['source_sentence'] == self.rows[2]['source_sentence'])
         demo = {**row, 'reference_sentence': 'Example paraphrase.', 'record_id': 'demo'}
-        with patch('parapv.pilot.demo_pools', return_value=({'basic': [demo], 'pv-span': [demo]}, {})):
+        with patch('parapv.experiments.prompt_grid.demo_pools', return_value=({'basic': [demo], 'pv-span': [demo]}, {})):
             config, selected = pilot.configuration(self.work, limit=2, shots=(0,), styles=('normal',))
         self.assertEqual(len(selected), 2)
         self.assertEqual(config['generation_selection']['policy']['min_confidence'], .7)
