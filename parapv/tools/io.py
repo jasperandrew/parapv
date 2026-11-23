@@ -40,6 +40,11 @@ def write_jsonl(path, rows):
     write_bytes(path, ''.join(json.dumps(row, ensure_ascii=False, sort_keys=True) + '\n' for row in rows).encode())
 
 
+def read_jsonl(path):
+    with Path(path).open(encoding='utf-8') as handle:
+        return [json.loads(line) for line in handle if line.strip()]
+
+
 def read_json(path):
     return json.loads(Path(path).read_text(encoding='utf-8'))
 

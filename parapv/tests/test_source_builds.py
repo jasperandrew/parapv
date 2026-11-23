@@ -11,9 +11,6 @@ from parapv.dataset import prepare as grouped_prepare
 from parapv.dataset.jev_meaning import run_directory
 from parapv.sources import __main__ as sources_cli
 from parapv.sources.integration_io import write_jsonl
-from parapv.sources.source_references import (
-    materialize_run, run_configuration,
-)
 
 
 class SourceBuildTests(unittest.TestCase):
@@ -32,52 +29,47 @@ class SourceBuildTests(unittest.TestCase):
             self.assertEqual(pools['paws'], root / 'parapv/data/pools/paws.jsonl')
             self.assertEqual(set(pools), set(prepare.DATASETS))
 
-    def test_external_previews_follow_the_two_candidate_chains(self):
+    def test_missing_inputs_and_retired_commands(self):
+        with contextlib.redirect_stderr(io.StringIO()):
+            for corpus in ('paws', 'magpie', 'tu-roth', 'paraamr', 'parasci'):
+                with self.subTest(corpus=corpus), tempfile.TemporaryDirectory() as directory:
+                    output = Path(directory) / 'output'
+                    with self.assertRaises(SystemExit) as error:
+                        sources_cli.main([f'prepare-{corpus}', str(Path(directory) / 'missing'),
+                                          '--out-dir', str(output)])
+                    self.assertNotEqual(error.exception.code, 0)
+                    self.assertFalse(output.exists())
+            for stage in ('curate-paws', 'curate-external', 'filter-source-pvs', 'prepare-external',
+                          'validate-paws', 'repair-paws', 'generate-references', 'materialize-references'):
+                with self.subTest(stage=stage), self.assertRaises(SystemExit) as error:
+                    sources_cli.main([stage, '--help'])
+                self.assertEqual(error.exception.code, 2)
+
+    def test_external_preview_reports_raw_inputs_and_saved_selection(self):
         with tempfile.TemporaryDirectory() as directory:
-            scan = Path(directory) / 'scan'
-            selected = scan / 'source-only/lowest-perplexity'
+            root = Path(directory)
+            raw = root / 'ParaAMR_small.json'
+            raw.touch()
+            build = root / 'build'
+            scan = build / 'curation'
             base = dict(src_id=1, source_line=1, pv='give up',
                         sentence1='They gave up.', sentence2='They quit.',
                         sentence1_vpcs=['give up'], sentence2_vpcs=[])
-            write_jsonl(selected / 'paraamr-pvs.jsonl', [
-                dict(base, src_set='paraamr_small', src_split='all',
-                     perplexity=10, paraphrase_index=1),
-            ])
-            write_jsonl(scan / 'parasci-pvs.jsonl', [
-                dict(base, src_set='parasci_acl', src_split='train',
-                     sentence1='They quit.', sentence2='They gave up.',
-                     sentence1_vpcs=[], sentence2_vpcs=['give up']),
-            ])
-            reports = []
-            for corpus in ('paraamr', 'parasci'):
-                with contextlib.redirect_stdout(io.StringIO()) as output:
-                    sources_cli.main(['prepare-external', '--corpus', corpus,
-                                      '--scan-dir', str(scan), '--preview'])
-                reports.append(json.loads(output.getvalue()))
-            self.assertEqual([report['reversed_pairs'] for report in reports], [0, 1])
-            self.assertEqual(Path(reports[0]['input']).parent, selected)
-            self.assertEqual(Path(reports[1]['input']).parent, scan)
-
-    def test_reference_materialization_uses_frozen_configuration(self):
-        with tempfile.TemporaryDirectory() as directory:
-            root = Path(directory)
-            source, output = root / 'pool.jsonl', root / 'final.jsonl'
-            write_jsonl(source, [dict(record_id='magpie:all:1', dataset_source='magpie',
-                                      source_sentence='They gave up.', target_pv='gave up',
-                                      target_pv_lemma='give up')])
-            run = root / 'run'
-            run.mkdir()
-            saved_path = run / 'run-config.json'
-            current = run_configuration(source)
-            saved = {**current, 'implementation_sha256': {'source_references.py': 'old'}}
-            saved_path.write_text(json.dumps(saved))
-            before = saved_path.read_bytes()
-            result = materialize_run(source, run, output, root / 'pending.jsonl')
-            self.assertEqual(result['unresolved'], 1)
-            self.assertEqual(saved_path.read_bytes(), before)
-            write_jsonl(source, [])
-            with self.assertRaisesRegex(ValueError, 'does not match'):
-                materialize_run(source, run, output, root / 'pending.jsonl')
+            selected = dict(base, src_set='paraamr_small', src_split='all',
+                            perplexity=10, paraphrase_index=1)
+            args = ['prepare-paraamr', str(raw), '--out-dir', str(build), '--preview']
+            with contextlib.redirect_stdout(io.StringIO()) as output:
+                sources_cli.main(args)
+            self.assertEqual(json.loads(output.getvalue())['raw_inputs'], [str(raw)])
+            self.assertFalse(build.exists())
+            write_jsonl(scan / 'paraamr-pvs.jsonl', [selected, dict(selected, src_id=2)])
+            write_jsonl(scan / 'lowest-perplexity/paraamr-pvs.jsonl', [selected])
+            with contextlib.redirect_stdout(io.StringIO()) as output:
+                sources_cli.main(args)
+            report = json.loads(output.getvalue())
+            self.assertEqual(report['scan_candidate_count'], 2)
+            self.assertEqual(report['candidate_source_count'], 1)
+            self.assertEqual(report['reversed_pairs'], 0)
 
     def test_full_meaning_run_lookup(self):
         with tempfile.TemporaryDirectory() as directory:

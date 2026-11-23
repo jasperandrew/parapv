@@ -4,7 +4,6 @@ from __future__ import annotations
 import contextlib
 import fcntl
 import json
-import os
 from pathlib import Path
 
 
@@ -43,36 +42,3 @@ def directory_lock(directory: Path):
         except BlockingIOError as exc:
             raise ValueError(f'another process is using {directory}') from exc
         yield
-
-
-def append_event(path: Path, row: dict) -> None:
-    # Persist each candidate before validation, including on interruption.
-    with path.open('a', encoding='utf-8') as handle:
-        handle.write(json.dumps(row, ensure_ascii=False) + '\n')
-        handle.flush()
-        os.fsync(handle.fileno())
-
-
-def read_events(path: Path, *, recover=False) -> list[dict]:
-    if not path.exists():
-        return []
-    data = path.read_bytes()
-    rows = []
-    offset = 0
-    for line in data.splitlines(keepends=True):
-        try:
-            row = json.loads(line)
-        except (ValueError, UnicodeDecodeError):
-            if recover and offset + len(line) == len(data) and not line.endswith(b'\n'):
-                # Archive a torn final write before truncating only that fragment.
-                path.with_suffix('.interrupted-tail').write_bytes(line)
-                with path.open('r+b') as handle:
-                    handle.truncate(offset)
-                break
-            raise ValueError(f'invalid event log at byte {offset}: {path}') from None
-        rows.append(row)
-        offset += len(line)
-    if recover and data and not data.endswith(b'\n') and offset == len(data):
-        with path.open('ab') as handle:
-            handle.write(b'\n')
-    return rows

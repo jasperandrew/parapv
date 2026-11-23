@@ -11,7 +11,7 @@ DATASET_FILES = ('parapv.csv', 'parapv-metadata.jsonl', 'parapv-factsheet.md')
 CORPORA = {
     'paws': 'PAWS: saved PV-oriented source sentences from paraphrase pairs.',
     'magpie': 'MAGPIE: saved sources with a syntactic PV selected inside the annotated expression.',
-    'tu_roth_2012': 'Tu & Roth (2012): supplied positive PV instances, cross-checked against lexcomp annotations.',
+    'tu_roth_2012': 'Tu & Roth (2012): positive PV instances with targets and lemmas supplied in the release.',
     'paraamr': 'ParaAMR: saved source-only, lowest-perplexity selections.',
     'parasci': 'ParaSCI: saved candidates oriented with the selected PV side as the source.',
 }

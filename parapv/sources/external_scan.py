@@ -2,31 +2,22 @@
 """Scan local ParaAMR/ParaSCI with the PAWS Stanza VPC curation rule."""
 from __future__ import annotations
 
-import argparse
 from collections import Counter
-import hashlib
 from itertools import islice, zip_longest
 import json
 from pathlib import Path
-from .paths import BUILD, RAW
-import sys
 
-from .pv_parsing import build_stanza_pipeline, parse_unique_texts, select_pair_pv
+from parapv.tools.io import events, file_hash
 
-
-def sha256(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open('rb') as handle:
-        for block in iter(lambda: handle.read(1024 * 1024), b''):
-            digest.update(block)
-    return digest.hexdigest()
+from .integration_io import bind_manifest, write_json
+from .pv_parsing import parse_unique_texts, select_pair_pv
 
 
-def input_files(data_dir: Path, corpus: str) -> list[Path]:
+def input_files(raw_input: Path, corpus: str) -> list[Path]:
     if corpus == 'paraamr':
-        files = [data_dir / 'ParaAMR_small.json']
+        files = [raw_input]
     else:
-        files = [data_dir / 'ParaSCI' / 'Data' / subset / split / f'{split}.{suffix}'
+        files = [raw_input / 'Data' / subset / split / f'{split}.{suffix}'
                  for subset in ('ParaSCI-ACL', 'ParaSCI-arXiv')
                  for split in ('train', 'val', 'test') for suffix in ('src', 'tgt')]
     for path in files:
@@ -41,9 +32,9 @@ def text(value, location: str) -> str:
     return value
 
 
-def iter_pairs(data_dir: Path, corpus: str):
+def iter_pairs(raw_input: Path, corpus: str):
     """Preserve release direction; IDs are deterministic in original file order."""
-    files = input_files(data_dir, corpus)
+    files = input_files(raw_input, corpus)
     if corpus == 'paraamr':
         pair_id = 0
         with files[0].open(encoding='utf-8') as handle:
@@ -77,45 +68,44 @@ def iter_pairs(data_dir: Path, corpus: str):
                     }
 
 
-def scan(data_dir: Path, corpus: str, out_dir: Path, batch_size: int, *, use_gpu=True):
+def scan(raw_input: Path, corpus: str, out_dir: Path, batch_size: int, *, parser_config, pipeline_factory):
     """Append candidates, resuming each split after its highest written pair ID."""
     if batch_size < 1:
         raise ValueError('batch_size must be positive')
-    files = input_files(data_dir, corpus)
+    files = input_files(raw_input, corpus)
     out_dir.mkdir(parents=True, exist_ok=True)
     output = out_dir / f'{corpus}-pvs.jsonl'
     manifest_path = out_dir / f'{corpus}-manifest.json'
     provenance = {
         'corpus': corpus,
-        'inputs': [{'path': str(p.resolve()), 'sha256': sha256(p)} for p in files],
+        'inputs': [{'path': str(p.resolve()), 'sha256': file_hash(p)} for p in files],
+        'parser_config': parser_config,
         'criterion': 'PAWS: at least one VPC, no shared VPC; first distinct VPC',
         'status': 'unvalidated candidate pairs; no human paraphrase labels',
     }
-    if manifest_path.exists():
-        saved = json.loads(manifest_path.read_text(encoding='utf-8'))
-        if saved != provenance:
-            raise ValueError('Inputs or selection settings changed; use a new output directory')
-    elif output.exists() and output.stat().st_size:
+    summary_path = out_dir / f'{corpus}-summary.json'
+    if not manifest_path.exists() and output.exists():
         raise ValueError('Existing output has no manifest; use a new output directory')
-    else:
-        manifest_path.write_text(json.dumps(provenance, indent=2) + '\n', encoding='utf-8')
+    bind_manifest(manifest_path, provenance)
+    if summary_path.exists():
+        summary = json.loads(summary_path.read_text(encoding='utf-8'))
+        if not output.is_file() or file_hash(output) != summary['candidate_sha256']:
+            raise ValueError(f'Completed candidate scan has changed: {output}')
+        return summary
 
     resume = {}
-    if output.exists():
-        with output.open(encoding='utf-8') as handle:
-            for line in handle:
-                row = json.loads(line)
-                key = (row['src_set'], row['src_split'])
-                resume[key] = max(resume.get(key, 0), row['src_id'])
+    for row in events(output, recover=True):
+        key = (row['src_set'], row['src_split'])
+        resume[key] = max(resume.get(key, 0), row['src_id'])
 
     print(f'{corpus}: counting input pairs (no parsing)...', flush=True)
-    total_pairs = sum(1 for _ in iter_pairs(data_dir, corpus))
+    total_pairs = sum(1 for _ in iter_pairs(raw_input, corpus))
     print(f'{corpus}: {total_pairs:,} input pairs', flush=True)
     nlp = None
     cache = {}
     scanned = Counter()
     skipped = new_candidates = 0
-    pairs = iter(iter_pairs(data_dir, corpus))
+    pairs = iter(iter_pairs(raw_input, corpus))
     with output.open('a', encoding='utf-8') as handle:
         while batch := list(islice(pairs, batch_size)):
             for row in batch:
@@ -125,7 +115,7 @@ def scan(data_dir: Path, corpus: str, out_dir: Path, batch_size: int, *, use_gpu
             skipped += len(batch) - len(pending)
             if pending:
                 if nlp is None:
-                    nlp = build_stanza_pipeline(use_gpu=use_gpu, local_only=True)
+                    nlp = pipeline_factory()
                     print(f'{corpus}: Stanza device: {nlp.device}', flush=True)
                 texts = [row[field] for row in pending for field in ('sentence1', 'sentence2')]
                 parse_unique_texts(nlp, texts, batch_size * 2, cache=cache)
@@ -154,6 +144,7 @@ def scan(data_dir: Path, corpus: str, out_dir: Path, batch_size: int, *, use_gpu
             pvs[row['pv']] += 1
             source_records.add((row['src_set'], row['src_split'], row['source_line']))
     summary = {
+        'candidate_sha256': file_hash(output),
         'input_pairs': sum(scanned.values()), 'input_pairs_by_split': dict(scanned),
         'candidate_pairs': sum(counts.values()), 'candidate_pairs_by_split': dict(counts),
         'source_records_with_candidates': len(source_records), 'distinct_selected_pvs': len(pvs),
@@ -161,27 +152,6 @@ def scan(data_dir: Path, corpus: str, out_dir: Path, batch_size: int, *, use_gpu
         'note': 'Selected-PV counts, not exhaustive VPC frequency. ParaAMR references share sources. '
                 'Candidates may have a VPC only in sentence2. No semantic validation performed.',
     }
-    (out_dir / f'{corpus}-summary.json').write_text(json.dumps(summary, indent=2) + '\n', encoding='utf-8')
+    write_json(summary_path, summary)
     print(f'{corpus}: {summary["candidate_pairs"]:,} candidates, {len(pvs):,} selected PVs -> {output}')
     return summary
-
-
-def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--corpus', choices=('paraamr', 'parasci', 'all'), default='all')
-    parser.add_argument('--data-dir', type=Path, default=RAW)
-    parser.add_argument('--out-dir', type=Path, default=BUILD / 'external-pv-scan')
-    parser.add_argument('--batch-size', type=int, default=128)
-    parser.add_argument('--cpu', action='store_true')
-    args = parser.parse_args(argv)
-    if args.batch_size < 1:
-        parser.error('--batch-size must be positive')
-    try:
-        for corpus in (('paraamr', 'parasci') if args.corpus == 'all' else (args.corpus,)):
-            scan(args.data_dir, corpus, args.out_dir, args.batch_size, use_gpu=not args.cpu)
-    except (ValueError, KeyError, json.JSONDecodeError) as exc:
-        parser.exit(1, f'{exc}\n')
-
-
-if __name__ == '__main__':
-    main()

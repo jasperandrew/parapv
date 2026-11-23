@@ -33,9 +33,6 @@ def released_strata(dataset, row):
     if dataset == 'tu_roth_2012':
         info = provenance.get('additional_information', {})
         result = {f'fold_{i}': split for i, split in enumerate(info.get('five_folds', []))}
-        lexcomp = provenance.get('lexcomp', {}).get('file')
-        if lexcomp:
-            result['lexcomp'] = lexcomp
         return result or {'all': 'all'}
     annotation = provenance.get('annotation', {})
     return {annotation.get('src_set', dataset): annotation.get('src_split', 'all')}
@@ -84,6 +81,8 @@ def pilot_ids(sources, *, size=100):
             for contribution in source['contributions']:
                 if contribution['dataset'] == dataset:
                     for subset, split in contribution['released_strata'].items():
+                        if dataset == 'tu_roth_2012' and subset == 'lexcomp':
+                            continue
                         strata[subset, split][source['source_id']] = source
         queues = [deque(sorted(group, key=lambda sid: digest([SEED, dataset, key, sid])))
                   for key, group in sorted(strata.items())]

@@ -1,12 +1,12 @@
 #!/usr/bin/env python3
 """Filter saved external scan results; never reparse corpus sentences."""
-import argparse
 from collections import Counter
 import hashlib
 import json
 import math
 from pathlib import Path
-from .paths import BUILD
+
+from .integration_io import write_json, write_text
 
 
 def filter_results(input_dir: Path, out_dir: Path, corpus: str, *, lowest_perplexity=False):
@@ -42,13 +42,12 @@ def filter_results(input_dir: Path, out_dir: Path, corpus: str, *, lowest_perple
                 retained.append(line)
     if lowest_perplexity:
         retained = [value[1] for value in best.values()]
-    with output.open('w', encoding='utf-8') as target:
-        for line in retained:
-            row = json.loads(line)
-            target.write(line.decode('utf-8'))
-            counts[f'{row["src_set"]}:{row["src_split"]}'] += 1
-            pvs[row['pv']] += 1
-            sources.add((row['src_set'], row['src_split'], row['source_line']))
+    for line in retained:
+        row = json.loads(line)
+        counts[f'{row["src_set"]}:{row["src_split"]}'] += 1
+        pvs[row['pv']] += 1
+        sources.add((row['src_set'], row['src_split'], row['source_line']))
+    write_text(output, b''.join(retained).decode('utf-8'))
     summary_path = input_dir / f'{corpus}-summary.json'
     original = json.loads(summary_path.read_text(encoding='utf-8')) if summary_path.exists() else {}
     summary = {
@@ -66,35 +65,14 @@ def filter_results(input_dir: Path, out_dir: Path, corpus: str, *, lowest_perple
                    'ties keep the first input pair. ' if lowest_perplexity else '')
                 + 'No parsing or semantic validation performed.',
     }
-    (out_dir / f'{corpus}-summary.json').write_text(json.dumps(summary, indent=2) + '\n', encoding='utf-8')
+    write_json(out_dir / f'{corpus}-summary.json', summary)
     manifest = {
         'operation': 'filter saved candidates where pv is in sentence1_vpcs',
         'input': str(source.resolve()), 'input_sha256': digest.hexdigest(),
         'lowest_perplexity_per_source': lowest_perplexity,
         'tie_break': 'first pair in input order' if lowest_perplexity else None,
     }
-    (out_dir / f'{corpus}-manifest.json').write_text(json.dumps(manifest, indent=2) + '\n', encoding='utf-8')
+    write_json(out_dir / f'{corpus}-manifest.json', manifest)
     print(f'{corpus}: retained {summary["candidate_pairs"]:,}/{total:,} pairs; '
           f'{len(sources):,} source records; {len(pvs):,} distinct selected PVs')
     return summary
-
-
-def main(argv=None):
-    default_input = BUILD / 'external-pv-scan'
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--input-dir', type=Path, default=default_input)
-    parser.add_argument('--out-dir', type=Path)
-    parser.add_argument('--corpus', choices=('paraamr', 'parasci', 'all'), default='all')
-    parser.add_argument('--lowest-perplexity-per-source', action='store_true',
-                        help='ParaAMR only: keep the lowest-perplexity eligible pair per source record')
-    args = parser.parse_args(argv)
-    if args.lowest_perplexity_per_source and args.corpus != 'paraamr':
-        parser.error('--lowest-perplexity-per-source requires --corpus paraamr')
-    out_dir = args.out_dir or args.input_dir / ('lowest-perplexity' if args.lowest_perplexity_per_source else 'source-only')
-    for corpus in (('paraamr', 'parasci') if args.corpus == 'all' else (args.corpus,)):
-        filter_results(args.input_dir, out_dir, corpus,
-                       lowest_perplexity=args.lowest_perplexity_per_source)
-
-
-if __name__ == '__main__':
-    main()

@@ -1,25 +1,20 @@
 #!/usr/bin/env python3
-"""Prepare Tu & Roth PVC offline, or explicitly fetch its lexcomp annotations."""
+"""Prepare Tu & Roth PVC positives from the local release JSONL."""
 import argparse
 import json
-import sys
 from pathlib import Path
-from .paths import BUILD, RAW
+from .paths import BUILD
 
-from .tu_roth_prepare import fetch_annotations, prepare_tu_roth
+from .tu_roth_prepare import prepare_tu_roth
 
 
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--input', type=Path, default=RAW / 'tu-and-roth-2012.jsonl')
-    parser.add_argument('--annotations-dir', type=Path, default=RAW / 'lexcomp-vpc')
+    parser.add_argument('input', type=Path, help='Tu & Roth release JSONL')
     parser.add_argument('--out-dir', type=Path, default=BUILD / 'tu-roth-prepared')
-    parser.add_argument('--fetch-annotations', action='store_true',
-                        help='Only download/cache lexcomp annotations; do not prepare the corpus')
     args = parser.parse_args(argv)
     try:
-        report = (fetch_annotations(args.annotations_dir) if args.fetch_annotations else
-                  prepare_tu_roth(args.input, args.annotations_dir, args.out_dir))
+        report = prepare_tu_roth(args.input, args.out_dir)
     except (ValueError, OSError) as exc:
         parser.exit(1, f'{exc}\n')
     print(json.dumps(report, indent=2))

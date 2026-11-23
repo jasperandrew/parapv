@@ -1,9 +1,10 @@
-"""Run one of the curated input build stages."""
+"""Build ParaPV source pools and review prompt-grid demonstrations."""
 import argparse
 from importlib import import_module
 import sys
 
-STAGES = ('curate-paws', 'curate-external', 'filter-source-pvs', 'prepare-paws', 'review-demos', 'validate-paws', 'repair-paws', 'prepare-external', 'prepare-magpie', 'prepare-tu-roth', 'generate-references', 'materialize-references')
+STAGES = ('prepare-paws', 'prepare-magpie', 'prepare-tu-roth', 'prepare-paraamr',
+          'prepare-parasci', 'review-demos')
 
 def main(argv=None):
     argv = sys.argv[1:] if argv is None else argv

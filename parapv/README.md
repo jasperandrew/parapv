@@ -14,8 +14,6 @@ files under `parapv/data/`:
 | `pools/` | `paws.jsonl`, `magpie.jsonl`, `tu_roth_2012.jsonl`, `paraamr.jsonl`, `parasci.jsonl` |
 | `demos/` (prompt-grid experiment only) | `target-unspecified-final-demos.csv`, `target-specified-final-demos.csv` |
 
-Run `python -m parapv.sources --help` for the source-building commands.
-
 ```bash
 python -m parapv prepare
 python -m parapv annotate --scope all
@@ -32,6 +30,25 @@ Preparation, logs, and exports default to `parapv/output/`. Pass the same
 `--work-dir PATH` to each command to keep a separate run. Annotation and
 generation default to `--scope pilot`; use `--scope all` for the full pool or
 `--limit N` for a smaller run. Generation defaults to both prompt modes.
+
+## Build source pools
+
+Run one command per raw corpus from the repository root.
+
+```bash
+python -m parapv.sources prepare-paws sources/paws
+python -m parapv.sources prepare-magpie sources/magpie-corpus
+python -m parapv.sources prepare-tu-roth sources/tu-and-roth-2012.jsonl
+python -m parapv.sources prepare-paraamr sources/ParaAMR_small.json
+python -m parapv.sources prepare-parasci sources/ParaSCI
+```
+
+Each command writes `sources.jsonl` to its own build directory under
+`parapv/output/source-builds/`. Use `--out-dir` to choose a directory and
+manually promote reviewed outputs to the pool filenames above. The parsing
+builders use local Stanza models and support `--cpu` and explicit
+`--download-models`. PAWS supports `--set` to select a Parquet configuration. ParaAMR and
+ParaSCI support `--preview` to list input files and saved candidate counts.
 
 ## Export and score meaning
 

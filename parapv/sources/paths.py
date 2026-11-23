@@ -1,4 +1,3 @@
-from parapv.tools.paths import OUTPUT, PACKAGE
+from parapv.tools.paths import OUTPUT
 
 BUILD = OUTPUT / "source-builds"
-RAW = PACKAGE.parent / "other-data"

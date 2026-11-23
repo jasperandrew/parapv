@@ -164,3 +164,30 @@ def parse_unique_texts(
         if on_batch:
             on_batch(min(start + len(batch), total), total)
     return parsed
+
+
+def parser_fingerprint(*, cpu: bool, download_models: bool) -> dict:
+    import importlib.metadata
+    from pathlib import Path
+
+    from stanza.resources.common import DEFAULT_MODEL_DIR
+
+    from parapv.tools.io import file_hash
+
+    if download_models:
+        import stanza
+
+        stanza.download('en', processors='tokenize,pos,lemma,depparse', verbose=False)
+    model_dir = Path(DEFAULT_MODEL_DIR)
+    # Hash resources metadata and all English model artifacts, including
+    # pretrains/charLM dependencies chosen by Stanza's default packages.
+    files = sorted([path for path in (model_dir / 'en').rglob('*') if path.is_file()])
+    resources = model_dir / 'resources.json'
+    if resources.exists():
+        files.append(resources)
+    if not files:
+        raise ValueError('no Stanza English models found; use --download-models once')
+    return {'stanza_version': importlib.metadata.version('stanza'),
+            'processors': 'tokenize,pos,lemma,depparse', 'lang': 'en', 'use_gpu': not cpu,
+            'model_dir': str(model_dir.resolve()),
+            'model_sha256': {str(path.relative_to(model_dir)): file_hash(path) for path in files}}

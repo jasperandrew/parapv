@@ -7,7 +7,7 @@ from collections import Counter, defaultdict
 from pathlib import Path
 
 from .integration_io import bind_manifest, digest, directory_lock, write_json, write_jsonl
-from .paws_judge import read_jsonl, source_file_sha256
+from parapv.tools.io import file_hash, read_jsonl
 from .pv_parsing import extract_sentence_vpc_spans
 
 
@@ -137,8 +137,8 @@ def prepare_magpie(random_path: Path, typebased_path: Path, out_dir: Path, *,
                                           'sources.jsonl', 'selection-diagnostics.jsonl', 'parses.sqlite3')}
     if {random_path.resolve(), typebased_path.resolve()} & {path.resolve() for path in outputs}:
         raise ValueError('preparation outputs must not overwrite inputs')
-    inputs = {'random': source_file_sha256(random_path),
-              'typebased': source_file_sha256(typebased_path)}
+    inputs = {'random': file_hash(random_path),
+              'typebased': file_hash(typebased_path)}
     expected = {'kind': 'magpie-preparation-v1', 'input_sha256': inputs,
                 'parser_config': parser_config, 'batch_size': batch_size,
                 'selection_policy': SELECTION_POLICY,
@@ -221,6 +221,6 @@ def prepare_magpie(random_path: Path, typebased_path: Path, out_dir: Path, *,
         write_json(out_dir / 'coverage.json', report)
         write_json(out_dir / 'manifest.json', {
             **expected, 'coverage': report,
-            'output_sha256': {name: source_file_sha256(out_dir / name) for name in
+            'output_sha256': {name: file_hash(out_dir / name) for name in
                               ('sources.jsonl', 'selection-diagnostics.jsonl', 'coverage.json')}})
         return report

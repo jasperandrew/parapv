@@ -1,10 +1,5 @@
 #!/usr/bin/env python3
-"""Prepare oriented PAWS PV pairs and auditable demonstration-review CSVs.
-
-The input is the curated paws-all-pvs.jsonl supplied with this repository.  The
-script reparses both sentences to make orientation explicit rather than assuming
-the one ``pv`` field is sufficient provenance.
-"""
+"""Build an oriented PAWS source pool and demonstration-review CSVs."""
 
 from __future__ import annotations
 
@@ -12,15 +7,20 @@ import argparse
 import csv
 import json
 import random
-import sys
 from pathlib import Path
 
+from parapv.tools.io import file_hash, read_json, read_jsonl
+
 from .cli_output import progress
+from .integration_io import bind_manifest, directory_lock, write_json, write_jsonl
+from .paths import BUILD
+from .paws_curation import paws_splits, process_paws
 from .pv_parsing import (
     build_stanza_pipeline,
     extract_sentence_vpc_parse,
     is_pv_only_paraphrase,
     parse_unique_texts,
+    parser_fingerprint,
 )
 
 
@@ -48,12 +48,14 @@ def parse_all(nlp, texts: list[str], batch_size: int) -> dict[str, dict]:
     return parsed
 
 
-def write_jsonl(path: Path, rows: list[dict]) -> None:
-    with path.open('w', encoding='utf-8') as handle:
+def write_prepared(path: Path, rows: list[dict]) -> None:
+    def ordered_rows():
         for row in rows:
             ordered = {field: row.get(field) for field in OUTPUT_FIELDS}
             ordered.update((field, value) for field, value in row.items() if field not in ordered)
-            handle.write(json.dumps(ordered, ensure_ascii=False) + '\n')
+            yield ordered
+
+    write_jsonl(path, ordered_rows())
 
 
 def export_review(rows: list[dict], path: Path, sample_size: int, seed: int) -> None:
@@ -138,8 +140,10 @@ def finalize_demo_sets(general_review_path: Path, target_specified_review_path: 
 
 def main(argv=None) -> None:
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('input', type=Path, nargs='?', help='Curated paws-all-pvs.jsonl')
-    parser.add_argument('--out-dir', type=Path, required=True)
+    parser.add_argument('input', type=Path, nargs='?', help='PAWS repository containing Parquet splits')
+    parser.add_argument('--out-dir', type=Path, default=BUILD / 'paws-prepared')
+    parser.add_argument('--set', default='all', help='PAWS set directory name or all')
+    parser.add_argument('--scan-batch-size', type=int, default=128)
     parser.add_argument('--batch-size', type=int, default=64)
     parser.add_argument('--seed', type=int, default=20261015)
     parser.add_argument('--review-sample-size', type=int, default=100)
@@ -166,23 +170,71 @@ def main(argv=None) -> None:
             parser.error('input is not used with --finalize-demo-sets')
         if not args.review_csv or not args.target_specified_review_csv:
             parser.error('--finalize-demo-sets requires --review-csv and --target-specified-review-csv')
-        args.out_dir.mkdir(parents=True, exist_ok=True)
         try:
-            finalize_demo_sets(args.review_csv, args.target_specified_review_csv, args.out_dir)
+            with directory_lock(args.out_dir):
+                finalize_demo_sets(args.review_csv, args.target_specified_review_csv, args.out_dir)
         except (OSError, ValueError) as error:
             parser.error(str(error))
         return
     if not args.input:
         parser.error('input is required unless --finalize-demo-sets is used')
-    if min(args.batch_size, args.review_sample_size, args.target_specified_review_sample_size) < 1:
+    if min(args.scan_batch_size, args.batch_size, args.review_sample_size, args.target_specified_review_sample_size) < 1:
         parser.error('batch size and review sample sizes must be positive')
 
-    args.out_dir.mkdir(parents=True, exist_ok=True)
-    raw = [json.loads(line) for line in args.input.read_text(encoding='utf-8').splitlines() if line]
-    nlp = build_stanza_pipeline(use_gpu=not args.cpu, download_models=args.download_models, local_only=not args.download_models)
-    print(f'Stanza device: {nlp.device}')
-    print('Parsing unique sentences:')
-    parses = parse_all(nlp, [r[key] for r in raw for key in ('sentence1', 'sentence2')], args.batch_size)
+    try:
+        splits = paws_splits(args.input, args.set)
+        with directory_lock(args.out_dir):
+            build_paws(args, splits)
+    except (OSError, ValueError, KeyError) as error:
+        parser.exit(1, f'{error}\n')
+
+
+def build_paws(args, splits):
+    curation = args.out_dir / 'curation'
+    candidates = curation / f'paws-{args.set}-pvs.jsonl'
+    manifest = curation / 'manifest.json'
+    completion = curation / 'summary.json'
+    config = {
+        'kind': 'paws-curation-v1', 'set': args.set,
+        'inputs': [{'path': str(path.resolve()), 'sha256': file_hash(path)}
+                   for _, _, paths in splits for path in paths],
+        'parser_config': parser_fingerprint(cpu=args.cpu, download_models=args.download_models),
+    }
+    if not manifest.exists() and candidates.exists():
+        raise ValueError('Existing output has no manifest; use a new output directory')
+    build_config = args.out_dir / 'preparation-config.json'
+    bind_manifest(manifest, config, create=False)
+    bind_manifest(build_config, config)
+    bind_manifest(manifest, config)
+
+    nlp = None
+
+    def pipeline():
+        nonlocal nlp
+        if nlp is None:
+            nlp = build_stanza_pipeline(use_gpu=not args.cpu, local_only=True)
+        return nlp
+
+    if completion.exists():
+        saved = read_json(completion)
+        if not candidates.is_file() or file_hash(candidates) != saved['candidate_sha256']:
+            raise ValueError(f'Completed candidate scan has changed: {candidates}')
+    else:
+        process_paws(splits, candidates, args.scan_batch_size, pipeline_factory=pipeline)
+
+    raw = read_jsonl(candidates)
+    candidate_sha256 = file_hash(candidates)
+    write_json(completion, {'candidate_count': len(raw), 'candidate_sha256': candidate_sha256})
+    cache_path = args.out_dir / 'parses.json'
+    if cache_path.exists():
+        cache = read_json(cache_path)
+        if cache['candidate_sha256'] != candidate_sha256:
+            raise ValueError(f'Incompatible parse cache: {cache_path}')
+        parses = cache['parses']
+    else:
+        texts = [row[key] for row in raw for key in ('sentence1', 'sentence2')]
+        parses = parse_all(pipeline(), texts, args.batch_size) if texts else {}
+        write_json(cache_path, {'candidate_sha256': candidate_sha256, 'parses': parses})
     kept, rejected = [], []
     print('Orienting pairs:')
     for index, row in enumerate(raw, start=1):
@@ -216,9 +268,9 @@ def main(argv=None) -> None:
 
     print()
 
-    prepared_path = args.out_dir / f'{args.input.stem}-prepared{args.input.suffix}'
-    write_jsonl(prepared_path, kept)
-    write_jsonl(args.out_dir / 'preparation-exclusions.jsonl', rejected)
+    prepared_path = args.out_dir / 'sources.jsonl'
+    write_prepared(prepared_path, kept)
+    write_prepared(args.out_dir / 'preparation-exclusions.jsonl', rejected)
     export_review(kept, args.out_dir / 'demo-candidate-review.csv', args.review_sample_size, args.seed)
     pv_only_rows = [row for row in kept if row['pv_only_paraphrase']]
     target_specified_review_path = args.out_dir / 'target-specified-demo-candidate-review.csv'
@@ -228,14 +280,16 @@ def main(argv=None) -> None:
         args.target_specified_review_sample_size,
         args.seed,
     )
-    print(json.dumps({
+    coverage = {
         'input_pairs': len(raw), 'prepared_pairs': len(kept), 'excluded_pairs': len(rejected),
         'distinct_pv_lemmas': len({r['target_pv_lemma'] for r in kept}),
         'pv_only_paraphrase_pairs': sum(row['pv_only_paraphrase'] for row in kept),
         'prepared': str(prepared_path),
         'review_csv': str(args.out_dir / 'demo-candidate-review.csv'),
         'target_specified_review_csv': str(target_specified_review_path),
-    }, indent=2))
+    }
+    write_json(args.out_dir / 'coverage.json', coverage)
+    print(json.dumps(coverage, indent=2))
 
 
 if __name__ == '__main__':
