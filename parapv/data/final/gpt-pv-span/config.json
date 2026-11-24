@@ -1,0 +1,71 @@
+{
+  "generation_selection": {
+    "annotation_attempts_sha256": "a980a2d6d2f7d2be6f58ce0eb9871920033d4257e2f6b649383e69c65a4201ec",
+    "annotation_config_sha256": "fa100315122cd4d2a4dfd0558579d59f8b27d7b2badf9eeb6dd8364f6198961f",
+    "by_dataset": {
+      "magpie": {
+        "excluded_sources": 289,
+        "prepared_sources": 1110,
+        "retained_sources": 821
+      },
+      "paraamr": {
+        "excluded_sources": 1050,
+        "prepared_sources": 7517,
+        "retained_sources": 6467
+      },
+      "parasci": {
+        "excluded_sources": 916,
+        "prepared_sources": 2608,
+        "retained_sources": 1692
+      },
+      "paws": {
+        "excluded_sources": 392,
+        "prepared_sources": 3610,
+        "retained_sources": 3218
+      },
+      "tu_roth_2012": {
+        "excluded_sources": 219,
+        "prepared_sources": 878,
+        "retained_sources": 659
+      }
+    },
+    "eligible_source_ids_sha256": "fdb69da932174e72adef695574fcd4217d30db89b3db1371d5e6731d4f55e7fb",
+    "excluded_by_reason": {
+      "below_confidence": 1418,
+      "non_pv_label": 1448
+    },
+    "excluded_records": 3260,
+    "excluded_sources": 2866,
+    "policy": {
+      "annotation_mode": "full-construction",
+      "enabled": true,
+      "min_confidence": 0.7,
+      "pv_only": true,
+      "version": 1
+    },
+    "policy_file": "/home/jasper/workspace/research/phrasal-verbs-2026/parapv/data/generation-selection.json",
+    "policy_sha256": "b2278bbc716fd45aa8b50706083108c777c08afd71416b31bda847cb577afe0c",
+    "prepared_sources": 15723,
+    "retained_records": 14824,
+    "retained_sources": 12857
+  },
+  "implementation_sha256": {
+    "batch.py": "b126cbbe722b37eaab87a230c961317f9e505cf7b2cda2941ef3fdcb0ffe4960",
+    "generation.py": "40b792be2823032d6f9ac34c522e110baadefe264476b171d8da2e36ff77f2b3",
+    "io.py": "e274fc552eca3abdcc4227f2fbbb0b0cb544c5ef597401b8e8632f1d2838d5c0",
+    "prompts.py": "4190193bda3b5cf0b81231b785801d29219709b7c8d94cbb5711cc9fdc539726",
+    "selection.py": "e758d58a17f98d8a6687ba6e63711077503e558ca82564e8f65a6a7895ac7da8"
+  },
+  "input_rendering": "named_placeholders",
+  "model": "gpt-6.1-terra",
+  "pipeline": "generation-first",
+  "prepared_manifest_sha256": "74c922a8e433694a6436e031c7fe1af69770a5286f482429f0a34794e2d0542e",
+  "prompt": "Return only the completed paraphrase, without added quotation marks or formatting.\n\nSentence: {source_sentence}\nTarget Phrasal Verb: {target_pv}\n\nAnother way to say the given sentence, while replacing only the target phrasal verb with an expression that is semantically equivalent within the sentence context and keeping all other text unchanged, is:",
+  "prompt_mode": "pv-span",
+  "prompt_sha256": "5b70a9f02d6fcba7ed8d91cf716c93d92ee524281a52dad3dc73bce0707cd58d",
+  "prompt_style": "naturalistic",
+  "reasoning_effort": "none",
+  "sources_sha256": "c4e7287b4f97d1872a5549c2e1c3c804e1ec147083781f2c6f633d0292c6d0ba",
+  "stage": "generation",
+  "version": 1
+}

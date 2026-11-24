@@ -1,0 +1,37 @@
+{
+  "annotation_mode": "full-construction",
+  "implementation_sha256": {
+    "annotation.py": "294f4b755d4c41ca38a30f7e8f9ef2f9ec91d8a845596532f5c1f54d0abe531d",
+    "clients.py": "d1f1f144676da408a0ffca1b1228853320288815ce8c2961ea64df4cd0bd9173",
+    "io.py": "e274fc552eca3abdcc4227f2fbbb0b0cb544c5ef597401b8e8632f1d2838d5c0",
+    "prepare.py": "9945f5dfe8fd06bfdef516b9870d47cb821c0c26604d2f2d602e7af4da85c0ae",
+    "prompts.py": "9bd541d21e98b66c2a50a28662b7f9c175f5b30da936370186b1fb6b235233aa",
+    "rubric.py": "65efb0a5bafd713447a287f324ecfad97dda5873f3412d05f7e150febeaf94a9",
+    "workflow.py": "5b352fed1eb57eae19553f4b4a1d0997baa97a65f92cfbff21397e2bca4f2417"
+  },
+  "input_rendering": "named_placeholders",
+  "jev_endpoint": "https://jevmodel.org/v1/systemone",
+  "jev_model": "jev-1.13.0",
+  "prepared_manifest_sha256": "74c922a8e433694a6436e031c7fe1af69770a5286f482429f0a34794e2d0542e",
+  "questions": {
+    "source_construction": {
+      "criteria": {
+        "other": "The target belongs to neither construction, including nonverbal or nonmatching expressions.",
+        "unclear": "The supplied sentence provides insufficient context to determine the construction.",
+        "verb_particle": "The target forms a verb-particle construction, possibly with an additional preposition.",
+        "verb_preposition": "The target combines a verb with a prepositional dependent, with or without an expressed complement."
+      },
+      "instructions": "How is the designated target expression used in this sentence?",
+      "type": "choice"
+    }
+  },
+  "questions_file": "/home/jasper/workspace/research/phrasal-verbs-2026/parapv/annotation_prompts/full-construction.questions.json",
+  "questions_sha256": "d5274979a301a143ce594e1aa4e8ea3d7dd00da8644d3fff8811ece59ed8ac3b",
+  "rubric": "In a verb-particle construction, the particle combines with the head verb within a phrasal verb (\"They looked up the number\"; \"the number\" is what they looked up).\nIn many transitive phrasal verbs, the object can \"split\" the verb and particle (\"They looked the number up\").\nSometimes the particle may additionally be followed by a prepositional dependent (\"They held the paper up to the sunlight\"; \"up\" is the particle, \"to the sunlight\" is the prepositional dependent).\n\nIn a verb-preposition construction, the verb is followed by a prepositional dependent (\"They looked up the chimney\"; \"up the chimney\" is where they looked).\nThe preposition may occur without its own expressed complement (\"They looked up\"; \"up\" is the direction they looked).\n\nDetermine the grammatical relationship of the candidate words in the designated target expression, as interpreted within the surrounding grammatical/phrasal context of the given source sentence. The supplied words and lemma may not represent a construction actually used there.\n\nSource sentence:\n{source_sentence}\n\nTarget expression: {target_pv}\nTarget lemma: {target_pv_lemma}",
+  "rubric_file": "/home/jasper/workspace/research/phrasal-verbs-2026/parapv/annotation_prompts/full-construction.txt",
+  "rubric_sha256": "7088df83632a14a64a06d18934561659a5e7036a5c41732906d1255ba16a9c53",
+  "sources_sha256": "c4e7287b4f97d1872a5549c2e1c3c804e1ec147083781f2c6f633d0292c6d0ba",
+  "stage": "annotation",
+  "target_payload_version": 3,
+  "version": 4
+}
