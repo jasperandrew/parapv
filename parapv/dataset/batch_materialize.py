@@ -1,13 +1,13 @@
 """Export generation-first runs without requiring pair judgments."""
 from collections import Counter
-from contextlib import ExitStack
+from contextlib import ExitStack, nullcontext
 from pathlib import Path
 
 from parapv.pipeline.annotation import ANNOTATION_MODES, DEFAULT_ANNOTATION_MODE, validate_mode
 from parapv.pipeline.batch import (STAGES, directory, generated_by_source, generation_configuration, read_log)
 from parapv.pipeline.clients import JEV_ENDPOINT
 from parapv.tools.costs import cost_report
-from parapv.dataset.dataset_export import dataset_rows, fact_sheet, write_dataset
+from parapv.dataset.dataset_export import dataset_rows, dataset_statistics, fact_sheet, write_dataset
 from parapv.tools.io import file_hash, lock, read_json, write_bytes, write_json, write_jsonl
 from parapv.dataset.materialize import annotation_for, optional_stage
 from parapv.dataset.prepare import load_prepared
@@ -47,7 +47,7 @@ def variant_rows(sources, mode, generation, annotations):
     return references, unresolved
 
 
-def attach_meaning(work, name, sources, dataset):
+def attach_meaning(work, name, sources, dataset, *, archived=None):
     from parapv.dataset import jev_meaning
     from parapv.tools.io import events
     from parapv.tools.jev import corpus, report_lock
@@ -55,8 +55,8 @@ def attach_meaning(work, name, sources, dataset):
     summary, rows, metadata = dataset
     if summary['status'] != 'complete':
         raise ValueError('meaning judgments require a complete paired export')
-    directory = jev_meaning.run_directory(work, name)
-    with report_lock(directory):
+    directory = archived if archived is not None else jev_meaning.run_directory(work, name)
+    with (nullcontext() if archived is not None else report_lock(directory)):
         config, pairs, config_hash = jev_meaning.load_snapshot(directory / 'snapshot.json')
         completed, _, drift = jev_meaning.replay(
             config, pairs, config_hash, events(directory / 'attempts.jsonl'))
@@ -81,35 +81,63 @@ def attach_meaning(work, name, sources, dataset):
     }}
 
 
-def materialize(work, *, meaning_run=None, prompt_mode='both', annotation_mode=DEFAULT_ANNOTATION_MODE):
+def build_dataset(all_sources, sources, snapshots, annotation_run, annotation_mode, modes):
+    annotation_log, annotation_config = annotation_run
+    histories = group_events(annotation_log)
+    attached = {s['source_id']: annotation_for(s, histories, annotation_config, annotation_mode) for s in all_sources}
+    results = {mode: variant_rows(sources, mode, snapshots[mode][1], attached) for mode in modes}
+    dataset = dataset_rows(sources, results, attached) if modes == MODES else None
+    return attached, results, dataset
+
+
+def materialize(work, *, meaning_run=None, prompt_mode='both', annotation_mode=DEFAULT_ANNOTATION_MODE,
+                from_final=False, metrics_run=None):
     validate_mode(annotation_mode)
     if prompt_mode not in (*MODES, 'both'):
         raise ValueError('invalid prompt mode')
     if meaning_run is not None and prompt_mode != 'both':
         raise ValueError('--meaning-run requires --prompt-mode both')
+    if from_final and (prompt_mode != 'both' or annotation_mode != DEFAULT_ANNOTATION_MODE or meaning_run):
+        raise ValueError('--from-final requires both modes and uses the committed annotation and meaning runs')
+    if from_final != (metrics_run is not None):
+        raise ValueError('--from-final and --metrics-run must be supplied together')
     work = Path(work)
     modes = MODES if prompt_mode == 'both' else (prompt_mode,)
     with ExitStack() as stack:
         stack.enter_context(lock(work, shared=True))
-        for mode in MODES:
-            for stage in STAGES:
-                stack.enter_context(lock(directory(work, stage, mode), shared=True))
-        for mode in ANNOTATION_MODES:
-            stack.enter_context(lock(stage_directory(work, 'annotation', annotation_mode=mode), shared=True))
-        stack.enter_context(lock(work / 'exports'))
-        all_sources = load_prepared(work)
-        sources, selection = generation_cohort(work, all_sources)
-        annotation_runs = {mode: optional_stage(work, 'annotation', {s['source_id'] for s in all_sources}, annotation_mode=mode)
-                           for mode in ANNOTATION_MODES}
-        annotation_log, annotation_config = annotation_runs[annotation_mode]
-        histories = group_events(annotation_log)
-        attached = {s['source_id']: annotation_for(s, histories, annotation_config, annotation_mode) for s in all_sources}
-        snapshots = {mode: load_variant(work, mode, sources, selection) for mode in MODES}
-        results = {mode: variant_rows(sources, mode, *snapshots[mode][1:], attached) for mode in modes}
-        # Validate all logs before replacing any output.
-        dataset = dataset_rows(sources, results, attached) if prompt_mode == 'both' else None
-        meaning = attach_meaning(work, meaning_run, sources, dataset) if meaning_run is not None else None
         root = work / 'exports'
+        if not from_final:
+            for mode in MODES:
+                for stage in STAGES:
+                    stack.enter_context(lock(directory(work, stage, mode), shared=True))
+            for mode in ANNOTATION_MODES:
+                stack.enter_context(lock(stage_directory(work, 'annotation', annotation_mode=mode), shared=True))
+            stack.enter_context(lock(root))
+        all_sources = load_prepared(work)
+        meaning = metrics = stats = None
+        if from_final:
+            from parapv.dataset.final_archive import replay_final
+            from parapv.dataset.metrics_attachment import load_metrics, release_stats
+
+            replay = replay_final(all_sources)
+            sources, meaning = replay.sources, replay.meaning
+            selection, annotation_runs, snapshots = replay.selection, replay.annotation_runs, replay.snapshots
+            excluded, attached, results = replay.excluded, replay.annotations, replay.results
+            dataset, metrics, metrics_report = load_metrics(metrics_run, replay)
+            statistics = dataset_statistics(sources, all_sources)
+            stats = release_stats(statistics, metrics_report)
+            stack.enter_context(lock(root))
+        else:
+            sources, selection = generation_cohort(work, all_sources)
+            annotation_runs = {mode: optional_stage(work, 'annotation', {s['source_id'] for s in all_sources},
+                                                    annotation_mode=mode) for mode in ANNOTATION_MODES}
+            snapshots = {mode: load_variant(work, mode, sources, selection) for mode in MODES}
+            excluded = excluded_sources(all_sources, sources, selection)
+            attached, results, dataset = build_dataset(
+                all_sources, sources, snapshots, annotation_runs[annotation_mode], annotation_mode, modes)
+            if meaning_run is not None:
+                meaning = attach_meaning(work, meaning_run, sources, dataset)
+        annotation_log, annotation_config = annotation_runs[annotation_mode]
         annotation_rows = [{**{k: s[k] for k in ('source_id', 'source_sentence', 'target_pv', 'target_pv_lemma', 'datasets', 'record_ids')},
                             'source_pv_annotation': attached[s['source_id']]} for s in all_sources]
         distribution = {**annotation_summary(all_sources, annotation_log), 'annotation_mode': annotation_mode}
@@ -120,7 +148,7 @@ def materialize(work, *, meaning_run=None, prompt_mode='both', annotation_mode=D
         write_jsonl(annotation_out / 'source-annotations.jsonl', annotation_rows)
         write_json(annotation_out / 'distribution.json', distribution)
         write_bytes(annotation_out / 'distribution.md', annotation_markdown(distribution).encode())
-        write_jsonl(root / 'generation-excluded.jsonl', excluded_sources(all_sources, sources, selection))
+        write_jsonl(root / 'generation-excluded.jsonl', excluded)
         logs = [log for log, _ in annotation_runs.values()] + [log for snapshot in snapshots.values() for log in snapshot[1:]]
         costs = cost_report(work, all_sources, logs, save=True, generation_sources=sources,
                             endpoint=annotation_config['jev_endpoint'] if annotation_config else JEV_ENDPOINT,
@@ -148,9 +176,13 @@ def materialize(work, *, meaning_run=None, prompt_mode='both', annotation_mode=D
             reports[mode] = report
         if prompt_mode != 'both':
             return {**reports[prompt_mode], 'costs': costs}
-        facts = (fact_sheet(work, sources, all_sources, selection, snapshots, annotation_runs, annotation_mode, reports, meaning=meaning)
-                 if dataset[0]['status'] == 'complete' else None)
-        final_dataset = write_dataset(root, *dataset, facts=facts)
+        facts = None
+        if dataset[0]['status'] == 'complete':
+            if stats is None:
+                statistics = dataset_statistics(sources, all_sources)
+            facts = fact_sheet(work, sources, statistics, selection, snapshots, annotation_runs,
+                               annotation_mode, reports, meaning=meaning, metrics=metrics)
+        final_dataset = write_dataset(root, *dataset, facts=facts, metrics=metrics, stats=stats)
         maps = {mode: {r['source_id']: r for r in (*rows[0], *rows[1])} for mode, rows in results.items()}
         comparison = [{**{k: s[k] for k in ('source_id', 'source_sentence', 'target_pv', 'target_pv_lemma', 'datasets', 'record_ids')},
                        'source_pv_annotation': attached[s['source_id']],

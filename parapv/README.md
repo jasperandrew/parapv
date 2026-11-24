@@ -68,6 +68,31 @@ export. Add `--run` to score them, then attach the completed scores:
 python -m parapv materialize --meaning-run meaning-full-v1
 ```
 
+## Rebuild the committed final release
+
+```bash
+python -m parapv prepare --work-dir /path/to/rebuild
+python -m parapv.dataset.metrics --from-final --work-dir /path/to/rebuild
+python -m parapv.dataset.metrics --from-final --run --work-dir /path/to/rebuild
+python -m parapv materialize --from-final --work-dir /path/to/rebuild \
+  --metrics-run /path/to/rebuild/metrics/full-<run-id>
+```
+
+The preview replays the committed construction annotations, GPT paraphrases,
+and Jev meaning scores from the prepared workspace without loading models.
+Use the full run directory printed by the scoring command for materialization.
+A smoke run with `--limit` checks inference on a smaller cohort. Repeating an
+interrupted scoring command resumes from its completed batches.
+
+Materialization replays the archive without model calls and validates the full
+metrics run against the replay before writing `exports/parapv.csv`,
+`exports/parapv-details.jsonl`, `exports/parapv-stats.json`, and
+`exports/parapv-description.md`. The stats file gives dataset counts and headline
+metrics overall and by corpus. The description documents each field. The release
+manifest records metrics run provenance. Missing metric values are
+stored as null in the release details. Their reasons are available in
+`<work-dir>/metrics/<run-id>/per-paraphrase.jsonl`.
+
 ## Measure paraphrase quality
 
 ```bash
@@ -84,8 +109,9 @@ McCarthy table with `pv` and `freq` columns. The default is
 and Stanza inference on CUDA when available and CPU otherwise. Add
 `--download-models` to a run to allow model downloads. Progress goes to stderr.
 
-Each completed run publishes four files under
-`<work-dir>/exports/metrics/<run-id>/`. Identical input hashes, inference
+Each completed release-based run publishes four files under
+`<work-dir>/exports/metrics/<run-id>/`. Archive runs use
+`<work-dir>/metrics/<run-id>/`. Identical input hashes, inference
 settings, and model fingerprints select the same run. Repeat an interrupted
 command to reuse completed batches. `--limit N` marks a smoke run and selects
 the first N dataset IDs while keeping full-release frequency counts and bands.

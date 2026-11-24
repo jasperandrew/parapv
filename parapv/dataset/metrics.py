@@ -23,7 +23,7 @@ DEFAULT_MCCARTHY = ROOT / 'sources/mccarthy2003/mccarthy_gs.csv'
 REPORTS = ('per-paraphrase.jsonl', 'pv-frequency.csv', 'report.md')
 
 
-def inputs(work, mccarthy):
+def release_inputs(work):
     LOG.info('Validating paired ParaPV release in %s', work / 'exports')
     rows, hashes = load_release(work)
     if any(not row.get('target_pv_lemma') for row in rows):
@@ -42,11 +42,39 @@ def inputs(work, mccarthy):
                         or source['record_ids'] != row['record_ids']):
                     raise ValueError(f"prepared source mismatch for dataset ID {row['id']}")
                 row['target_pv_lemma'] = source.get('target_pv_lemma')
+    return rows, hashes
+
+
+def normalize_targets(rows):
     for row in rows:
         lemma = row.get('target_pv_lemma')
         if not isinstance(lemma, str) or not normalize_lemma(lemma):
             raise ValueError(f"invalid target lemma for dataset ID {row['id']}")
         row['target_pv_lemma'] = normalize_lemma(lemma)
+
+
+def archive_digest(rows):
+    return digest([
+        (row['id'], row['source_id'], row['source_sentence'], row['target_pv_lemma'], row['datasets'],
+         [(mode, row['references'][mode]['selected_reference_sentence'], meaning_scores(row, mode))
+          for mode in MODES])
+        for row in rows
+    ])
+
+
+def inputs(work, mccarthy, *, from_final=False):
+    if from_final:
+        from parapv.dataset.final_archive import replay_final
+
+        LOG.info('Replaying committed generations and Jev scores')
+        with lock(work, shared=True):
+            rows = replay_final(load_prepared(work)).scoring_rows()
+        hashes = {}
+    else:
+        rows, hashes = release_inputs(work)
+    normalize_targets(rows)
+    if from_final:
+        hashes['scoring_inputs'] = archive_digest(rows)
     mccarthy_bytes = Path(mccarthy).read_bytes()
     hashes['mccarthy_csv'] = hashlib.sha256(mccarthy_bytes).hexdigest()
     frequencies, coverage = frequency_table(rows, mccarthy_bytes)
@@ -110,13 +138,13 @@ def publish(state, directory, summary, rows, sources, frequencies):
 
 
 def execute(work=DEFAULT_WORK, *, mccarthy_csv=DEFAULT_MCCARTHY, run=False, limit=None,
-            batch_size=16, download_models=False, model_factory=LocalModels):
+            batch_size=16, download_models=False, from_final=False, model_factory=LocalModels):
     if batch_size < 1 or (limit is not None and limit < 1):
         raise ValueError('batch size and limit must be positive')
     if download_models and not run:
         raise ValueError('--download-models requires --run')
     work = Path(work)
-    rows, hashes, frequencies, coverage = inputs(work, mccarthy_csv)
+    rows, hashes, frequencies, coverage = inputs(work, mccarthy_csv, from_final=from_final)
     sources = rows[:limit]
     cohort = {
         'full_sources': len(rows), 'full_paraphrases': len(rows) * len(MODES),
@@ -126,15 +154,16 @@ def execute(work=DEFAULT_WORK, *, mccarthy_csv=DEFAULT_MCCARTHY, run=False, limi
         'smoke_run': limit is not None,
     }
     result = {'cohort': cohort, 'frequency': coverage}
+    input_kind = {'input_kind': 'final_archive'} if from_final else {}
     if not run:
-        return {**result, 'status': 'preview', 'input_sha256': hashes}
+        return {**result, 'status': 'preview', 'input_sha256': hashes, **input_kind}
 
     engine = model_factory(download_models)
     config = {'version': 1, 'input_sha256': hashes, 'limit': limit, 'batch_size': batch_size,
-              'meaning_threshold': MEANING_THRESHOLD, 'models': engine.fingerprint}
+              'meaning_threshold': MEANING_THRESHOLD, 'models': engine.fingerprint, **input_kind}
     configuration_sha = digest(config)
     run_id = ('smoke-' if limit is not None else 'full-') + configuration_sha
-    root = work / 'exports/metrics'
+    root = work / ('metrics' if from_final else 'exports/metrics')
     directory = root / run_id
     state = root / '.checkpoints' / run_id
     with lock(state):
@@ -167,6 +196,7 @@ def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--work-dir', type=Path, default=DEFAULT_WORK)
     parser.add_argument('--mccarthy-csv', type=Path, default=DEFAULT_MCCARTHY)
+    parser.add_argument('--from-final', action='store_true', help='score the committed final archive')
     parser.add_argument('--run', action='store_true', help='run inference and publish reports')
     parser.add_argument('--download-models', action='store_true', help='allow checkpoint downloads with --run')
     parser.add_argument('--limit', type=int, help='smoke run over the first N paired sources')
@@ -175,12 +205,12 @@ def main(argv=None):
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(message)s')
     try:
         result = execute(args.work_dir, mccarthy_csv=args.mccarthy_csv, run=args.run, limit=args.limit,
-                         batch_size=args.batch_size, download_models=args.download_models)
+                         batch_size=args.batch_size, download_models=args.download_models, from_final=args.from_final)
     except (ValueError, OSError, ImportError) as exc:
         parser.exit(1, f'{parser.prog}: {exc}\n')
     if args.run:
         result = {'status': result['status'], 'run_id': result['run_id'], 'cohort': result['cohort'],
-                  'directory': str(args.work_dir / 'exports/metrics' / result['run_id'])}
+                  'directory': str(args.work_dir / ('metrics' if args.from_final else 'exports/metrics') / result['run_id'])}
     print(json.dumps(result, indent=2, sort_keys=True))
 
 

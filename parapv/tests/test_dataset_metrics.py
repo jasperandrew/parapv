@@ -229,3 +229,103 @@ def test_interrupted_run_resumes_and_publishes(tmp_path):
     assert frequency[0]['parapv_count'] == '3'
     assert metrics.execute(tmp_path, model_factory=lambda _: resumed, **options) == report
     assert len(resumed.calls) == 1
+
+
+def test_project_full_archive_metrics(tmp_path, monkeypatch):
+    from parapv.dataset import final_archive
+    from parapv.dataset.dataset_export import write_dataset
+    from parapv.dataset.metrics_attachment import load_metrics, project_details, release_stats
+    from parapv.dataset.paired_export import REFERENCES
+
+    release(tmp_path)
+    sources, _ = load_release(tmp_path)
+    data = [{'id': row['id'], 'source': row['source_sentence'], 'target_pv': row['target_pv'],
+             **{REFERENCES[mode]: row['references'][mode]['selected_reference_sentence']
+                for mode in MODES}} for row in sources]
+    metadata = [row['metadata'] for row in sources]
+    for row in metadata:
+        row['jev_annotation']['verb_construction'] = {'confidence': None, 'probabilities': None}
+    root = tmp_path / 'archive'
+    original = read_json(tmp_path / 'exports/comparison-report.json')['final_dataset']
+    replay = SimpleNamespace(dataset=(original, data, metadata), scoring_rows=lambda: sources)
+    monkeypatch.setattr(metrics, 'load_prepared', lambda _: None)
+    monkeypatch.setattr(final_archive, 'replay_final', lambda _: replay)
+
+    class Engine:
+        fingerprint = {'test': 1}
+
+        def score(self, pairs, batch_size):
+            return {text: None for pair in pairs for text in pair}, [None] * len(pairs), [None] * len(pairs)
+
+    options = {'from_final': True, 'run': True, 'model_factory': lambda _: Engine()}
+    report = metrics.execute(root, **options)
+    path = root / 'metrics' / report['run_id']
+    assert not (root / 'exports').exists()
+    dataset, provenance, metrics_report = load_metrics(path, replay)
+    assert provenance['run_id'] == report['run_id']
+    assert provenance['configuration'] == report['configuration']
+    assert set(dataset[1][0]) == {'id', 'target_pv', 'source', 'basic', 'pv_span'}
+    details = dataset[2][0]
+    assert details['jev_annotation']['meaning_retainment']['pv_span'][FULL] == .69
+    assert details['metrics'].keys() == {'source_sentence_form', 'basic', 'pv_span'}
+    assert details['metrics']['source_sentence_form'] is None
+    expected_mode = {
+        'bertscore': None, 'cola_class_1_probability': None,
+        'percent_modified': details['metrics']['basic']['percent_modified'],
+        'target_pv_retained': None, 'target_only_edit': None, 'sentence_form': None,
+    }
+    assert details['metrics']['basic'] == expected_mode
+    assert details['metrics']['pv_span'].keys() == expected_mode.keys()
+    assert events(path / 'per-paraphrase.jsonl')[0]['missing_reasons']['cola'] == 'model_token_limit'
+    exports = tmp_path / 'exports'
+    release_manifest = write_dataset(exports, *dataset, facts=b'archive facts', metrics=provenance)
+    (exports / 'parapv-description.md').rename(exports / 'parapv-factsheet.md')
+    hashes = release_manifest['output_sha256']
+    hashes['parapv-factsheet.md'] = hashes.pop('parapv-description.md')
+    write_json(exports / 'comparison-report.json', {'final_dataset': release_manifest})
+    normalized, _ = load_release(tmp_path)
+    assert [row['metadata']['jev_annotation'] for row in normalized] == [row['jev_annotation'] for row in metadata]
+
+    statistics = {'prepared_sources': 4, 'selected_sources': 3, 'original_records': 3,
+                  'corpora': {'paws': {'selected_sources': 3}}}
+    stats = release_stats(statistics, metrics_report)
+    expected = {'mean_percent_modified': 0, 'mean_full_meaning_preserved': .69,
+                'target_pv_retained_rate': None, 'target_only_edit_rate': None,
+                'target_only_edit_missing': 3, 'meaning_preserved_and_target_replaced_rate': None}
+    assert stats['metrics']['overall']['pv_span'] == expected
+    assert stats['metrics']['by_corpus']['paws']['pv_span'] == expected
+    assert stats['dataset'] == {'prepared_sources': 4, 'selected_sources': 3, 'original_records': 3,
+                                'selected_sources_by_corpus': {'paws': 3}}
+    manifest = write_dataset(exports, *dataset, facts=b'archive facts', metrics=provenance, stats=stats)
+    write_json(exports / 'comparison-report.json', {'final_dataset': manifest})
+    assert read_json(exports / 'parapv-stats.json') == stats
+    assert load_release(tmp_path)[0] == normalized
+    write_json(exports / 'parapv-stats.json', {})
+    with pytest.raises(ValueError, match='differs from its recorded hashes'):
+        load_release(tmp_path)
+    statistics['corpora']['paws']['selected_sources'] = 2
+    with pytest.raises(ValueError, match='source counts differ'):
+        release_stats(statistics, metrics_report)
+
+    probabilities = metadata[0]['jev_annotation']['meaning_retainment']['basic_probabilities']
+    probabilities[FULL] = .1
+    with pytest.raises(ValueError, match='scoring inputs'):
+        load_metrics(path, replay)
+    probabilities[FULL] = .70
+    smoke = metrics.execute(root, limit=1, **options)
+    with pytest.raises(ValueError, match='completed full metrics run'):
+        load_metrics(path.parent / smoke['run_id'], replay)
+
+    rows = events(path / 'per-paraphrase.jsonl')
+    by_key = {(row['id'], row['mode']): row for row in rows}
+    rows[1]['missing_reasons']['source_sentence_form'] = 'different'
+    with pytest.raises(ValueError, match='disagree on source sentence form or missing reason'):
+        project_details(sources, by_key)
+    write_jsonl(path / 'per-paraphrase.jsonl', rows[:-1])
+    report['output_sha256']['per-paraphrase.jsonl'] = file_hash(path / 'per-paraphrase.jsonl')
+    write_json(path / 'summary.json', report)
+    with pytest.raises(ValueError, match='ID and mode coverage'):
+        load_metrics(path, replay)
+    (path / 'report.md').write_text('corrupt', encoding='utf-8')
+    with pytest.raises(ValueError, match='invalid completed metrics publication'):
+        load_metrics(path, replay)

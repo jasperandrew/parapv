@@ -50,13 +50,17 @@ def read_log(work, stage, mode, config, sources, *, recover=False):
     if path.exists() and not (root / 'config.json').exists():
         raise ValueError(f'{stage} event log exists without a configuration')
     bind(root / 'config.json', config, create=False)
-    log = events(path, recover=recover)
+    return validate_log(events(path, recover=recover), stage, mode, config, sources)
+
+
+def validate_log(log, stage, mode, config, sources):
+    signature = digest(config)
     lookup = {s['source_id']: s for s in sources}
     terminal = set()
     for event in log:
         sid = event.get('source_id')
         if (sid not in lookup or event.get('stage') != stage
-                or event.get('configuration_sha256') != digest(config)):
+                or event.get('configuration_sha256') != signature):
             raise ValueError(f'incompatible {stage} event binding')
         source = lookup[sid]
         if sid in terminal or event.get('attempt') != 1:
