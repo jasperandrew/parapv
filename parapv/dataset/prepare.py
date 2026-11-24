@@ -19,7 +19,7 @@ def source_id(sentence):
 
 
 def default_pools(root=ROOT):
-    directory = Path(root) / 'parapv/data/pools'
+    directory = Path(root) / 'parapv/data/prepared'
     return {dataset: directory / f'{dataset}.jsonl' for dataset in DATASETS}
 
 
@@ -118,7 +118,8 @@ def audit(sources):
 
 
 def prepare(work, *, pools=None, verify_counts=True):
-    pools = default_pools() if pools is None else pools
+    using_defaults = pools is None
+    pools = default_pools() if using_defaults else pools
     work = Path(work)
     inputs = {f'pool-{dataset}.jsonl': Path(path) for dataset, path in pools.items()}
     config = {'version': 3, 'seed': SEED, 'verify_approved_counts': verify_counts,
@@ -127,7 +128,17 @@ def prepare(work, *, pools=None, verify_counts=True):
                          for name, p in sorted(inputs.items())}}
     with lock(work):
         prepared = work / 'prepared'
-        bind(prepared / 'config.json', config)
+        config_path = prepared / 'config.json'
+        if using_defaults and config_path.exists():
+            legacy_inputs = {}
+            for name, entry in config['inputs'].items():
+                path = Path(entry['path'])
+                old_path = path.parent.with_name('pools') / path.name
+                legacy_inputs[name] = {**entry, 'path': str(old_path)}
+            legacy_config = {**config, 'inputs': legacy_inputs}
+            if read_json(config_path) == legacy_config:
+                config = legacy_config
+        bind(config_path, config)
         if (prepared / 'manifest.json').exists():
             load_prepared(work)
             return read_json(prepared / 'audit.json')

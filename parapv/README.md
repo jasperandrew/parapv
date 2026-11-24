@@ -11,7 +11,7 @@ files under `parapv/data/`:
 
 | Directory | Required files |
 | --- | --- |
-| `pools/` | `paws.jsonl`, `magpie.jsonl`, `tu_roth_2012.jsonl`, `paraamr.jsonl`, `parasci.jsonl` |
+| `prepared/` | `paws.jsonl`, `magpie.jsonl`, `tu_roth_2012.jsonl`, `paraamr.jsonl`, `parasci.jsonl` |
 | `demos/` (prompt-grid experiment only) | `target-unspecified-final-demos.csv`, `target-specified-final-demos.csv` |
 
 ```bash

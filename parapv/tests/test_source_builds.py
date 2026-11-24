@@ -26,7 +26,7 @@ class SourceBuildTests(unittest.TestCase):
         with tempfile.TemporaryDirectory() as directory:
             root = Path(directory)
             pools = prepare.default_pools(root)
-            self.assertEqual(pools['paws'], root / 'parapv/data/pools/paws.jsonl')
+            self.assertEqual(pools['paws'], root / 'parapv/data/prepared/paws.jsonl')
             self.assertEqual(set(pools), set(prepare.DATASETS))
 
     def test_missing_inputs_and_retired_commands(self):
