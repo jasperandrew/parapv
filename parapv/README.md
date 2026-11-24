@@ -68,6 +68,68 @@ export. Add `--run` to score them, then attach the completed scores:
 python -m parapv materialize --meaning-run meaning-full-v1
 ```
 
+## Measure paraphrase quality
+
+```bash
+python -m parapv.dataset.metrics
+python -m parapv.dataset.metrics --run --limit 20 --batch-size 8
+python -m parapv.dataset.metrics --run
+```
+
+The default preview reads and validates the completed paired release in
+`parapv/output/` and prints cohort, Jev annotation, and McCarthy match coverage.
+Use `--work-dir` for another release and `--mccarthy-csv` for an alternate
+McCarthy table with `pv` and `freq` columns. The default is
+`sources/mccarthy2003/mccarthy_gs.csv`. Runs use local BERTScore, CoLA,
+and Stanza inference on CUDA when available and CPU otherwise. Add
+`--download-models` to a run to allow model downloads. Progress goes to stderr.
+
+Each completed run publishes four files under
+`<work-dir>/exports/metrics/<run-id>/`. Identical input hashes, inference
+settings, and model fingerprints select the same run. Repeat an interrupted
+command to reuse completed batches. `--limit N` marks a smoke run and selects
+the first N dataset IDs while keeping full-release frequency counts and bands.
+
+| File | Contents |
+| --- | --- |
+| `per-paraphrase.jsonl` | One row per dataset `id` and `mode`, with `source_id`, `datasets`, `target_pv_lemma`, and the metric fields below. |
+| `summary.json` | Run configuration and input hashes, cohort coverage, frequency cutoffs and match statistics, plus overall, per-corpus, and frequency-band metrics by mode. Includes paired joint outcome counts, rates, exclusions, and PV-span minus basic percentage points. |
+| `report.md` | Human-readable tables for the same comparisons. |
+| `pv-frequency.csv` | One row per full-release lemma with ParaPV source count, McCarthy count, and both frequency bands. Missing McCarthy counts are blank and use the `unmatched` band. |
+
+Each JSONL row contains the following metrics.
+
+- `bertscore` contains `precision`, `recall`, and `f1` against the
+  source using RoBERTa-large layer 17, with IDF weighting and baseline
+  rescaling disabled. [BERTScore implementation](https://github.com/Tiiiger/bert_score/blob/master/bert_score/scorer.py)
+- `source_length_words`, `paraphrase_length_words`, and
+  `length_difference_words` use case-folded Unicode words with normalized
+  internal apostrophes. `percent_modified` is the token edit distance divided
+  by the longer word count, multiplied by 100. Two empty token lists give zero.
+- `exact_source_copy` compares the raw texts. `target_pv_retained` uses
+  the Stanza verb-particle lemma. `target_only_edit` requires one source
+  occurrence of that lemma, no retained target, and a strict context match.
+- `source_sentence_form` and `sentence_form` are `full_sentence` when
+  each parser segment has a finite root clause with a subject or an imperative
+  root. Other usable parses are `fragment`. `sentence_form_transition`
+  combines the two forms. `cola` contains the checkpoint's predicted
+  acceptability `label` and `class_1_probability`. [CoLA checkpoint](https://huggingface.co/textattack/roberta-base-CoLA)
+- `jev_meaning` contains the attached `full_meaning_preserved` and
+  `core_message_preserved` probabilities.
+  `meaning_preserved_and_target_replaced` requires full meaning of at least
+  0.70 and a usable paraphrase parse without the target PV.
+- Unavailable values are JSON null. `missing_reasons` maps affected metrics
+  to causes such as missing Jev probabilities, ambiguous source targets,
+  unusable parses, and model token limits.
+
+Summaries use population standard deviation. Categorical rates use valid rows,
+and transition rates use valid rows with the corresponding source form.
+Frequency cutoffs use nearest-rank tertiles over unique lemmas with ties in the
+lower band. McCarthy cutoffs use its entire table. Source-weighted estimates
+count each source once per mode, while equal-lemma estimates average each
+lemma's mean or rate over lemmas with data for that metric. Sources belonging
+to multiple corpora contribute to each of those corpus reports.
+
 ## Experiments
 
 Use `--help` with any of these commands to see the experiment's options:

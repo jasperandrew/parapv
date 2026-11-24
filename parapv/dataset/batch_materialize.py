@@ -162,6 +162,7 @@ def materialize(work, *, meaning_run=None, prompt_mode='both', annotation_mode=D
         write_jsonl(root / 'prompt-comparison.jsonl', comparison)
         report = {'pipeline': 'generation-first', 'prompt_mode': 'both', 'variants': reports,
                   'final_dataset': final_dataset,
+                  'prompt_comparison_sha256': file_hash(root / 'prompt-comparison.jsonl'),
                   'prompt_styles': {mode: snapshots[mode][0]['prompt_style'] for mode in MODES},
                   'generation_selection': selection, 'costs': costs,
                   'interpretation': 'Both modes select current-run outputs; '

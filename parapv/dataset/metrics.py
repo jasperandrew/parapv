@@ -1,0 +1,188 @@
+"""Preview or compute metrics for the completed paired ParaPV release."""
+
+import argparse
+import hashlib
+import json
+import logging
+import math
+from pathlib import Path
+
+from parapv.dataset.metrics_frequency import frequency_table, normalize_lemma
+from parapv.dataset.metrics_models import LocalModels
+from parapv.dataset.metrics_report import CATEGORICAL, NUMERIC, render_report, summarize, values_for
+from parapv.dataset.metrics_values import MEANING_THRESHOLD, TRANSITIONS, meaning_scores, measure
+from parapv.dataset.paired_export import load_release
+from parapv.dataset.prepare import ROOT, load_prepared
+from parapv.pipeline.prompts import MODES
+from parapv.tools.io import append, bind, digest, events, file_hash, lock, read_json, write_bytes, write_json, write_jsonl
+from parapv.tools.jev import csv_bytes
+
+LOG = logging.getLogger(__name__)
+DEFAULT_WORK = ROOT / 'parapv/output'
+DEFAULT_MCCARTHY = ROOT / 'sources/mccarthy2003/mccarthy_gs.csv'
+REPORTS = ('per-paraphrase.jsonl', 'pv-frequency.csv', 'report.md')
+
+
+def inputs(work, mccarthy):
+    LOG.info('Validating paired ParaPV release in %s', work / 'exports')
+    rows, hashes = load_release(work)
+    if any(not row.get('target_pv_lemma') for row in rows):
+        LOG.info('Resolving older export lemmas from the prepared snapshot')
+        manifest = work / 'prepared/manifest.json'
+        hashes['prepared/manifest.json'] = file_hash(manifest)
+        if 'sources.jsonl' not in read_json(manifest)['files']:
+            raise ValueError('prepared manifest lacks the source snapshot hash')
+        prepared = {row['source_id']: row for row in load_prepared(work)}
+        if file_hash(manifest) != hashes['prepared/manifest.json']:
+            raise ValueError('prepared manifest changed during validation')
+        for row in rows:
+            if not row.get('target_pv_lemma'):
+                source = prepared.get(row['source_id'])
+                if (source is None or source['source_sentence'] != row['source_sentence']
+                        or source['record_ids'] != row['record_ids']):
+                    raise ValueError(f"prepared source mismatch for dataset ID {row['id']}")
+                row['target_pv_lemma'] = source.get('target_pv_lemma')
+    for row in rows:
+        lemma = row.get('target_pv_lemma')
+        if not isinstance(lemma, str) or not normalize_lemma(lemma):
+            raise ValueError(f"invalid target lemma for dataset ID {row['id']}")
+        row['target_pv_lemma'] = normalize_lemma(lemma)
+    mccarthy_bytes = Path(mccarthy).read_bytes()
+    hashes['mccarthy_csv'] = hashlib.sha256(mccarthy_bytes).hexdigest()
+    frequencies, coverage = frequency_table(rows, mccarthy_bytes)
+    return rows, hashes, frequencies, coverage
+
+
+def batch_rows(sources, engine, batch_size):
+    entries = [(row, mode) for row in sources for mode in MODES]
+    pairs = [(row['source_sentence'], row['references'][mode]['selected_reference_sentence'])
+             for row, mode in entries]
+    parsed, bert, cola = engine.score(pairs, batch_size)
+    return [measure(row, mode, parsed, b, c) for (row, mode), b, c in zip(entries, bert, cola, strict=True)]
+
+
+def validate_rows(rows, sources):
+    expected = [(row['id'], row['source_id'], mode, row['datasets'], row['target_pv_lemma'])
+                for row in sources for mode in MODES]
+    keys = ('id', 'source_id', 'mode', 'datasets', 'target_pv_lemma')
+    if [tuple(row[key] for key in keys) for row in rows] != expected:
+        raise ValueError('metrics rows do not align with the requested pairs')
+    for field in NUMERIC:
+        if any(type(value) not in (int, float) or not math.isfinite(value) for value in values_for(rows, field)):
+            raise ValueError(f'invalid numeric metrics for {field}')
+    for field, labels in {**CATEGORICAL, 'sentence_form_transition': TRANSITIONS}.items():
+        if any(value not in labels for value in values_for(rows, field)):
+            raise ValueError(f'invalid categorical metrics for {field}')
+
+
+def recover(checkpoint, configuration_sha, sources, batch_size):
+    rows = []
+    for batch in events(checkpoint, recover=True):
+        start = len(rows) // len(MODES)
+        if (start >= len(sources) or batch.get('start') != start
+                or batch.get('configuration_sha256') != configuration_sha
+                or batch.get('rows_sha256') != digest(batch.get('rows'))):
+            raise ValueError('invalid metrics checkpoint')
+        validate_rows(batch['rows'], sources[start:start + batch_size])
+        rows.extend(batch['rows'])
+    return rows
+
+
+def validate_publication(directory, config, run_id):
+    summary = read_json(directory / 'summary.json')
+    if (summary.get('status') != 'complete' or summary.get('configuration') != config
+            or summary.get('run_id') != run_id
+            or summary.get('output_sha256') != {name: file_hash(directory / name) for name in REPORTS}):
+        raise ValueError(f'invalid completed metrics publication: {directory}')
+    return summary
+
+
+def publish(state, directory, summary, rows, sources, frequencies):
+    validate_rows(rows, sources)
+    staged = state / 'publication'
+    write_jsonl(staged / 'per-paraphrase.jsonl', rows)
+    write_bytes(staged / 'pv-frequency.csv', csv_bytes(list(frequencies.values())))
+    write_bytes(staged / 'report.md', render_report(summary).encode('utf-8'))
+    summary['output_sha256'] = {name: file_hash(staged / name) for name in REPORTS}
+    write_json(staged / 'summary.json', summary)
+    validate_publication(staged, summary['configuration'], summary['run_id'])
+    staged.rename(directory)
+
+
+def execute(work=DEFAULT_WORK, *, mccarthy_csv=DEFAULT_MCCARTHY, run=False, limit=None,
+            batch_size=16, download_models=False, model_factory=LocalModels):
+    if batch_size < 1 or (limit is not None and limit < 1):
+        raise ValueError('batch size and limit must be positive')
+    if download_models and not run:
+        raise ValueError('--download-models requires --run')
+    work = Path(work)
+    rows, hashes, frequencies, coverage = inputs(work, mccarthy_csv)
+    sources = rows[:limit]
+    cohort = {
+        'full_sources': len(rows), 'full_paraphrases': len(rows) * len(MODES),
+        'selected_sources': len(sources), 'selected_paraphrases': len(sources) * len(MODES),
+        'sources_with_attached_jev_meaning': sum(
+            all(None not in meaning_scores(row, mode).values() for mode in MODES) for row in rows),
+        'smoke_run': limit is not None,
+    }
+    result = {'cohort': cohort, 'frequency': coverage}
+    if not run:
+        return {**result, 'status': 'preview', 'input_sha256': hashes}
+
+    engine = model_factory(download_models)
+    config = {'version': 1, 'input_sha256': hashes, 'limit': limit, 'batch_size': batch_size,
+              'meaning_threshold': MEANING_THRESHOLD, 'models': engine.fingerprint}
+    configuration_sha = digest(config)
+    run_id = ('smoke-' if limit is not None else 'full-') + configuration_sha
+    root = work / 'exports/metrics'
+    directory = root / run_id
+    state = root / '.checkpoints' / run_id
+    with lock(state):
+        if directory.exists():
+            LOG.info('Validating completed run %s', run_id)
+            return validate_publication(directory, config, run_id)
+        bind(state / 'configuration.json', config)
+        checkpoint = state / 'batches.jsonl'
+        measured = recover(checkpoint, configuration_sha, sources, batch_size)
+        start = len(measured) // len(MODES)
+        LOG.info('Run %s has %d/%d paired sources checkpointed', run_id, start, len(sources))
+        for offset in range(start, len(sources), batch_size):
+            batch = sources[offset:offset + batch_size]
+            LOG.info('Scoring dataset IDs %d–%d of %d', offset + 1, offset + len(batch), len(sources))
+            scored = batch_rows(batch, engine, batch_size)
+            validate_rows(scored, batch)
+            append(checkpoint, {'start': offset, 'configuration_sha256': configuration_sha,
+                                'rows_sha256': digest(scored), 'rows': scored})
+            measured.extend(scored)
+            LOG.info('Checkpointed %d/%d paired sources', offset + len(batch), len(sources))
+        LOG.info('Aggregating metrics and validating reports')
+        summary = {**result, **summarize(measured, frequencies), 'status': 'complete',
+                   'configuration': config, 'run_id': run_id}
+        publish(state, directory, summary, measured, sources, frequencies)
+        LOG.info('Published four reports to %s', directory)
+        return summary
+
+
+def main(argv=None):
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument('--work-dir', type=Path, default=DEFAULT_WORK)
+    parser.add_argument('--mccarthy-csv', type=Path, default=DEFAULT_MCCARTHY)
+    parser.add_argument('--run', action='store_true', help='run inference and publish reports')
+    parser.add_argument('--download-models', action='store_true', help='allow checkpoint downloads with --run')
+    parser.add_argument('--limit', type=int, help='smoke run over the first N paired sources')
+    parser.add_argument('--batch-size', type=int, default=16, help='paired sources per checkpoint and model batch limit')
+    args = parser.parse_args(argv)
+    logging.basicConfig(level=logging.INFO, format='%(asctime)s %(message)s')
+    try:
+        result = execute(args.work_dir, mccarthy_csv=args.mccarthy_csv, run=args.run, limit=args.limit,
+                         batch_size=args.batch_size, download_models=args.download_models)
+    except (ValueError, OSError, ImportError) as exc:
+        parser.exit(1, f'{parser.prog}: {exc}\n')
+    if args.run:
+        result = {'status': result['status'], 'run_id': result['run_id'], 'cohort': result['cohort'],
+                  'directory': str(args.work_dir / 'exports/metrics' / result['run_id'])}
+    print(json.dumps(result, indent=2, sort_keys=True))
+
+
+if __name__ == '__main__':
+    main()

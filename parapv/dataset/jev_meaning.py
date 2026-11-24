@@ -3,7 +3,6 @@ from __future__ import annotations
 
 import argparse
 from collections import Counter
-import csv
 import json
 import math
 from pathlib import Path
@@ -13,9 +12,9 @@ import time
 from parapv.tools import meaning
 from parapv.pipeline.clients import JEV_ENDPOINT, make_judge
 from parapv.tools.costs import pricing_for
-from parapv.dataset.dataset_export import CSV_FIELDS, DATASET_FILES
+from parapv.dataset.paired_export import REFERENCES, load_export
 from parapv.tools.io import append, digest, events, file_hash, lock, read_json, write_bytes, write_json
-from parapv.tools.jev import corpus, csv_bytes, report_lock, usage, validate_run_name
+from parapv.tools.jev import csv_bytes, report_lock, usage, validate_run_name
 from parapv.dataset.prepare import DATASETS, ROOT
 from parapv.pipeline.prompts import MODES
 
@@ -24,7 +23,6 @@ MODEL = 'jev-1.13.0'
 DEFAULT_NAME = 'meaning-full-v1'
 CUTOFFS = (.5, .7, .8)
 QUESTIONS = (meaning.FULL, meaning.CORE)
-REFERENCES = {'basic': 'basic_rephrase', 'pv-span': 'pv_rephrase'}
 
 
 def run_directory(work, name):
@@ -56,63 +54,6 @@ def unique_object(items):
     if len(result) != len(items):
         raise ValueError('duplicate JSON key in meaning questions')
     return result
-
-
-def load_export(work):
-    root = work / 'exports'
-    names = (*DATASET_FILES, 'comparison-report.json', 'prompt-comparison.jsonl')
-    hashes = {name: file_hash(root / name) for name in names}
-    release = read_json(root / 'comparison-report.json')['final_dataset']
-    count = release.get('rows')
-    if (release.get('status') != 'complete' or type(count) is not int or count <= 0
-            or release.get('selected_sources') != count
-            or release.get('missing_references') != dict.fromkeys(MODES, 0)
-            or release.get('missing_annotations') != 0
-            or release.get('output_sha256') != {name: hashes[name] for name in DATASET_FILES}):
-        raise ValueError('ParaPV export is incomplete or differs from its recorded hashes')
-
-    comparison = {}
-    source_ids = set()
-    for row in events(root / 'prompt-comparison.jsonl'):
-        source, sid = row['source_sentence'], row['source_id']
-        datasets = row['datasets']
-        if (not isinstance(source, str) or not source.strip() or source in comparison
-                or not isinstance(sid, str) or not sid.strip() or sid in source_ids
-                or not isinstance(datasets, list) or not datasets
-                or any(d not in DATASETS for d in datasets)
-                or set(row['references']) != set(MODES)):
-            raise ValueError('invalid or duplicate comparison row')
-        comparison[source] = row
-        source_ids.add(sid)
-    if len(comparison) != count:
-        raise ValueError('comparison row count differs from the complete ParaPV export')
-
-    pairs = []
-    with (root / 'parapv.csv').open(encoding='utf-8', newline='') as handle:
-        reader = csv.DictReader(handle, strict=True)
-        if reader.fieldnames != list(CSV_FIELDS):
-            raise ValueError('unexpected ParaPV CSV header')
-        for number, row in enumerate(reader, 1):
-            if (set(row) != set(CSV_FIELDS) or row['id'] != str(number)
-                    or any(not value or not value.strip() for value in row.values())):
-                raise ValueError(f'malformed ParaPV CSV row {number}')
-            aligned = comparison.pop(row['source'], None)
-            if aligned is None or aligned['target_pv'] != row['target_pv']:
-                raise ValueError(f'ParaPV source or target mismatch at row {number}')
-            for mode in MODES:
-                reference = row[REFERENCES[mode]]
-                if aligned['references'][mode]['selected_reference_sentence'] != reference:
-                    raise ValueError(f'ParaPV {mode} reference mismatch at row {number}')
-                pairs.append({'id': number, 'source_id': aligned['source_id'], 'corpus': corpus(aligned),
-                              'prompt_mode': mode, 'source_sentence': row['source'],
-                              'reference_sentence': reference})
-    metadata = events(root / 'parapv-metadata.jsonl')
-    if (comparison or len(pairs) != count * len(MODES) or len(metadata) != count
-            or any(type(row.get('id')) is not int or row['id'] != i for i, row in enumerate(metadata, 1))):
-        raise ValueError('ParaPV export has incomplete or misaligned rows')
-    if any(file_hash(root / name) != sha for name, sha in hashes.items()):
-        raise ValueError('ParaPV inputs changed during validation')
-    return pairs, hashes
 
 
 def configuration(work, name, prompt_dir):
