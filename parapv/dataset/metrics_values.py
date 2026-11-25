@@ -87,25 +87,10 @@ def meaning_scores(row, mode):
             else None for name in (FULL, CORE)}
 
 
-def measure(row, mode, parsed, bertscore, cola):
-    source = row['source_sentence']
-    paraphrase = row['references'][mode]['selected_reference_sentence']
-    lemma = row['target_pv_lemma']
-    source_words, paraphrase_words = words(source), words(paraphrase)
-    longest = max(len(source_words), len(paraphrase_words))
-    source_parse, paraphrase_parse = parsed[source], parsed[paraphrase]
-    source_form = source_parse['form'] if source_parse else None
-    form = paraphrase_parse['form'] if paraphrase_parse else None
+def target_measurements(lemma, source_parse, paraphrase_parse, full_meaning):
     reasons = {}
-    if source_form is None:
-        reasons['source_sentence_form'] = 'unusable_source_parse'
-    if form is None:
-        reasons['sentence_form'] = 'unusable_paraphrase_parse'
+    if paraphrase_parse is None:
         reasons['target_pv_retained'] = 'unusable_paraphrase_parse'
-    transition = f'{source_form}_to_{form}' if source_form and form else None
-    if transition is None:
-        reasons['sentence_form_transition'] = 'unusable_parse'
-
     retained = (any(vpc['lemma'] == lemma for vpc in paraphrase_parse['vpcs'])
                 if paraphrase_parse else None)
     only_edit = None
@@ -116,16 +101,40 @@ def measure(row, mode, parsed, bertscore, cola):
     else:
         only_edit = not retained and is_pv_only_paraphrase(source_parse, paraphrase_parse, lemma)
 
+    joint = None
+    if full_meaning is None or retained is None:
+        reasons['meaning_preserved_and_target_replaced'] = (
+            'missing_jev_probability' if full_meaning is None else 'unusable_paraphrase_parse')
+    else:
+        joint = full_meaning >= MEANING_THRESHOLD and not retained
+    return {
+        'target_pv_retained': retained, 'target_only_edit': only_edit,
+        'meaning_preserved_and_target_replaced': joint,
+    }, reasons
+
+
+def measure(row, mode, parsed, bertscore, cola):
+    source = row['source_sentence']
+    paraphrase = row['references'][mode]['selected_reference_sentence']
+    lemma = row['target_pv_lemma']
+    source_words, paraphrase_words = words(source), words(paraphrase)
+    longest = max(len(source_words), len(paraphrase_words))
+    source_parse, paraphrase_parse = parsed[source], parsed[paraphrase]
+    source_form = source_parse['form'] if source_parse else None
+    form = paraphrase_parse['form'] if paraphrase_parse else None
+    transition = f'{source_form}_to_{form}' if source_form and form else None
+
     scores = meaning_scores(row, mode)
+    target, reasons = target_measurements(lemma, source_parse, paraphrase_parse, scores[FULL])
+    if source_form is None:
+        reasons['source_sentence_form'] = 'unusable_source_parse'
+    if form is None:
+        reasons['sentence_form'] = 'unusable_paraphrase_parse'
+    if transition is None:
+        reasons['sentence_form_transition'] = 'unusable_parse'
     for name, value in scores.items():
         if value is None:
             reasons[f'jev_meaning.{name}'] = 'missing_jev_probability'
-    joint = None
-    if scores[FULL] is None or retained is None:
-        reasons['meaning_preserved_and_target_replaced'] = (
-            'missing_jev_probability' if scores[FULL] is None else 'unusable_paraphrase_parse')
-    else:
-        joint = scores[FULL] >= MEANING_THRESHOLD and not retained
 
     for name, score in [('bertscore', bertscore), ('cola', cola)]:
         if score is None:
@@ -138,8 +147,7 @@ def measure(row, mode, parsed, bertscore, cola):
         'source_length_words': len(source_words), 'paraphrase_length_words': len(paraphrase_words),
         'length_difference_words': len(paraphrase_words) - len(source_words),
         'percent_modified': 100 * edit_distance(source_words, paraphrase_words) / longest if longest else 0,
-        'exact_source_copy': source == paraphrase, 'target_pv_retained': retained,
-        'target_only_edit': only_edit, 'source_sentence_form': source_form,
+        'exact_source_copy': source == paraphrase, 'source_sentence_form': source_form,
         'sentence_form': form, 'sentence_form_transition': transition,
-        'meaning_preserved_and_target_replaced': joint, 'missing_reasons': reasons,
+        **target, 'missing_reasons': reasons,
     }

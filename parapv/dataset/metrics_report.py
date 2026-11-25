@@ -123,8 +123,7 @@ def equal_lemma_summary(pairs):
     }
 
 
-def summarize(rows, frequencies):
-    pairs = list(zip(rows[::2], rows[1::2]))
+def frequency_views(pairs, frequencies):
     bands = {}
     for view in ('parapv_band', 'mccarthy_band'):
         labels = BANDS if view == 'parapv_band' else (*BANDS, 'unmatched')
@@ -133,11 +132,16 @@ def summarize(rows, frequencies):
             selected = [pair for pair in pairs if frequencies[pair[0]['target_pv_lemma']][view] == label]
             bands[view][label] = {'source_weighted': group_summary(selected),
                                   'equal_lemma': equal_lemma_summary(selected)}
+    return bands
+
+
+def summarize(rows, frequencies):
+    pairs = list(zip(rows[::2], rows[1::2]))
     return {
         'overall': group_summary(pairs),
         'by_corpus': {dataset: group_summary([pair for pair in pairs if dataset in pair[0]['datasets']])
                       for dataset in DATASETS},
-        'frequency_views': bands,
+        'frequency_views': frequency_views(pairs, frequencies),
     }
 
 
@@ -208,9 +212,13 @@ def render_report(summary):
                   'Bands use full-cohort unique lemma counts for ParaPV and the full McCarthy table for '
                   'McCarthy. Boundary ties stay in the lower band. Equal-lemma estimates give each lemma '
                   'with valid data equal weight.', ''])
-    for view, groups in summary['frequency_views'].items():
+    render_frequency_views(lines, summary['frequency_views'])
+    return '\n'.join(lines) + '\n'
+
+
+def render_frequency_views(lines, views):
+    for view, groups in views.items():
         for band, group in groups.items():
             lines.extend([f'### {view} · {band}', '', '**Source-weighted estimates**', ''])
             render_group(lines, group['source_weighted'])
             render_equal_lemma(lines, group['equal_lemma'])
-    return '\n'.join(lines) + '\n'

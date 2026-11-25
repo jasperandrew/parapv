@@ -6,7 +6,7 @@ from types import SimpleNamespace
 
 import pytest
 
-from parapv.dataset import jev_meaning, metrics
+from parapv.dataset import jev_meaning, mccarthy_frequency, metrics
 from parapv.dataset.dataset_export import DATASET_FILES
 from parapv.dataset.metrics_frequency import frequency_table
 from parapv.dataset.metrics_report import paired_joint
@@ -188,6 +188,128 @@ def test_frequency_ties_use_full_table_and_keep_unmatched():
     assert table['stay in']['parapv_band'] == 'high'
     assert table['stay in']['mccarthy_count'] is None
     assert table['stay in']['mccarthy_band'] == 'unmatched'
+
+
+def test_frequency_replacements_apply_once_and_respect_source_rules():
+    sources = [{'source_id': str(i), 'target_pv_lemma': lemma} for i, lemma in enumerate(
+        ['sat down', 'sat down', 'sat down', 'sit down', 'keep up'])]
+    data = (b'old_lemma,new_lemma,source_id,reason\n'
+            b' Sat Down ,Sit Down,,Normalize past tense\n'
+            b'sit down,settle down,,Other test rule\n'
+            b'sat down,sat down,1,Use the original on this source\n'
+            b'sat down,lie down,2,Use the contextual reading\n')
+    repaired, changed = mccarthy_frequency.apply_replacements(
+        sources, *mccarthy_frequency.load_replacements(data, sources))
+    assert [row['target_pv_lemma'] for row in repaired] == [
+        'sit down', 'sat down', 'lie down', 'settle down', 'keep up']
+    assert sources[0]['target_pv_lemma'] == 'sat down'
+    assert set(changed) == {'0', '2', '3'}
+    for invalid in (
+        b'sat down,step down,,Duplicate normalized rule\n',
+        b'missing lemma,step down,,Unknown old lemma\n',
+        b'sat down,step down,9,Unknown ID\n',
+        b'sat down,step down,3,Original lemma mismatch\n',
+        b'sat down,step down,2,Duplicate source\n',
+    ):
+        with pytest.raises(ValueError):
+            mccarthy_frequency.load_replacements(data + invalid, sources)
+
+
+@pytest.mark.parametrize('scope', ('global', 'source'))
+def test_frequency_analysis_reuses_metrics_and_only_reparses_repairs(tmp_path, monkeypatch, scope):
+    comparison = release(tmp_path)
+    external = tmp_path / 'external.csv'
+    external.write_text('pv,freq\nsettle+down,20\n', encoding='utf-8')
+    replacements = tmp_path / 'replacements.csv'
+    sid = comparison[0]['source_id']
+    rule_sid = sid if scope == 'source' else ''
+    expected_ids = [sid] if scope == 'source' else [row['source_id'] for row in comparison]
+    replacements.write_text('old_lemma,new_lemma,source_id,reason\n'
+                            f'sit down,settle down,{rule_sid},Lemma correction\n', encoding='utf-8')
+
+    class SavedScores:
+        fingerprint = {'test': True}
+
+        def score(self, pairs, batch_size):
+            parsed = {text: None for pair in pairs for text in pair}
+            bert = dict.fromkeys(('precision', 'recall', 'f1'), .9)
+            return parsed, [bert] * len(pairs), [None] * len(pairs)
+
+    saved = metrics.execute(tmp_path, mccarthy_csv=external, run=True, model_factory=lambda _: SavedScores())
+    metrics_dir = tmp_path / 'exports/metrics' / saved['run_id']
+    options = {'replacements': replacements, 'mccarthy_csv': external, 'metrics_run': metrics_dir}
+    input_paths = [*filter(lambda path: path.is_file(), (tmp_path / 'exports').iterdir()),
+                   *metrics_dir.iterdir()]
+    before = {path: file_hash(path) for path in input_paths}
+    preview = mccarthy_frequency.execute(tmp_path, **options)
+    assert preview['frequency']['original']['matched_sources'] == 0
+    assert preview['frequency']['repaired']['matched_sources'] == len(expected_ids)
+    assert not (tmp_path / 'frequency-analysis').exists()
+    calls = []
+
+    def parse(sources, use_gpu):
+        calls.append([row['source_id'] for row in sources])
+        parsed_source = {'tokens': ['they', 'sat', 'down'], 'vpcs': [
+            {'lemma': 'sit down', 'surface': 'sat down', 'head_token_index': 1, 'particle_token_index': 2}]}
+        parsed = {}
+        for source in sources:
+            parsed[source['source_sentence']] = parsed_source
+            reference = source['references']['basic']['selected_reference_sentence']
+            parsed[reference] = {'tokens': ['they', 'sat'], 'vpcs': []}
+        return parsed
+
+    monkeypatch.setattr(mccarthy_frequency, 'parser_configuration', lambda: {'use_gpu': False})
+    monkeypatch.setattr(mccarthy_frequency, 'reparse', parse)
+    result = mccarthy_frequency.execute(tmp_path, run=True, **options)
+    matched = result['frequency_views']['repaired']['mccarthy_band']['low']
+    assert matched['source_weighted']['sources'] == len(expected_ids)
+    assert matched['equal_lemma']['lemmas'] == 1
+    assert matched['source_weighted']['paired_joint']['outcomes']['basic_only']['count'] == len(expected_ids)
+    assert matched['source_weighted']['modes']['basic']['numeric']['bertscore.f1']['mean'] == .9
+    directory = tmp_path / 'frequency-analysis' / result['analysis_id']
+    with (directory / 'applied-replacements.csv').open(newline='', encoding='utf-8') as handle:
+        audit = list(csv.DictReader(handle))
+    assert [row['source_id'] for row in audit] == expected_ids
+    assert all(row['old_lemma'] == 'sit down' and row['rule_scope'] == scope for row in audit)
+    with (directory / 'pv-frequency.csv').open(newline='', encoding='utf-8') as handle:
+        reader = csv.DictReader(handle)
+        assert reader.fieldnames == [
+            'target_pv_lemma', 'parapv_count', 'mccarthy_count', 'parapv_band', 'mccarthy_band']
+        counts = {row['target_pv_lemma']: int(row['parapv_count']) for row in reader}
+    expected_counts = {'settle down': len(expected_ids)}
+    if scope == 'source':
+        expected_counts['sit down'] = 2
+    assert counts == expected_counts
+    summary_path = directory / 'frequency-summary.md'
+    concise_report = summary_path.read_text(encoding='utf-8')
+    valid = len(expected_ids)
+    assert f'| McCarthy corpus counts | ≤20 | 0.0% (0/{valid}) | >20 | — (0/0) | — |' in concise_report
+    assert '| McCarthy corpus counts | Equal-lemma joint success | 0.0% | — |' in concise_report
+    assert result['output_sha256']['frequency-summary.md'] == file_hash(summary_path)
+    assert read_json(directory / 'summary.json')['repairs']['paraphrases_with_unavailable_target_metrics'] == 0
+    assert mccarthy_frequency.execute(tmp_path, run=True, **options) == result
+    summary_path.write_text('corrupt', encoding='utf-8')
+    with pytest.raises(ValueError, match='invalid completed frequency analysis'):
+        mccarthy_frequency.execute(tmp_path, run=True, **options)
+    assert calls == [expected_ids]
+    assert {path: file_hash(path) for path in input_paths} == before
+
+
+def test_frequency_target_resolution_rejects_ambiguous_source_and_paraphrase():
+    source = {'target_pv': 'lay down', 'source_sentence': 'They lay down.',
+              'references': {'basic': {'selected_reference_sentence': 'They lay back down.'}}}
+    rule = mccarthy_frequency.Replacement('lay down', 'lie down', 'source', 'Contextual correction')
+    vpc = {'lemma': 'lay down', 'surface': 'lay down', 'head_token_index': 1, 'particle_token_index': 2}
+    saved = {'mode': 'basic', 'jev_meaning': {FULL: .9}, 'missing_reasons': {}}
+    parsed = {source['source_sentence']: {'vpcs': [vpc]},
+              'They lay back down.': {'vpcs': [vpc]}}
+    _, audit = mccarthy_frequency.repair_target_metrics(saved, source, rule, parsed)
+    assert audit['target_pv_retained'] is None
+    assert audit['missing_reasons']['target_pv_retained'] == 'paraphrase_parse_uses_original_lemma'
+    parsed[source['source_sentence']]['vpcs'].append(dict(vpc))
+    _, audit = mccarthy_frequency.repair_target_metrics(saved, source, rule, parsed)
+    assert audit['missing_reasons']['target_pv_retained'] == 'corrected_source_target_missing_or_ambiguous'
+    assert vpc['lemma'] == 'lay down'
 
 
 def test_interrupted_run_resumes_and_publishes(tmp_path):

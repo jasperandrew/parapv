@@ -1,0 +1,124 @@
+old_lemma,new_lemma,source_id,reason
+#figure out,figure out,,The hash is attached punctuation on the verb.
+barg in,barge in,,The target surface is barging in.
+bedd down,bed down,,The target surface is bedded down.
+beenwork out,work out,,The auxiliary been is fused to working.
+begg off,beg off,,The target surface is begging off.
+billing out,bill out,,The target surface uses the participle billing.
+bit off,bite off,,The target surface uses the participle bitten.
+ble out,bleed out,,The target surfaces are bleed out and bled out.
+blote out,blot out,,The target surface is blotted out.
+bogg down,bog down,,The target surface is bogged down.
+bored out,bore out,,The automotive sense of bored refers to machining a bore.
+borne out,bear out,,The target uses borne as the participle of bear.
+bottled up,bottle up,,The target uses the participle bottled.
+bright up,brighten up,,The source verb is brighten.
+cary out,carry out,,The scientific procedure is carried out and cary is a source typo.
+catching on,catch on,,The target uses the participle catching.
+catching up,catch up,,The target uses the participle catching.
+choppe down,chop down,,The target surface is chopped down.
+choppe off,chop off,,The target surface is chopped off.
+clamm up,clam up,,The target surface is clammed up.
+clapp down,clap down,,The target surface is clapped down.
+clogg up,clog up,,The target surface is clogging up.
+cut -off,cut off,,The hyphen is attached to the particle in a verbal passive.
+didn'tknock out,knock out,,The negated auxiliary is fused to knock.
+digg up,dig up,,The target surface is digging up.
+digge out,dig out,,The source uses digged as a past form of dig.
+drugge up,drug up,,The target surface is drugged up.
+drying off,dry off,,The target uses the participle drying.
+drying up,dry up,,The target uses the participle drying.
+duck­ down,duck down,,The target contains a soft hyphen between duck and its suffix.
+edged out,edge out,,The target uses the past tense edged.
+factore in,factor in,,The target surface is factored in.
+factore out,factor out,,The target surface is factored out.
+fann out,fan out,,The target surface is fanned out.
+flagge off,flag off,,The target surface is flagged off.
+found out,find out,,The sentence uses founded out for the discovery sense of find out.
+gapp out,gap out,,The physics sources use gapped as an inflection of gap.
+gass up,gas up,,The target surface is gassed up.
+goool up,gobble up,,The source verb is gobble.
+gotmess up,mess up,,The passive auxiliary got is fused to messed.
+grew up,grow up,,The target uses the irregular past grew.
+ground down,grind down,,The context uses ground as the past of grind.
+grubb up,grub up,,The target surface is grubbed up.
+gunn down,gun down,,The target surface is gunned down.
+gure out,figure out,,The source verb figure is split as fi gure.
+hemm in,hem in,,The target surface is hemmed in.
+holding forth,hold forth,,The target uses the participle holding.
+hopp up,hop up,,The target surface is hopped up.
+hott up,hot up,,The target surface is hotted up.
+irone out,iron out,,The target surface is ironing out.
+jabb down,jab down,,The target surface is jabbed down.
+lain down,lie down,,The target uses lain as the participle of intransitive lie.
+lay down,lie down,parapv:10734842621a3b9ae26acc13567e80b8d06067e75b4dccef745cc9f27195af08,Lay is the past of intransitive lie in the nap context.
+lay down,lie down,parapv:449ccebbd40399a68674d4acbae1382604d439f6be0627a4fb4bdacfb694ddc8,Lay is the past of intransitive lie in the sleep context.
+lay down,lie down,parapv:5f9f9784e1a9fe28d8b9251979aa2a8eb7363386f249a354a6501c223a0c121e,Intransitive imperative meaning to recline.
+lay down,lie down,parapv:7b143dbeaaef0032eebb5ea4de3a429f9bfe0f87bd59b710d5ca65a1b7a6d861,Intransitive laid denotes reclining on the ground.
+lay down,lie down,parapv:8b27c56e1dd652b3c1bd1005b2793fe97ec3ca2ab34ed8a445578e7596db2a30,Intransitive lay denotes reclining in lay down and die.
+lay out,lie out,parapv:342742f9a253dc24eb9d8b7eb49d793064e0c9c9c59ae0d140513ff4a38c5fca,Intransitive lay denotes reclining in the sun.
+levell out,level out,,The target surface is levelling out.
+lining up,line up,,The target uses the participle lining.
+loan out,lend out,parapv:e7a75ef5ebcbac24932d414d54ccd1c9eadb17939c394a3b29ce173862e4d122,The target is lent out rather than loaned out.
+mapp out,map out,,The target surface is mapping out.
+met out,mete out,,The target surface is meted out in the punishment sense.
+no out,find out,,The source verb find is split as fi nd before the object.
+past together,paste together,,The target surface is pasting together.
+patt down,pat down,,The target surface is patted down.
+pisse off,piss off,,The target surface is pisses off.
+ple down,plead down,,Pled is the past of plead in the legal context.
+ploppe down,plop down,,The target surface is plopped down.
+plugg in,plug in,,The target surface is plugging in.
+plugge in,plug in,,The target surface is plugged in.
+popp up,pop up,,The target surface is popping up.
+ported over,port over,,The software target uses the participle ported.
+proppe up,prop up,,The target surface is propped up.
+radiat out,radiate out,,The target surface is radiating out.
+ratt out,rat out,,The target surface is ratted out.
+rung up,ring up,,The cash register context uses the irregular participle rung.
+scal back,scale back,,The target surface is scaled back.
+scal down,scale down,,The target surface is scaled down.
+scal out,scale out,,The target surface is scaled out.
+scal up,scale up,,The target surface is scaled up.
+scaling down,scale down,,The target uses the participle scaling.
+scaling out,scale out,,The target uses the participle scaling.
+scaling up,scale up,,The target uses the participle scaling.
+scrubb away,scrub away,,The target surface is scrubbed away.
+shat out,shit out,,The target uses the irregular past shat.
+shipping out,ship out,,The target uses the participle shipping.
+shrugg off,shrug off,,The target surface is shrugged off.
+slammedher down,slam down,,The possessive her is fused to slammed.
+slowing down,slow down,,The target uses the participle slowing.
+snapp off,snap off,,The target surface is snapping off.
+snapp out,snap out,,The target surface is snapping out.
+snugge down,snug down,,The target surface is snugged down.
+spat out,spit out,,The target uses the irregular past or participle spat.
+spe on,speed on,,The target uses sped as the past of speed.
+spe up,speed up,,The target uses sped as the participle of speed.
+spinn up,spin up,,The target surface is spinning up.
+spitting out,spit out,,The target uses the participle spitting.
+spong down,sponge down,,The target surface is sponged down.
+spun off,spin off,,The target uses the irregular participle spun.
+spun up,spin up,,The target uses the irregular participle spun.
+spurr on,spur on,,The target surface is spurring on.
+squatet down,squat down,,The target surface is squatted down.
+squeez out,squeeze out,,The target surface is squeezing out.
+stalked off,stalk off,,The target uses the past tense stalked.
+stalked out,stalk out,,The target uses the past tense stalked.
+stirr up,stir up,,The target surface is stirred up.
+strapp down,strap down,,The target surfaces are strapped down and strapping down.
+stricken down,strike down,,The target uses the participle stricken.
+stripp away,strip away,,The target surface is stripping away.
+stripp off,strip off,,The target surface is stripped off.
+stripp out,strip out,,The target surface is stripped out.
+stubb out,stub out,,The target surface is stubbed out.
+summ up,sum up,,The target surface is summing up.
+take ooer,take over,,The aircraft context and source spelling indicate a typo for over.
+teed off,toe off,,The source verb is toed in the context of removing shoes.
+tofill in,fill in,,The infinitival marker to is fused to fill.
+togigive up,give up,,The source typo fuses material before the target verb give.
+topp off,top off,,The target surface is topping off.
+tore down,tear down,,The target uses the irregular past tore.
+tore off,tear off,,The target uses the irregular past tore.
+tore up,tear up,,The target uses the irregular past tore.
+tuning in,tune in,,The target uses the participle tuning.

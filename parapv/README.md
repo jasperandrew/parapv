@@ -156,6 +156,32 @@ count each source once per mode, while equal-lemma estimates average each
 lemma's mean or rate over lemmas with data for that metric. Sources belonging
 to multiple corpora contribute to each of those corpus reports.
 
+## Compare ParaPV and McCarthy frequencies
+
+```bash
+python -m parapv.dataset.mccarthy_frequency
+python -m parapv.dataset.mccarthy_frequency --run
+```
+
+The preview validates the release and its completed metrics and shows original
+and repaired McCarthy match coverage. The analysis uses
+`parapv/data/analysis/mccarthy-lemma-replacements.csv`. Each row records
+`old_lemma,new_lemma,source_id,reason`. Leave the source ID blank for a global
+rule or supply the exact source ID for an exception. Rules apply once, with
+source rules taking precedence. The reviewed file records clear inflection,
+spelling, and tokenization errors along with context-specific corrections.
+
+The run writes a detailed report, summary JSON, and applied replacement audit
+to `<work-dir>/frequency-analysis/<analysis-id>/`. The concise
+`frequency-summary.md` compares targeted paraphrases in the low- and
+high-frequency bands for both frequency measures. The `pv-frequency.csv` file
+contains one row per repaired-inventory lemma with a positive ParaPV source
+count. The audit records both forms for each changed source. The analysis
+recomputes the three target-dependent metrics for repaired sources with local
+Stanza and reuses all other scores. The release and its saved metrics are
+read-only inputs. Use `--lemma-replacements`, `--mccarthy-csv`, or `--metrics-run`
+to override the default inputs.
+
 ## Experiments
 
 Use `--help` with any of these commands to see the experiment's options:
