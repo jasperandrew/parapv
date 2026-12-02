@@ -173,8 +173,15 @@ spelling, and tokenization errors along with context-specific corrections.
 
 The run writes a detailed report, summary JSON, and applied replacement audit
 to `<work-dir>/frequency-analysis/<analysis-id>/`. The concise
-`frequency-summary.md` compares targeted paraphrases in the low- and
-high-frequency bands for both frequency measures. The `pv-frequency.csv` file
+`frequency-summary.md` defines the measures, explains the tertile rule, and compares targeted
+paraphrases by full ParaPV source counts, then by ParaPV source counts for the
+shared McCarthy lemmas, and finally by published McCarthy frequencies for those
+shared lemmas. All reliability scores are measured on ParaPV paraphrases.
+It gives source-weighted and equal-lemma
+results for meaning-preserving PV replacement, target-only edits, meaning-preserving
+target-only edits, and mean Jev full-meaning probability. It cross-tabulates band
+assignments on the McCarthy inventory. The `mccarthy-lemma-counts.csv` file gives both
+counts for every McCarthy lemma, including zero counts in ParaPV. The `pv-frequency.csv` file
 contains one row per repaired-inventory lemma with a positive ParaPV source
 count. The audit records both forms for each changed source. The analysis
 recomputes the three target-dependent metrics for repaired sources with local

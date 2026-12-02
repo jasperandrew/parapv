@@ -123,16 +123,19 @@ def equal_lemma_summary(pairs):
     }
 
 
-def frequency_views(pairs, frequencies):
+def frequency_band_view(pairs, frequencies, view, labels=BANDS):
     bands = {}
-    for view in ('parapv_band', 'mccarthy_band'):
-        labels = BANDS if view == 'parapv_band' else (*BANDS, 'unmatched')
-        bands[view] = {}
-        for label in labels:
-            selected = [pair for pair in pairs if frequencies[pair[0]['target_pv_lemma']][view] == label]
-            bands[view][label] = {'source_weighted': group_summary(selected),
-                                  'equal_lemma': equal_lemma_summary(selected)}
+    for label in labels:
+        selected = [pair for pair in pairs if frequencies[pair[0]['target_pv_lemma']][view] == label]
+        bands[label] = {'source_weighted': group_summary(selected), 'equal_lemma': equal_lemma_summary(selected)}
     return bands
+
+
+def frequency_views(pairs, frequencies):
+    return {
+        'parapv_band': frequency_band_view(pairs, frequencies, 'parapv_band'),
+        'mccarthy_band': frequency_band_view(pairs, frequencies, 'mccarthy_band', (*BANDS, 'unmatched')),
+    }
 
 
 def summarize(rows, frequencies):
@@ -157,9 +160,11 @@ def markdown_table(lines, headers, rows):
     lines.append('')
 
 
-def render_group(lines, group):
+def render_group(lines, group, *, paired_measure=None):
     joint = group['paired_joint']
-    lines.extend([f"{group['sources']:,} sources. Paired joint outcomes use {joint['valid']:,} sources "
+    paired_outcomes = (f'{paired_measure} outcomes for paired paraphrases'
+                       if paired_measure else 'Paired joint outcomes')
+    lines.extend([f"{group['sources']:,} sources. {paired_outcomes} use {joint['valid']:,} sources "
                   f"and exclude {joint['excluded']:,}. PV-span minus basic is "
                   f"{display(joint['pv_span_minus_basic_pp'])} percentage points.", ''])
     markdown_table(lines, ['Paired outcome', 'Count', 'Rate'],
@@ -216,9 +221,9 @@ def render_report(summary):
     return '\n'.join(lines) + '\n'
 
 
-def render_frequency_views(lines, views):
+def render_frequency_views(lines, views, *, paired_measure=None):
     for view, groups in views.items():
         for band, group in groups.items():
             lines.extend([f'### {view} · {band}', '', '**Source-weighted estimates**', ''])
-            render_group(lines, group['source_weighted'])
+            render_group(lines, group['source_weighted'], paired_measure=paired_measure)
             render_equal_lemma(lines, group['equal_lemma'])

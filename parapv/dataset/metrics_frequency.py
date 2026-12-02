@@ -39,8 +39,7 @@ def ranks(values):
     return ranked
 
 
-def frequency_table(rows, mccarthy_bytes):
-    counts = Counter(row['target_pv_lemma'] for row in rows)
+def load_mccarthy_counts(mccarthy_bytes):
     reader = csv.DictReader(io.StringIO(mccarthy_bytes.decode('utf-8-sig')))
     reader.fieldnames = [name.strip() for name in reader.fieldnames or []]
     if not {'pv', 'freq'} <= set(reader.fieldnames):
@@ -52,6 +51,15 @@ def frequency_table(rows, mccarthy_bytes):
         if not lemma or lemma in external or count < 0:
             raise ValueError(f'invalid or duplicate McCarthy frequency for {lemma!r}')
         external[lemma] = count
+    return external
+
+
+def frequency_table(rows, mccarthy_bytes):
+    return frequency_table_from_counts(rows, load_mccarthy_counts(mccarthy_bytes))
+
+
+def frequency_table_from_counts(rows, external):
+    counts = Counter(row['target_pv_lemma'] for row in rows)
     thresholds = {'parapv_band': cutoffs(counts.values()), 'mccarthy_band': cutoffs(external.values())}
     table = {
         lemma: {
@@ -75,3 +83,25 @@ def frequency_table(rows, mccarthy_bytes):
         'matched_sources': matched_sources, 'source_match_rate': matched_sources / len(rows),
         'matched_count_spearman': spearman,
     }
+
+
+def compare_mccarthy_counts(table, external, mccarthy_cutoffs):
+    """Show both counts for the McCarthy inventory, grouping positive ParaPV counts separately."""
+    parapv_cutoffs = cutoffs(table[lemma]['parapv_count'] for lemma in external.keys() & table.keys())
+    by_mccarthy_band = {
+        label: {'lemma_counts': dict.fromkeys((*BANDS, 'absent'), 0), 'parapv_sources': 0}
+        for label in BANDS
+    }
+    rows = {}
+    for lemma, mccarthy_count in sorted(external.items()):
+        parapv_count = table.get(lemma, {}).get('parapv_count', 0)
+        mccarthy_band = band(mccarthy_count, mccarthy_cutoffs)
+        matched_band = band(parapv_count, parapv_cutoffs) if parapv_count else 'absent'
+        rows[lemma] = {
+            'target_pv_lemma': lemma, 'mccarthy_count': mccarthy_count, 'parapv_count': parapv_count,
+            'mccarthy_band': mccarthy_band, 'parapv_mccarthy_matched_band': matched_band,
+        }
+        group = by_mccarthy_band[mccarthy_band]
+        group['lemma_counts'][matched_band] += 1
+        group['parapv_sources'] += parapv_count
+    return rows, {'matched_parapv_cutoffs': parapv_cutoffs, 'by_mccarthy_band': by_mccarthy_band}

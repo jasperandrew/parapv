@@ -8,7 +8,7 @@ import pytest
 
 from parapv.dataset import jev_meaning, mccarthy_frequency, metrics
 from parapv.dataset.dataset_export import DATASET_FILES
-from parapv.dataset.metrics_frequency import frequency_table
+from parapv.dataset.metrics_frequency import compare_mccarthy_counts, frequency_table
 from parapv.dataset.metrics_report import paired_joint
 from parapv.dataset.metrics_values import edit_distance, measure, parse_metrics, words
 from parapv.dataset.paired_export import load_release
@@ -190,6 +190,21 @@ def test_frequency_ties_use_full_table_and_keep_unmatched():
     assert table['stay in']['mccarthy_band'] == 'unmatched'
 
 
+def test_mccarthy_count_comparison_uses_matched_positive_parapv_counts():
+    counts = {'sit down': 4, 'get up': 1, 'turn out': 1, 'look up': 20, 'keep up': 100}
+    repaired = {lemma: {'parapv_count': count} for lemma, count in counts.items()}
+    external = {'sit down': 40, 'get up': 80, 'turn out': 100, 'look up': 20, 'lie down': 60}
+    rows, comparison = compare_mccarthy_counts(repaired, external, [40, 80])
+    assert set(rows) == external.keys()
+    assert comparison['matched_parapv_cutoffs'] == [1, 4]
+    assert comparison['by_mccarthy_band'] == {
+        'low': {'lemma_counts': {'low': 0, 'middle': 1, 'high': 1, 'absent': 0}, 'parapv_sources': 24},
+        'middle': {'lemma_counts': {'low': 1, 'middle': 0, 'high': 0, 'absent': 1}, 'parapv_sources': 1},
+        'high': {'lemma_counts': {'low': 1, 'middle': 0, 'high': 0, 'absent': 0}, 'parapv_sources': 1},
+    }
+    assert rows['lie down']['parapv_count'] == 0
+
+
 def test_frequency_replacements_apply_once_and_respect_source_rules():
     sources = [{'source_id': str(i), 'target_pv_lemma': lemma} for i, lemma in enumerate(
         ['sat down', 'sat down', 'sat down', 'sit down', 'keep up'])]
@@ -215,11 +230,41 @@ def test_frequency_replacements_apply_once_and_respect_source_rules():
             mccarthy_frequency.load_replacements(data + invalid, sources)
 
 
+def test_meaning_preserving_target_only_edit_weights_sources_and_lemmas():
+    joint = mccarthy_frequency.JOINT
+    matched = mccarthy_frequency.MATCHED_BAND
+    pairs = [
+        ({}, {'target_pv_lemma': 'sit down', joint: meaning, 'target_only_edit': edit})
+        for meaning, edit in ((True, True), (True, False), (False, True), (None, True), (True, None))
+    ]
+    pairs.extend([
+        ({}, {'target_pv_lemma': 'go out', joint: True, 'target_only_edit': True}),
+        ({}, {'target_pv_lemma': 'keep up', joint: None, 'target_only_edit': True}),
+        ({}, {'target_pv_lemma': 'lie down', joint: True, 'target_only_edit': True}),
+    ])
+    table = {
+        'sit down': {'mccarthy_band': 'high', 'parapv_band': 'high'},
+        'go out': {'mccarthy_band': 'high', 'parapv_band': 'high'},
+        'keep up': {'mccarthy_band': 'high', 'parapv_band': 'high'},
+        'lie down': {'mccarthy_band': 'unmatched', 'parapv_band': 'low'},
+    }
+    matched_counts = {lemma: {matched: 'low'} for lemma in ('sit down', 'go out', 'keep up')}
+    results = mccarthy_frequency.joint_target_only_by_band(pairs, table, matched_counts)
+    stats = results['mccarthy_band']['high']
+    assert stats['valid'] == 4 and stats['missing'] == 3
+    assert stats['categories']['true'] == {'count': 2, 'rate': .5}
+    assert stats['equal_lemma']['valid'] == 2 and stats['equal_lemma']['missing'] == 1
+    assert stats['equal_lemma']['mean'] == pytest.approx(2 / 3)
+    assert results['mccarthy_band']['unmatched']['categories']['true']['count'] == 1
+    assert results[matched]['low'] == stats
+    assert results[matched]['high']['valid'] == 0
+
+
 @pytest.mark.parametrize('scope', ('global', 'source'))
 def test_frequency_analysis_reuses_metrics_and_only_reparses_repairs(tmp_path, monkeypatch, scope):
     comparison = release(tmp_path)
     external = tmp_path / 'external.csv'
-    external.write_text('pv,freq\nsettle+down,20\n', encoding='utf-8')
+    external.write_text('pv,freq\nsettle+down,20\nlie+down,30\ntake+off,100\n', encoding='utf-8')
     replacements = tmp_path / 'replacements.csv'
     sid = comparison[0]['source_id']
     rule_sid = sid if scope == 'source' else ''
@@ -283,9 +328,45 @@ def test_frequency_analysis_reuses_metrics_and_only_reparses_repairs(tmp_path, m
     summary_path = directory / 'frequency-summary.md'
     concise_report = summary_path.read_text(encoding='utf-8')
     valid = len(expected_ids)
-    assert f'| McCarthy corpus counts | ≤20 | 0.0% (0/{valid}) | >20 | — (0/0) | — |' in concise_report
-    assert '| McCarthy corpus counts | Equal-lemma joint success | 0.0% | — |' in concise_report
+    assert 'Low ≤20, middle 21–30, high ≥31.' in concise_report
+    assert f'Low ≤{valid}, middle empty, high ≥{valid + 1}.' in concise_report
+    assert '| Middle | 0 | 0 | 0 | 1 | 0 |' in concise_report
+    assert '## What the measures mean' in concise_report
+    assert 'then average those values' in concise_report
+    assert 'both criteria above' in concise_report
+    assert [line for line in concise_report.splitlines() if line.startswith('### ')] == [
+        '### ParaPV source counts across the full cohort',
+        '### ParaPV source counts for shared McCarthy lemmas',
+        '### External McCarthy frequencies for shared lemmas',
+    ]
+    assert 'Every rate and probability in this table comes from ParaPV.' in concise_report
+    header = '| Measure | Weighting | Low frequency | High frequency | High minus low |'
+    assert concise_report.count(header) == 3
+    rates = ('Meaning-preserving PV replacement', 'Target-only edit', 'Meaning-preserving target-only edit')
+    measures = (*rates, 'Mean Jev full-meaning probability')
+    for section in concise_report.split(header)[1:]:
+        rows = section.strip().split('\n\n', 1)[0].splitlines()[1:]
+        assert [tuple(cell.strip() for cell in row.split('|')[1:3]) for row in rows] == [
+            (measure, weighting) for measure in measures for weighting in ('Source-weighted', 'Equal-lemma')]
+    for measure in rates:
+        assert concise_report.count(f'| {measure} | Source-weighted | 0.0% (0/{valid}) | — (0/0) | — |') >= 2
+        assert concise_report.count(f'| {measure} | Equal-lemma | 0.0% (1 lemma) | — (0 lemmas) | — |') >= 2
+    unit = 'paraphrase' if valid == 1 else 'paraphrases'
+    assert (f'| Mean Jev full-meaning probability | Source-weighted | 0.6900 ({valid} {unit}) '
+            '| — (0 paraphrases) | — |') in concise_report
+    assert '| Mean Jev full-meaning probability | Equal-lemma | 0.6900 (1 lemma) | — (0 lemmas) | — |' in concise_report
+    assert 'joint success' not in concise_report.lower()
+    assert '(report.md)' not in concise_report and '(mccarthy-lemma-counts.csv)' not in concise_report
+    detailed = (directory / 'report.md').read_text(encoding='utf-8')
+    assert 'Meaning-preserving PV replacement outcomes for paired paraphrases' in detailed
+    assert 'Full-sentence rate' not in concise_report
     assert result['output_sha256']['frequency-summary.md'] == file_hash(summary_path)
+    counts_path = directory / 'mccarthy-lemma-counts.csv'
+    with counts_path.open(newline='', encoding='utf-8') as handle:
+        lemma_counts = {row['target_pv_lemma']: row for row in csv.DictReader(handle)}
+    assert lemma_counts['settle down']['parapv_count'] == str(valid)
+    assert lemma_counts['lie down']['parapv_count'] == '0'
+    assert result['output_sha256']['mccarthy-lemma-counts.csv'] == file_hash(counts_path)
     assert read_json(directory / 'summary.json')['repairs']['paraphrases_with_unavailable_target_metrics'] == 0
     assert mccarthy_frequency.execute(tmp_path, run=True, **options) == result
     summary_path.write_text('corrupt', encoding='utf-8')
