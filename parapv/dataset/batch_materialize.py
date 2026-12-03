@@ -8,6 +8,7 @@ from parapv.pipeline.batch import (STAGES, directory, generated_by_source, gener
 from parapv.pipeline.clients import JEV_ENDPOINT
 from parapv.tools.costs import cost_report
 from parapv.dataset.dataset_export import dataset_rows, dataset_statistics, fact_sheet, write_dataset
+from parapv.tools.jev import csv_bytes
 from parapv.tools.io import file_hash, lock, read_json, write_bytes, write_json, write_jsonl
 from parapv.dataset.materialize import annotation_for, optional_stage
 from parapv.dataset.prepare import load_prepared
@@ -91,7 +92,7 @@ def build_dataset(all_sources, sources, snapshots, annotation_run, annotation_mo
 
 
 def materialize(work, *, meaning_run=None, prompt_mode='both', annotation_mode=DEFAULT_ANNOTATION_MODE,
-                from_final=False, metrics_run=None):
+                from_final=False, metrics_run=None, lemma_corrections=None, exclusions=None):
     validate_mode(annotation_mode)
     if prompt_mode not in (*MODES, 'both'):
         raise ValueError('invalid prompt mode')
@@ -101,6 +102,9 @@ def materialize(work, *, meaning_run=None, prompt_mode='both', annotation_mode=D
         raise ValueError('--from-final requires both modes and uses the committed annotation and meaning runs')
     if from_final != (metrics_run is not None):
         raise ValueError('--from-final and --metrics-run must be supplied together')
+    if ((lemma_corrections is None) != (exclusions is None)
+            or (lemma_corrections is not None and not from_final)):
+        raise ValueError('--lemma-corrections and --exclusions must be supplied together with --from-final')
     work = Path(work)
     modes = MODES if prompt_mode == 'both' else (prompt_mode,)
     with ExitStack() as stack:
@@ -114,16 +118,22 @@ def materialize(work, *, meaning_run=None, prompt_mode='both', annotation_mode=D
                 stack.enter_context(lock(stage_directory(work, 'annotation', annotation_mode=mode), shared=True))
             stack.enter_context(lock(root))
         all_sources = load_prepared(work)
-        meaning = metrics = stats = None
+        meaning = metrics = stats = revision = None
+        historical_sources = None
         if from_final:
             from parapv.dataset.final_archive import replay_final
             from parapv.dataset.metrics_attachment import load_metrics, release_stats
 
             replay = replay_final(all_sources)
+            historical_sources = replay.sources
+            if lemma_corrections is not None:
+                from parapv.dataset.release_revision import ID_MAP, revise
+
+                replay, revision, _, mapping = revise(replay, lemma_corrections, exclusions)
             sources, meaning = replay.sources, replay.meaning
             selection, annotation_runs, snapshots = replay.selection, replay.annotation_runs, replay.snapshots
             excluded, attached, results = replay.excluded, replay.annotations, replay.results
-            dataset, metrics, metrics_report = load_metrics(metrics_run, replay)
+            dataset, metrics, metrics_report = load_metrics(metrics_run, replay, revision=revision)
             statistics = dataset_statistics(sources, all_sources)
             stats = release_stats(statistics, metrics_report)
             stack.enter_context(lock(root))
@@ -150,7 +160,7 @@ def materialize(work, *, meaning_run=None, prompt_mode='both', annotation_mode=D
         write_bytes(annotation_out / 'distribution.md', annotation_markdown(distribution).encode())
         write_jsonl(root / 'generation-excluded.jsonl', excluded)
         logs = [log for log, _ in annotation_runs.values()] + [log for snapshot in snapshots.values() for log in snapshot[1:]]
-        costs = cost_report(work, all_sources, logs, save=True, generation_sources=sources,
+        costs = cost_report(work, all_sources, logs, save=True, generation_sources=historical_sources if historical_sources is not None else sources,
                             endpoint=annotation_config['jev_endpoint'] if annotation_config else JEV_ENDPOINT,
                             annotation_mode=annotation_mode)
         write_json(root / 'costs.json', costs)
@@ -181,8 +191,11 @@ def materialize(work, *, meaning_run=None, prompt_mode='both', annotation_mode=D
             if stats is None:
                 statistics = dataset_statistics(sources, all_sources)
             facts = fact_sheet(work, sources, statistics, selection, snapshots, annotation_runs,
-                               annotation_mode, reports, meaning=meaning, metrics=metrics)
+                               annotation_mode, reports, meaning=meaning, metrics=metrics, revised=revision is not None)
         final_dataset = write_dataset(root, *dataset, facts=facts, metrics=metrics, stats=stats)
+        if revision is not None:
+            write_bytes(root / ID_MAP, csv_bytes(mapping))
+            final_dataset['release_revision'] = {**revision, 'id_map_sha256': file_hash(root / ID_MAP)}
         maps = {mode: {r['source_id']: r for r in (*rows[0], *rows[1])} for mode, rows in results.items()}
         comparison = [{**{k: s[k] for k in ('source_id', 'source_sentence', 'target_pv', 'target_pv_lemma', 'datasets', 'record_ids')},
                        'source_pv_annotation': attached[s['source_id']],

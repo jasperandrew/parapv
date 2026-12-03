@@ -9,7 +9,7 @@ from parapv.pipeline.prompts import MODES
 from parapv.pipeline.workflow import validate_events, verify_annotation_inputs
 from parapv.tools.io import digest, events, file_hash, read_json
 
-ARCHIVE = ROOT / 'parapv/data/final'
+ARCHIVE = ROOT / 'parapv/data/generated'
 SOURCE_FIELDS = ('source_id', 'source_sentence', 'target_pv', 'target_pv_lemma', 'datasets', 'record_ids')
 # Digest of the release-bearing fields shared by the historical and current snapshots.
 SOURCE_CONTENT_SHA256 = 'c93e68c7e015cf79ab53846777828b94b2fbc4f91104a694659d663145a05c64'

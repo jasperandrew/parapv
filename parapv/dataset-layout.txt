@@ -1,12 +1,13 @@
 parapv.csv
     id                         integer — Release row ID, starting at 1 in ascending source-ID order.
     target_pv                  string — Target expression exactly as recorded.
-    source                     string — Original source sentence, with text preserved.
+    source                     string — Original source sentence with line breaks normalized for CSV.
     basic                      string — Paraphrase from the basic generation prompt.
     pv_span                    string — Paraphrase from the prompt targeting the PV span.
 
 parapv-details.jsonl
     id                         integer — Matching parapv.csv row ID.
+    target_pv_lemma            string — Approved base form of the target expression.
     record_ids                 string array — Sorted, unique IDs of the corpus records behind the source.
     jev_annotation             object — Jev judgments about the source and its paraphrases.
         source_construction    object — Classification of the target expression in the source.
@@ -35,6 +36,11 @@ parapv-details.jsonl
         pv_span                object — Same fields as basic, for the PV-span paraphrase.
     Sentence form treats finite clauses with subjects and imperative roots as full sentences.
     Null marks an unavailable value. The per-paraphrase metrics report records the reasons.
+
+parapv-id-map.csv
+    pre_exclusion_id           integer — Original release row ID.
+    post_exclusion_id          integer or empty — Revised release row ID. Empty for an excluded source.
+    The map contains one record for each original release row, in original ID order.
 
 parapv-stats.json
     dataset                    object — Counts for the prepared pool and final release.

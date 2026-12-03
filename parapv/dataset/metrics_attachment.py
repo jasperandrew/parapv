@@ -105,13 +105,15 @@ def release_stats(dataset, report):
     }
 
 
-def load_metrics(path, replay):
+def load_metrics(path, replay, *, revision=None, include_rows=False):
     summary, data, _ = replay.dataset
     path = Path(path).resolve()
     summary_bytes = (path / 'summary.json').read_bytes()
     report = json.loads(summary_bytes)
     config = report['configuration']
     run_id = 'full-' + digest(config)
+    if config.get('release_revision') != revision:
+        raise ValueError('metrics release decisions differ from the requested release')
     count = len(data)
     cohort = report['cohort']
     if (config.get('input_kind') != 'final_archive' or config['limit'] is not None
@@ -144,9 +146,13 @@ def load_metrics(path, replay):
         raise ValueError('metrics ID and mode coverage differs from the final archive')
     validate_rows([by_key[key] for key in expected], sources)
     details = project_details(sources, by_key)
+    if revision is not None:
+        for source, detail in zip(sources, details, strict=True):
+            detail['target_pv_lemma'] = source['target_pv_lemma']
     release_rows = [{'id': row['id'], 'target_pv': row['target_pv'], 'source': row['source'],
                      'basic': row['basic_rephrase'], 'pv_span': row['pv_rephrase']} for row in data]
-    return (summary, release_rows, details), {
+    result = (summary, release_rows, details), {
         'run_id': run_id, 'configuration': config,
         'output_sha256': {**report['output_sha256'], 'summary.json': hashlib.sha256(summary_bytes).hexdigest()},
     }, report
+    return (*result, by_key) if include_rows else result

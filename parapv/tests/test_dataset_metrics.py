@@ -460,7 +460,7 @@ def test_project_full_archive_metrics(tmp_path, monkeypatch):
         def score(self, pairs, batch_size):
             return {text: None for pair in pairs for text in pair}, [None] * len(pairs), [None] * len(pairs)
 
-    options = {'from_final': True, 'run': True, 'model_factory': lambda _: Engine()}
+    options = {'from_original_archive': True, 'run': True, 'model_factory': lambda _: Engine()}
     report = metrics.execute(root, **options)
     path = root / 'metrics' / report['run_id']
     assert not (root / 'exports').exists()
@@ -501,14 +501,90 @@ def test_project_full_archive_metrics(tmp_path, monkeypatch):
                                 'selected_sources_by_corpus': {'paws': 3}}
     manifest = write_dataset(exports, *dataset, facts=b'archive facts', metrics=provenance, stats=stats)
     write_json(exports / 'comparison-report.json', {'final_dataset': manifest})
-    assert read_json(exports / 'parapv-stats.json') == stats
+    assert manifest['dataset_directory'] == 'final'
+    assert read_json(exports / 'final/parapv-stats.json') == stats
     assert load_release(tmp_path)[0] == normalized
-    write_json(exports / 'parapv-stats.json', {})
+    write_json(exports / 'final/parapv-stats.json', {})
     with pytest.raises(ValueError, match='differs from its recorded hashes'):
         load_release(tmp_path)
     statistics['corpora']['paws']['selected_sources'] = 2
     with pytest.raises(ValueError, match='source counts differ'):
         release_stats(statistics, metrics_report)
+
+    from parapv.dataset import prepare
+    from parapv.dataset.final_archive import FinalReplay
+    from parapv.dataset.release_revision import revise
+
+    monkeypatch.setattr(prepare, 'load_prepared', lambda _: None)
+
+    archive = FinalReplay(sources, (original, data, metadata), {}, {}, {}, {}, [], {}, {})
+    monkeypatch.setattr(final_archive, 'replay_final', lambda _: archive)
+    correction_path = tmp_path / 'corrections.csv'
+    correction_path.write_text('source_id,old_lemma,new_lemma,reason\n'
+                               f"{sources[2]['source_id']},sit down,settle down,reviewed\n")
+    exclusions_path = tmp_path / 'exclusions.csv'
+    exclusions_path.write_text(f"source_id,reason\n{sources[1]['source_id']},no valid target\n")
+    revised, binding, _, mapping = revise(archive, correction_path, exclusions_path)
+    assert mapping == [{'pre_exclusion_id': old, 'post_exclusion_id': new}
+                       for old, new in [(1, 1), (2, None), (3, 2)]]
+    assert sources[2]['target_pv_lemma'] == 'sit down'
+    downloads = []
+    def configure_parser(*, download_models):
+        downloads.append(download_models)
+        return {'use_gpu': False}
+
+    monkeypatch.setattr(mccarthy_frequency, 'parser_configuration', configure_parser)
+    monkeypatch.setattr(mccarthy_frequency, 'reparse', lambda rows, _: {
+        text: None for row in rows for text in [row['source_sentence'], *(
+            pair['selected_reference_sentence'] for pair in row['references'].values())]
+    })
+    revised_options = dict(from_final=True, lemma_corrections=correction_path,
+                           exclusions=exclusions_path, reuse_metrics_run=path)
+    assert metrics.execute(root, **revised_options)['cohort']['full_sources'] == 2
+    revision_report = metrics.execute(root, run=True, download_models=True, **revised_options)
+    assert downloads == [True]
+    revision_path = path.parent / revision_report['run_id']
+    projected, revised_provenance, _ = load_metrics(revision_path, revised, revision=binding)
+    assert [row['target_pv_lemma'] for row in projected[2]] == ['sit down', 'settle down']
+    revised_rows = events(revision_path / 'per-paraphrase.jsonl')
+    assert [(r['id'], r['source_id'], r['mode']) for r in revised_rows] == [
+        (i, sources[old]['source_id'], mode) for i, old in [(1, 0), (2, 2)] for mode in MODES
+    ]
+    assert revised_rows[2]['missing_reasons']['target_pv_retained'] == 'unusable_source_parse'
+    from parapv.tools.jev import csv_bytes
+
+    revised_exports = root / 'exports'
+    manifest = write_dataset(revised_exports, *projected, facts=b'revised', metrics=revised_provenance)
+    map_path = revised_exports / 'parapv-id-map.csv'
+    map_path.write_bytes(csv_bytes(mapping))
+    comparison_fields = ('source_id', 'source_sentence', 'target_pv', 'target_pv_lemma',
+                         'datasets', 'record_ids', 'references')
+    write_jsonl(revised_exports / 'prompt-comparison.jsonl',
+                [{key: row[key] for key in comparison_fields} for row in revised.scoring_rows()])
+    manifest['release_revision'] = {**binding, 'id_map_sha256': file_hash(map_path)}
+    write_json(revised_exports / 'comparison-report.json', {'final_dataset': manifest})
+    result, _ = load_release(root)
+    assert [(row['id'], row['target_pv_lemma']) for row in result] == [(1, 'sit down'), (2, 'settle down')]
+    assert mccarthy_frequency.execute(root)['repairs']['changed_sources'] == 0
+    map_path.write_text('corrupt')
+    with pytest.raises(ValueError, match='ID map differs'):
+        load_release(root)
+
+    with pytest.raises(ValueError, match='release decisions differ'):
+        load_metrics(revision_path, revised)
+    exclusions_path.write_text(f"source_id,reason\n{sources[2]['source_id']},overlap\n")
+    with pytest.raises(ValueError, match='both corrected and excluded'):
+        revise(archive, correction_path, exclusions_path)
+    exclusions_path.write_text(f"source_id,reason\n{sources[1]['source_id']},duplicate\n"
+                               f"{sources[1]['source_id']},duplicate\n")
+    with pytest.raises(ValueError, match='duplicate release decision'):
+        revise(archive, correction_path, exclusions_path)
+    exclusions_path.write_text('source_id,reason\n')
+    correction_path.write_text('source_id,old_lemma,new_lemma,reason\n'
+                               f"{sources[2]['source_id']},wrong lemma,settle down,stale\n")
+    with pytest.raises(ValueError, match='stale or invalid'):
+        revise(archive, correction_path, exclusions_path)
+    monkeypatch.setattr(final_archive, 'replay_final', lambda _: replay)
 
     probabilities = metadata[0]['jev_annotation']['meaning_retainment']['basic_probabilities']
     probabilities[FULL] = .1

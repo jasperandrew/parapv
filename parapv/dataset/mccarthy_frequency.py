@@ -139,10 +139,10 @@ def saved_measurements(work, sources, release_hashes, metrics_run):
     return run_id, input_hashes, measured
 
 
-def parser_configuration():
+def parser_configuration(*, download_models=False):
     import torch
 
-    return parser_fingerprint(cpu=not torch.cuda.is_available(), download_models=False)
+    return parser_fingerprint(cpu=not torch.cuda.is_available(), download_models=download_models)
 
 
 def reparse(sources, use_gpu):
@@ -388,8 +388,10 @@ def render_frequency_summary(summary):
         'A phrasal verb (PV) combines a verb with a particle, as in *give up*. '
         'ParaPV provides a targeted paraphrase (PV-span) for each source sentence, generated with a '
         'prompt that identifies the target PV. '
-        f'This analysis compares the targeted paraphrases for {summary["sources"]:,} ParaPV sources '
-        'using reviewed corrections to the target lemmas, or base forms.', '',
+        f'This analysis compares the targeted paraphrases for {summary["sources"]:,} ParaPV sources ' +
+        ('using the approved target lemmas, or base forms, in the release.'
+         if summary.get('materialized_lemmas') else
+         'using reviewed corrections to the target lemmas, or base forms.'), '',
     ]
     if primary_gap is not None:
         lines.extend([
@@ -456,14 +458,19 @@ def render_frequency_summary(summary):
     return ('\n'.join(lines) + '\n').encode('utf-8')
 
 
-def execute(work=DEFAULT_WORK, *, replacements=DEFAULT_REPLACEMENTS, mccarthy_csv=DEFAULT_MCCARTHY,
+def execute(work=DEFAULT_WORK, *, replacements=None, mccarthy_csv=DEFAULT_MCCARTHY,
             metrics_run=None, run=False):
     work = Path(work)
     sources, release_hashes = release_inputs(work)
     normalize_targets(sources)
     run_id, metrics_hashes, measured = saved_measurements(
         work, sources, release_hashes, Path(metrics_run) if metrics_run is not None else None)
-    replacement_bytes = Path(replacements).read_bytes()
+    release = read_json(work / 'exports/comparison-report.json')['final_dataset']
+    materialized = 'release_revision' in release
+    if replacements is None and materialized:
+        replacement_bytes = (','.join(REPLACEMENT_FIELDS) + '\n').encode()
+    else:
+        replacement_bytes = Path(replacements if replacements is not None else DEFAULT_REPLACEMENTS).read_bytes()
     global_rules, source_rules = load_replacements(replacement_bytes, sources)
     repaired, changed = apply_replacements(sources, global_rules, source_rules)
     external = Path(mccarthy_csv).read_bytes()
@@ -482,6 +489,8 @@ def execute(work=DEFAULT_WORK, *, replacements=DEFAULT_REPLACEMENTS, mccarthy_cs
     summary = {'status': 'preview', 'sources': len(sources), 'repairs': repairs,
                'frequency': {'original': original_coverage, 'repaired': repaired_coverage},
                'configuration': config}
+    if materialized:
+        summary['materialized_lemmas'] = True
     if not run:
         return summary
 
@@ -534,7 +543,7 @@ def execute(work=DEFAULT_WORK, *, replacements=DEFAULT_REPLACEMENTS, mccarthy_cs
 def main(argv=None):
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument('--work-dir', type=Path, default=DEFAULT_WORK)
-    parser.add_argument('--lemma-replacements', type=Path, default=DEFAULT_REPLACEMENTS)
+    parser.add_argument('--lemma-replacements', type=Path)
     parser.add_argument('--mccarthy-csv', type=Path, default=DEFAULT_MCCARTHY)
     parser.add_argument('--metrics-run', type=Path, help='compatible full run, defaults to the attached run')
     parser.add_argument('--run', action='store_true', help='reparse repaired sources and publish analysis')

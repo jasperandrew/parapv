@@ -39,7 +39,9 @@ def main(argv=None):
             command.add_argument('--annotation-mode', choices=ANNOTATION_MODES, default=DEFAULT_ANNOTATION_MODE,
                                  help='Classify the full expression or the target word relative to its head')
         if name == 'materialize':
-            command.add_argument('--from-final', action='store_true', help='Replay the committed final runs offline')
+            command.add_argument('--from-final', action='store_true', help='Replay committed runs with the release corrections and exclusions')
+            command.add_argument('--lemma-corrections', type=Path)
+            command.add_argument('--exclusions', type=Path)
             command.add_argument('--metrics-run', type=Path, help='Use a completed full archive metrics run')
             command.add_argument('--meaning-run', help='Attach a completed full meaning run to the paired export')
         if name == 'annotate':
@@ -55,8 +57,14 @@ def main(argv=None):
         if args.command == 'prepare':
             result = prepare(args.work_dir)
         elif args.command == 'materialize':
+            if args.from_final:
+                from parapv.dataset.release_revision import DEFAULT_CORRECTIONS, DEFAULT_EXCLUSIONS
+
+                args.lemma_corrections = args.lemma_corrections or DEFAULT_CORRECTIONS
+                args.exclusions = args.exclusions or DEFAULT_EXCLUSIONS
             result = materialize(args.work_dir, prompt_mode=args.prompt_mode, annotation_mode=args.annotation_mode,
-                                 meaning_run=args.meaning_run, from_final=args.from_final, metrics_run=args.metrics_run)
+                                 meaning_run=args.meaning_run, from_final=args.from_final, metrics_run=args.metrics_run,
+                                 lemma_corrections=args.lemma_corrections, exclusions=args.exclusions)
         else:
             load_env()
             stage = {'generate': 'generation', 'annotate': 'annotation'}[args.command]

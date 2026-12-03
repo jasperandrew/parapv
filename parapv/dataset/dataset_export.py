@@ -2,6 +2,7 @@
 import csv
 import io
 import json
+import re
 
 from pathlib import Path
 
@@ -15,6 +16,7 @@ LEGACY_ARCHIVE_FILES = ('parapv.csv', 'parapv-details.jsonl', 'parapv-factsheet.
 FINAL_DATASET_FILES = ('parapv.csv', 'parapv-details.jsonl', 'parapv-description.md')
 LAYOUT = Path(__file__).resolve().parents[1] / 'dataset-layout.txt'
 STATS_FILE = 'parapv-stats.json'
+FINAL_DIRECTORY = 'final'
 CORPORA = {
     'paws': 'PAWS: saved PV-oriented source sentences from paraphrase pairs.',
     'magpie': 'MAGPIE: saved sources with a syntactic PV selected inside the annotated expression.',
@@ -79,12 +81,17 @@ def dataset_statistics(sources, all_sources):
     }
 
 
-def fact_sheet(work, sources, statistics, selection, snapshots, annotation_runs, annotation_mode, reports, *, meaning=None, metrics=None):
+def fact_sheet(work, sources, statistics, selection, snapshots, annotation_runs, annotation_mode, reports, *, meaning=None, metrics=None, revised=False):
     """Use saved run specifications, including historical annotation wording."""
     if metrics is not None:
         schema = ['# ParaPV dataset description']
         for block in LAYOUT.read_text(encoding='utf-8').strip().split('\n\n'):
             name, fields = block.split('\n', 1)
+            if not revised and name == 'parapv-id-map.csv':
+                continue
+            if not revised and name == 'parapv-details.jsonl':
+                fields = '\n'.join(line for line in fields.splitlines()
+                                   if not line.lstrip().startswith('target_pv_lemma '))
             schema.extend([f'## `{name}`', '```text\n' + fields + '\n```'])
         return ('\n\n'.join(schema) + '\n').encode('utf-8')
     generations = {mode: snapshots[mode][0] for mode in MODES}
@@ -135,6 +142,22 @@ def fact_sheet(work, sources, statistics, selection, snapshots, annotation_runs,
     return ('\n\n'.join(sections) + '\n').encode('utf-8')
 
 
+def single_line(value):
+    if not isinstance(value, str) or ('\n' not in value and '\r' not in value):
+        return value
+    return re.sub(r'[ \t]*(?:\r\n|\r|\n)[ \t\r\n]*', ' ', value).strip()
+
+
+def dataset_csv_bytes(data, fields, *, flatten=False):
+    buffer = io.StringIO(newline='')
+    writer = csv.DictWriter(buffer, fieldnames=fields)
+    writer.writeheader()
+    if flatten:
+        data = ({key: single_line(value) for key, value in row.items()} for row in data)
+    writer.writerows(data)
+    return buffer.getvalue().encode('utf-8')
+
+
 def write_dataset(root, summary, data, metadata, facts=None, *, metrics=None, stats=None):
     if summary['status'] != 'complete':
         # An incomplete generation or annotation pass withdraws a stale complete release.
@@ -143,11 +166,10 @@ def write_dataset(root, summary, data, metadata, facts=None, *, metrics=None, st
         return summary
     names = FINAL_DATASET_FILES if metrics is not None else DATASET_FILES
     fields = FINAL_CSV_FIELDS if metrics is not None else CSV_FIELDS
-    buffer = io.StringIO(newline='')
-    writer = csv.DictWriter(buffer, fieldnames=fields)
-    writer.writeheader()
-    writer.writerows(data)
-    write_bytes(root / names[0], buffer.getvalue().encode('utf-8'))
+    final_bundle = metrics is not None and stats is not None
+    if final_bundle:
+        root = root / FINAL_DIRECTORY
+    write_bytes(root / names[0], dataset_csv_bytes(data, fields, flatten=metrics is not None))
     write_jsonl(root / names[1], metadata)
     write_bytes(root / names[2], facts)
     if stats is not None:
@@ -159,4 +181,5 @@ def write_dataset(root, summary, data, metadata, facts=None, *, metrics=None, st
     for name in set(other) - set(names):
         (root / name).unlink(missing_ok=True)
     return {**summary, 'output_sha256': {name: file_hash(root / name) for name in names},
-            **({'metrics': metrics} if metrics is not None else {})}
+            **({'metrics': metrics, 'csv_text_format': 'single_line'} if metrics is not None else {}),
+            **({'dataset_directory': FINAL_DIRECTORY} if final_bundle else {})}

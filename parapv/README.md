@@ -70,28 +70,38 @@ python -m parapv materialize --meaning-run meaning-full-v1
 
 ## Rebuild the committed final release
 
+Use a separate workspace for the revised release. Both `--from-final` commands
+apply the checked-in lemma corrections and exclusions. Metrics reuse the
+original archive run attached to the default workspace's release. If that run
+lives elsewhere, supply its directory with `--reuse-metrics-run`.
+
 ```bash
-python -m parapv prepare --work-dir /path/to/rebuild
-python -m parapv.dataset.metrics --from-final --work-dir /path/to/rebuild
-python -m parapv.dataset.metrics --from-final --run --work-dir /path/to/rebuild
-python -m parapv materialize --from-final --work-dir /path/to/rebuild \
-  --metrics-run /path/to/rebuild/metrics/full-<run-id>
+work=/path/to/revised-workspace
+python -m parapv prepare --work-dir "$work"
+python -m parapv.dataset.metrics --from-final --work-dir "$work"
+python -m parapv.dataset.metrics --from-final --work-dir "$work" --run
+python -m parapv materialize --from-final --work-dir "$work" \
+  --metrics-run "$work/metrics/full-REVISED_RUN_ID"
 ```
 
-The preview replays the committed construction annotations, GPT paraphrases,
-and Jev meaning scores from the prepared workspace without loading models.
-Use the full run directory printed by the scoring command for materialization.
-A smoke run with `--limit` checks inference on a smaller cohort. Repeating an
-interrupted scoring command resumes from its completed batches.
+The first metrics command previews the cohort without loading models. The run
+uses local Stanza for corrected targets and reuses the remaining scores. Add
+`--download-models` to allow Stanza model downloads for this step. Use
+the metrics directory printed by the run for materialization. If the original
+metrics are unavailable, build them with
+`python -m parapv.dataset.metrics --from-original-archive --run` in a prepared
+workspace and pass the resulting directory as the baseline.
 
-Materialization replays the archive without model calls and validates the full
-metrics run against the replay before writing `exports/parapv.csv`,
-`exports/parapv-details.jsonl`, `exports/parapv-stats.json`, and
-`exports/parapv-description.md`. The stats file gives dataset counts and headline
-metrics overall and by corpus. The description documents each field. The release
-manifest records metrics run provenance. Missing metric values are
-stored as null in the release details. Their reasons are available in
-`<work-dir>/metrics/<run-id>/per-paraphrase.jsonl`.
+Use `--lemma-corrections` and `--exclusions` on both commands to supply custom
+decision files. The defaults are `parapv/data/release/lemma-corrections.csv` and
+`parapv/data/release/exclusions.csv`.
+
+The four dataset files are published under `exports/final/`. The five-column
+dataset CSV is paired with `parapv-details.jsonl`, which
+contains the approved `target_pv_lemma`. The ID map `parapv-id-map.csv`
+stays under `exports/` and leaves the revised ID blank for excluded
+sources. The manifest records the decision inputs, metrics, and ID map hashes.
+The frequency comparison uses the revised release lemmas by default.
 
 ## Measure paraphrase quality
 
@@ -155,6 +165,25 @@ lower band. McCarthy cutoffs use its entire table. Source-weighted estimates
 count each source once per mode, while equal-lemma estimates average each
 lemma's mean or rate over lemmas with data for that metric. Sources belonging
 to multiple corpora contribute to each of those corpus reports.
+
+## Generate standalone target lemmas
+
+With the local Stanza English models available, install LemmInflect in the
+ParaPV environment and run from the repository root.
+
+```bash
+python -m pip install lemminflect==0.2.3
+python -m parapv.dataset.lemmatization
+python -m parapv.dataset.lemmatization --run
+```
+
+The preview validates the full release and reports its source count. The run
+uses CUDA when available and supports `--cpu`. It publishes under
+`<work-dir>/lemmatization/<run-id>/`. The `lemmas.csv` file records saved lemmas,
+raw predictions, conservative candidates, and any reviewed corrections.
+`review.csv` collects changes, disagreements, and abstentions. The Markdown
+report and JSON summary give overall and corpus-level counts. The release,
+saved metrics, and reviewed repair CSV are read-only inputs.
 
 ## Compare ParaPV and McCarthy frequencies
 
