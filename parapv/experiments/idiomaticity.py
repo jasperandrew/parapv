@@ -15,7 +15,8 @@ from parapv.pipeline.clients import JEV_ENDPOINT, JEV_MODEL, make_judge
 from parapv.tools.costs import pricing_for
 from parapv.tools.io import append, digest, events, lock, read_json, write_bytes, write_json, write_jsonl
 from parapv.tools.jev import csv_bytes, pilot_directory, report_lock, usage
-from parapv.dataset.prepare import ROOT, load_prepared
+from parapv.dataset.prepare import load_prepared
+from parapv.tools.paths import OUTPUT, default_path_help
 
 QUESTION = 'idiomatic_usage'
 PROMPT = (
@@ -366,7 +367,7 @@ def markdown_report(result):
     return '\n'.join(lines)
 
 
-def execute_pilot(work=ROOT / 'parapv/output', *, name='idiomaticity-v1', prepare=False, run=False,
+def execute_pilot(work=OUTPUT, *, name='idiomaticity-v1', prepare=False, run=False,
                   report_only=False, candidate_spec=None, judge_factory=make_judge, clock=time.monotonic):
     if sum((prepare, run, report_only)) > 1:
         raise ValueError('choose only one action')
@@ -477,13 +478,25 @@ def execute_pilot(work=ROOT / 'parapv/output', *, name='idiomaticity-v1', prepar
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog='python -m parapv.experiments.idiomaticity', description=__doc__)
-    parser.add_argument('--work-dir', type=Path, default=ROOT / 'parapv/output')
-    parser.add_argument('--pilot-name', default='idiomaticity-v1')
+    parser = argparse.ArgumentParser(
+        prog='python -m parapv.experiments.idiomaticity', description=__doc__,
+        epilog='Prepare a review sheet, complete its human labels, and then run the diagnostic. '
+               'The sheet and reports are saved under WORK_DIR/jev-pilots/NAME.',
+    )
+    parser.add_argument('--work-dir', type=Path, default=OUTPUT,
+                        help=f'Workspace containing the prepared source snapshot {default_path_help(OUTPUT)}')
+    parser.add_argument('--pilot-name', default='idiomaticity-v1', metavar='NAME',
+                        help='Name of the saved review and diagnostic directory (default: %(default)s).')
     action = parser.add_mutually_exclusive_group()
-    for flag in ('prepare', 'run', 'report-only'):
-        action.add_argument('--' + flag, action='store_true')
-    parser.add_argument('--candidate-spec', type=Path, help='JSON array of replacement selections; use a new pilot name')
+    action.add_argument('--prepare', action='store_true',
+                        help='Write review.csv and its instructions locally. Repeating this preserves existing labels.')
+    action.add_argument('--run', action='store_true',
+                        help='Make paid Jev calls and save results. Requires a completed review.csv and JEV_API_KEY.')
+    action.add_argument('--report-only', action='store_true',
+                        help='Rebuild reports from the saved diagnostic without making API calls.')
+    parser.add_argument('--candidate-spec', type=Path, metavar='JSON',
+                        help='JSON array of candidate selections in the format shown by preview. Use a new pilot '
+                             'name and review the replacement candidates before running.')
     args = parser.parse_args(argv)
     result = execute_pilot(args.work_dir, name=args.pilot_name, prepare=args.prepare, run=args.run,
                            report_only=args.report_only, candidate_spec=read_json(args.candidate_spec) if args.candidate_spec else None)

@@ -5,6 +5,7 @@ import sys
 from pathlib import Path
 
 from parapv.tools.io import read_json
+from parapv.tools.paths import default_path_help
 
 from .external_prepare import prepare_external, read_candidates, source_field
 from .external_scan import input_files, scan
@@ -15,17 +16,29 @@ from .pv_parsing import build_stanza_pipeline, parser_fingerprint
 
 
 def main(corpus, argv=None):
-    description = ('ParaAMR release JSON file' if corpus == 'paraamr'
-                   else 'ParaSCI repository containing aligned splits in Data/')
-    parser = argparse.ArgumentParser(description=f'Build a ParaPV source pool from the {description}.')
-    parser.add_argument('input', type=Path, help=description)
-    parser.add_argument('--out-dir', type=Path, default=BUILD / f'{corpus}-prepared')
-    parser.add_argument('--scan-batch-size', type=int, default=128)
-    parser.add_argument('--batch-size', type=int, default=32, help='Preparation batch size')
-    parser.add_argument('--cpu', action='store_true')
-    parser.add_argument('--download-models', action='store_true', help='Explicit Stanza model download')
-    parser.add_argument('--retry-failures', action='store_true', help='Retry cached preparation failures')
-    parser.add_argument('--preview', action='store_true', help='List raw inputs and any saved candidate counts')
+    if corpus == 'paraamr':
+        description = 'Build a ParaAMR pool using the lowest-perplexity eligible paraphrase for each source record.'
+        input_help = 'Local ParaAMR Small release file with one JSON record per line.'
+    else:
+        description = 'Build a ParaSCI pool from the aligned ACL and arXiv train, validation, and test files.'
+        input_help = 'Local ParaSCI repository containing the aligned src and tgt files under Data/.'
+    parser = argparse.ArgumentParser(prog=f'python -m parapv.sources prepare-{corpus}', description=description)
+    parser.add_argument('input', type=Path, help=input_help)
+    out_dir = BUILD / f'{corpus}-prepared'
+    parser.add_argument('--out-dir', type=Path, default=out_dir,
+                        help='Directory for sources.jsonl, candidate scans, and diagnostics '
+                             f'{default_path_help(out_dir)}')
+    parser.add_argument('--scan-batch-size', type=int, default=128, metavar='N',
+                        help='Number of input pairs per candidate scan batch (default: %(default)s).')
+    parser.add_argument('--batch-size', type=int, default=32, metavar='N',
+                        help='Number of unique source sentences per preparation parse batch (default: %(default)s).')
+    parser.add_argument('--cpu', action='store_true', help='Force Stanza to run on CPU. The default requests GPU.')
+    parser.add_argument('--download-models', action='store_true',
+                        help='Download missing Stanza English models. The default uses local models.')
+    parser.add_argument('--retry-failures', action='store_true',
+                        help='Redo saved preparation parse failures and reuse successful parses.')
+    parser.add_argument('--preview', action='store_true',
+                        help='List required input files and saved candidate counts. Skip parsing and file writes.')
     args = parser.parse_args(argv)
     if min(args.scan_batch_size, args.batch_size) < 1:
         parser.error('batch sizes must be positive')

@@ -22,6 +22,7 @@ from parapv.dataset.metrics_report import (
 )
 from parapv.dataset.metrics_values import MEANING_THRESHOLD, parse_metrics, target_measurements
 from parapv.dataset.prepare import ROOT
+from parapv.tools.paths import default_path_help
 from parapv.pipeline.prompts import MODES
 from parapv.sources.pv_parsing import build_stanza_pipeline, parse_unique_texts, parser_fingerprint
 from parapv.tools.io import digest, file_hash, lock, read_json, write_bytes, write_json
@@ -541,12 +542,24 @@ def execute(work=DEFAULT_WORK, *, replacements=None, mccarthy_csv=DEFAULT_MCCART
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--work-dir', type=Path, default=DEFAULT_WORK)
-    parser.add_argument('--lemma-replacements', type=Path)
-    parser.add_argument('--mccarthy-csv', type=Path, default=DEFAULT_MCCARTHY)
-    parser.add_argument('--metrics-run', type=Path, help='compatible full run, defaults to the attached run')
-    parser.add_argument('--run', action='store_true', help='reparse repaired sources and publish analysis')
+    parser = argparse.ArgumentParser(
+        prog='python -m parapv.dataset.mccarthy_frequency', description=__doc__,
+        epilog='The default previews match coverage. A run writes frequency comparisons, reports, and '
+               'a repair audit under WORK_DIR/frequency-analysis/ANALYSIS_ID.',
+    )
+    parser.add_argument('--work-dir', type=Path, default=DEFAULT_WORK,
+                        help='Workspace containing the completed paired release and metrics '
+                             f'{default_path_help(DEFAULT_WORK)}')
+    parser.add_argument('--lemma-replacements', type=Path, metavar='CSV',
+                        help=f'Reviewed lemma repairs used for this analysis {default_path_help(DEFAULT_REPLACEMENTS)}')
+    parser.add_argument('--mccarthy-csv', type=Path, default=DEFAULT_MCCARTHY, metavar='CSV',
+                        help='McCarthy frequency table with pv and freq columns '
+                             f'{default_path_help(DEFAULT_MCCARTHY)}')
+    parser.add_argument('--metrics-run', type=Path, metavar='DIR',
+                        help='Compatible full metrics directory. The default uses the run attached to the release.')
+    parser.add_argument('--run', action='store_true',
+                        help='Reparse repaired sources with local Stanza and publish the analysis. '
+                             'Keep the release and its saved metrics as read-only inputs.')
     args = parser.parse_args(argv)
     try:
         summary = execute(args.work_dir, replacements=args.lemma_replacements, mccarthy_csv=args.mccarthy_csv,

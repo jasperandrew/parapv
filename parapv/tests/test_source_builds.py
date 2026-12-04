@@ -16,10 +16,13 @@ from parapv.sources.integration_io import write_jsonl
 class SourceBuildTests(unittest.TestCase):
     def test_source_command_help(self):
         for stage in sources_cli.STAGES:
-            with self.subTest(stage=stage), contextlib.redirect_stdout(io.StringIO()):
+            with self.subTest(stage=stage), contextlib.redirect_stdout(io.StringIO()) as stdout:
                 with self.assertRaises(SystemExit) as exit_info:
                     sources_cli.main([stage, '--help'])
                 self.assertEqual(exit_info.exception.code, 0)
+                if stage.startswith('prepare-'):
+                    help_text = ''.join(stdout.getvalue().split())
+                    self.assertIn('(default:output/source-builds/', help_text)
 
     def test_local_bundle_and_flat_import(self):
         self.assertIs(prepare, grouped_prepare)

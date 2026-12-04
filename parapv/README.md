@@ -26,8 +26,8 @@ need `JEV_API_KEY`. Rerun the same command to resume.
 If the workspace enables annotation-based source selection, finish the required
 annotation run before previewing generation.
 
-Preparation, logs, and exports default to `parapv/output/`. Pass the same
-`--work-dir PATH` to each command to keep a separate run. Annotation and
+Preparation, logs, and exports default to `output/` at the repository root.
+Pass the same `--work-dir PATH` to each command to keep a separate run. Annotation and
 generation default to `--scope pilot`; use `--scope all` for the full pool or
 `--limit N` for a smaller run. Generation defaults to both prompt modes.
 
@@ -44,8 +44,8 @@ python -m parapv.sources prepare-parasci sources/ParaSCI
 ```
 
 Each command writes `sources.jsonl` to its own build directory under
-`parapv/output/source-builds/`. Use `--out-dir` to choose a directory and
-manually promote reviewed outputs to the pool filenames above. The parsing
+`output/source-builds/` at the repository root. Use `--out-dir` to choose a
+directory and manually promote reviewed outputs to the pool filenames above. The parsing
 builders use local Stanza models and support `--cpu` and explicit
 `--download-models`. PAWS supports `--set` to select a Parquet configuration. ParaAMR and
 ParaSCI support `--preview` to list input files and saved candidate counts.
@@ -111,8 +111,9 @@ python -m parapv.dataset.metrics --run --limit 20 --batch-size 8
 python -m parapv.dataset.metrics --run
 ```
 
-The default preview reads and validates the completed paired release in
-`parapv/output/` and prints cohort, Jev annotation, and McCarthy match coverage.
+The default preview reads and validates the completed paired release in the
+root `output/` workspace and prints cohort, Jev annotation, and McCarthy
+match coverage.
 Use `--work-dir` for another release and `--mccarthy-csv` for an alternate
 McCarthy table with `pv` and `freq` columns. The default is
 `sources/mccarthy2003/mccarthy_gs.csv`. Runs use local BERTScore, CoLA,

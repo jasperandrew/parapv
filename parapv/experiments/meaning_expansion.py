@@ -12,7 +12,8 @@ from parapv.pipeline.batch import directory as generation_directory, generated_b
 from parapv.pipeline.clients import make_judge
 from parapv.tools.io import append, digest, events, file_hash, lock, read_json, write_bytes, write_json, write_jsonl
 from parapv.tools.jev import corpus, pilot_directory, report_lock
-from parapv.dataset.prepare import DATASETS, ROOT, load_prepared
+from parapv.dataset.prepare import DATASETS, load_prepared
+from parapv.tools.paths import OUTPUT, default_path_help
 from parapv.pipeline.selection import generation_cohort
 
 
@@ -126,7 +127,7 @@ def report(c,items,log,directory,bundle,inherited):
     return result
 
 
-def execute(work=ROOT/'parapv/output', *, name='meaning-v2-250', parent='meaning-v1', pair_count=250,
+def execute(work=OUTPUT, *, name='meaning-v2-250', parent='meaning-v1', pair_count=250,
             run=False, report_only=False, judge_factory=make_judge, clock=time.monotonic):
     directory=pilot_directory(work,name)
     if run and report_only or name==parent:
@@ -207,15 +208,29 @@ def execute(work=ROOT/'parapv/output', *, name='meaning-v2-250', parent='meaning
 
 
 def main(argv=None):
-    parser=argparse.ArgumentParser(prog='python -m parapv.experiments.meaning_expansion', description=__doc__)
-    parser.add_argument('--work-dir',type=Path,default=ROOT/'parapv/output')
-    parser.add_argument('--pilot-name',default='meaning-v2-250')
-    parser.add_argument('--parent-pilot',default='meaning-v1')
-    parser.add_argument('--pair-count',type=int,default=250)
-    action=parser.add_mutually_exclusive_group()
-    action.add_argument('--run',action='store_true');action.add_argument('--report-only',action='store_true')
-    a=parser.parse_args(argv)
-    result=execute(a.work_dir,name=a.pilot_name,parent=a.parent_pilot,pair_count=a.pair_count,run=a.run,report_only=a.report_only)
-    print(json.dumps(result,ensure_ascii=False,indent=2))
+    parser = argparse.ArgumentParser(
+        prog='python -m parapv.experiments.meaning_expansion', description=__doc__,
+        epilog='The default previews inherited and new pairs and the pending request count. Results go under '
+               'WORK_DIR/jev-pilots/NAME. Repeat the same settings to resume.',
+    )
+    parser.add_argument('--work-dir', type=Path, default=OUTPUT,
+                        help='Workspace containing the completed meaning pilot and both saved generation modes '
+                             f'{default_path_help(OUTPUT)}')
+    parser.add_argument('--pilot-name', default='meaning-v2-250', metavar='NAME',
+                        help='Name of the expanded pilot. Use a name distinct from the parent (default: %(default)s).')
+    parser.add_argument('--parent-pilot', default='meaning-v1', metavar='NAME',
+                        help='Completed 50-pair meaning pilot whose scores are retained (default: %(default)s).')
+    parser.add_argument('--pair-count', type=int, default=250, metavar='N',
+                        help='Total pairs including the 50 retained pairs. Supply a multiple of 10 greater than 50 '
+                             '(default: %(default)s).')
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument('--run', action='store_true',
+                        help='Make paid Jev calls for pending judgments on new pairs. Requires JEV_API_KEY.')
+    action.add_argument('--report-only', action='store_true',
+                        help='Rebuild reports from saved and inherited judgments without making API calls.')
+    args = parser.parse_args(argv)
+    result = execute(args.work_dir, name=args.pilot_name, parent=args.parent_pilot, pair_count=args.pair_count,
+                     run=args.run, report_only=args.report_only)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
 
 if __name__=='__main__':main()

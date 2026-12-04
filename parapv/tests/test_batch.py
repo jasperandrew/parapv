@@ -192,6 +192,14 @@ class GenerationFirstTests(unittest.TestCase):
                 cli.main([command])
             self.assertEqual(error.exception.code, 2)
 
+    def test_generate_rejects_jev_options(self):
+        for flag in ('--jev-model', '--jev-endpoint'):
+            with self.subTest(flag=flag), contextlib.redirect_stderr(io.StringIO()) as stderr:
+                with self.assertRaises(SystemExit) as error:
+                    cli.main(['generate', flag, 'value'])
+                self.assertEqual(error.exception.code, 2)
+                self.assertIn(f'unrecognized arguments: {flag}', stderr.getvalue())
+
     def test_source_selection_and_shared_annotations_are_reused(self):
         self.make_pool([fixtures.source(), fixtures.source('x:2', 'We sat down.')])
         from parapv.workflow import execute as annotate

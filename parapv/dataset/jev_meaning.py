@@ -16,6 +16,7 @@ from parapv.dataset.paired_export import REFERENCES, load_export
 from parapv.tools.io import append, digest, events, file_hash, lock, read_json, write_bytes, write_json
 from parapv.tools.jev import csv_bytes, report_lock, usage, validate_run_name
 from parapv.dataset.prepare import DATASETS, ROOT
+from parapv.tools.paths import OUTPUT, default_path_help
 from parapv.pipeline.prompts import MODES
 
 PROMPTS = ROOT / 'parapv/prompts/judgment'
@@ -247,7 +248,7 @@ def score_pending(config, pairs, config_hash, completed, attempt, log, path, jud
         attempt = 0
 
 
-def execute(work=ROOT / 'parapv/output', *, name=DEFAULT_NAME, run=False, report_only=False,
+def execute(work=OUTPUT, *, name=DEFAULT_NAME, run=False, report_only=False,
             judge_factory=make_judge, prompt_dir=PROMPTS):
     if run and report_only:
         raise ValueError('choose one action')
@@ -286,12 +287,22 @@ def execute(work=ROOT / 'parapv/output', *, name=DEFAULT_NAME, run=False, report
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog='python -m parapv.dataset.jev_meaning', description=__doc__)
-    parser.add_argument('--work-dir', type=Path, default=ROOT / 'parapv/output')
-    parser.add_argument('--run-name', default=DEFAULT_NAME)
+    parser = argparse.ArgumentParser(
+        prog='python -m parapv.dataset.jev_meaning',
+        description='Score full meaning and core-message preservation with Jev for both paraphrase modes. '
+                    'The default previews the paired export or an existing run.',
+        epilog='Runs are saved under WORK_DIR/meaning-runs/NAME. Attach finished scores with '
+               'python -m parapv materialize --meaning-run NAME.',
+    )
+    parser.add_argument('--work-dir', type=Path, default=OUTPUT,
+                        help=f'Workspace containing the completed paired export {default_path_help(OUTPUT)}')
+    parser.add_argument('--run-name', default=DEFAULT_NAME, metavar='NAME',
+                        help='Name of the meaning run to start, resume, or report (default: %(default)s).')
     actions = parser.add_mutually_exclusive_group()
-    actions.add_argument('--run', action='store_true')
-    actions.add_argument('--report-only', action='store_true')
+    actions.add_argument('--run', action='store_true',
+                         help='Make paid Jev calls for pending pairs and save the scores. Requires JEV_API_KEY.')
+    actions.add_argument('--report-only', action='store_true',
+                         help='Rebuild reports from a saved run without making API calls.')
     args = parser.parse_args(argv)
     result = execute(args.work_dir, name=args.run_name, run=args.run, report_only=args.report_only)
     print(json.dumps(result, ensure_ascii=False, indent=2))

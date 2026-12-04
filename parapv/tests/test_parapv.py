@@ -263,6 +263,7 @@ class PersistenceAndAdapterTests(unittest.TestCase):
         from parapv.__main__ import main
         with patch('parapv.__main__.execute', return_value={'preview': True}) as run, patch('builtins.print'):
             self.assertEqual(main(['generate']), 0)
+        self.assertEqual(run.call_args.args[0], Path(__file__).resolve().parents[2] / 'output')
         self.assertFalse(run.call_args.kwargs['run'])
         self.assertEqual(run.call_args.kwargs['scope'], 'pilot')
 

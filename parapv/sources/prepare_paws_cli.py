@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Build an oriented PAWS source pool and demonstration-review CSVs."""
+"""Build an oriented PAWS source pool and demonstration review sheets."""
 
 from __future__ import annotations
 
@@ -10,6 +10,7 @@ import random
 from pathlib import Path
 
 from parapv.tools.io import file_hash, read_json, read_jsonl
+from parapv.tools.paths import default_path_help
 
 from .cli_output import progress
 from .integration_io import bind_manifest, directory_lock, write_json, write_jsonl
@@ -139,30 +140,47 @@ def finalize_demo_sets(general_review_path: Path, target_specified_review_path: 
 
 
 def main(argv=None) -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('input', type=Path, nargs='?', help='PAWS repository containing Parquet splits')
-    parser.add_argument('--out-dir', type=Path, default=BUILD / 'paws-prepared')
-    parser.add_argument('--set', default='all', help='PAWS set directory name or all')
-    parser.add_argument('--scan-batch-size', type=int, default=128)
-    parser.add_argument('--batch-size', type=int, default=64)
-    parser.add_argument('--seed', type=int, default=20261015)
-    parser.add_argument('--review-sample-size', type=int, default=100)
+    parser = argparse.ArgumentParser(
+        prog='python -m parapv.sources prepare-paws', description=__doc__,
+        epilog='The build writes sources.jsonl, coverage, and two review sheets. '
+               'Use review-demos to label the sheets before finalizing them.',
+    )
+    parser.add_argument('input', type=Path, nargs='?', metavar='PAWS_DIR',
+                        help='Local PAWS repository with Parquet splits. Required when building a source pool.')
+    out_dir = BUILD / 'paws-prepared'
+    parser.add_argument('--out-dir', type=Path, default=out_dir,
+                        help=f'Directory for pool files, build state, and demo CSVs {default_path_help(out_dir)}')
+    parser.add_argument('--set', default='all', metavar='NAME',
+                        help='PAWS data set directory to scan. Use all for every set (default: %(default)s).')
+    parser.add_argument('--scan-batch-size', type=int, default=128, metavar='N',
+                        help='Number of Parquet rows per scan batch (default: %(default)s).')
+    parser.add_argument('--batch-size', type=int, default=64, metavar='N',
+                        help='Number of unique sentences per orientation parse batch (default: %(default)s).')
+    parser.add_argument('--seed', type=int, default=20261015,
+                        help='Random seed for sampling both review sheets (default: %(default)s).')
+    parser.add_argument('--review-sample-size', type=int, default=100, metavar='N',
+                        help='Maximum number of pairs in the general review sheet (default: %(default)s).')
     parser.add_argument(
         '--target-specified-review-sample-size',
         type=int,
         default=100,
-        help='Number of PV-only candidates to export for target-specified demos',
+        metavar='N',
+        help='Maximum number of pairs that edit only the target in the target-specified review sheet '
+             '(default: %(default)s).',
     )
-    parser.add_argument('--download-models', action='store_true')
-    parser.add_argument('--cpu', action='store_true', help='Do not use Stanza GPU parsing')
+    parser.add_argument('--download-models', action='store_true',
+                        help='Download missing Stanza English models. The default uses local models.')
+    parser.add_argument('--cpu', action='store_true', help='Force Stanza to run on CPU. The default requests GPU.')
     parser.add_argument(
         '--finalize-demo-sets', action='store_true',
-        help='Build final demo pools from the two completed review CSVs without reparsing',
+        help='Write the two final demonstration CSVs from the completed review sheets. '
+             'Supply both review options and omit PAWS_DIR.',
     )
-    parser.add_argument('--review-csv', type=Path, help='Completed general demo review CSV')
+    parser.add_argument('--review-csv', type=Path, metavar='CSV',
+                        help='Completed general review sheet for --finalize-demo-sets.')
     parser.add_argument(
-        '--target-specified-review-csv', type=Path,
-        help='Completed PV-only target-specified demo review CSV',
+        '--target-specified-review-csv', type=Path, metavar='CSV',
+        help='Completed target-only review sheet for --finalize-demo-sets.',
     )
     args = parser.parse_args(argv)
     if args.finalize_demo_sets:

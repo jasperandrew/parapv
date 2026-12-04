@@ -19,7 +19,8 @@ from parapv.pipeline.batch import directory as generation_directory, generated_b
 from parapv.pipeline.clients import JEV_ENDPOINT, JEV_MODEL, judge_state, make_judge
 from parapv.tools.costs import pricing_for
 from parapv.tools.io import append, bind, digest, events, file_hash, lock, read_json, write_bytes, write_json, write_jsonl
-from parapv.dataset.prepare import DATASETS, ROOT, load_prepared
+from parapv.dataset.prepare import DATASETS, load_prepared
+from parapv.tools.paths import OUTPUT, default_path_help
 from parapv.pipeline.prompts import MODES
 from parapv.pipeline.rubric import PV_HANDLING_CLASSES, judgment_spec
 from parapv.pipeline.selection import generation_cohort
@@ -236,7 +237,7 @@ def load_frozen(directory):
     return config, pairs
 
 
-def execute_pilot(work=ROOT / 'parapv/output', *, name='batching-v1', run=False, report_only=False,
+def execute_pilot(work=OUTPUT, *, name='batching-v1', run=False, report_only=False,
                   judge_factory=make_judge, clock=time.monotonic, **options):
     if run and report_only:
         raise ValueError('--run and --report-only are mutually exclusive')
@@ -668,17 +669,34 @@ def markdown_report(result):
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(prog='python -m parapv.experiments.jev_batching', description=__doc__)
-    parser.add_argument('--work-dir', type=Path, default=ROOT / 'parapv/output')
-    parser.add_argument('--pilot-name', default='batching-v1')
-    parser.add_argument('--source-count', type=int, default=25)
-    parser.add_argument('--repeats', type=int, default=3)
-    parser.add_argument('--seed', type=int, default=42)
-    parser.add_argument('--jev-model', default=JEV_MODEL)
-    parser.add_argument('--jev-endpoint', default=JEV_ENDPOINT)
+    parser = argparse.ArgumentParser(
+        prog='python -m parapv.experiments.jev_batching',
+        description='Compare bundled, two-stage, and sequential Jev judgments on saved paraphrases. '
+                    'The default previews the sample, planned requests, and call limit.',
+        epilog='The full unfiltered design may require at most 900 calls. Results go under '
+               'WORK_DIR/jev-pilots/NAME. Repeat the same settings to resume.',
+    )
+    parser.add_argument('--work-dir', type=Path, default=OUTPUT,
+                        help='Workspace with prepared sources and both saved generation modes '
+                             f'{default_path_help(OUTPUT)}')
+    parser.add_argument('--pilot-name', default='batching-v1', metavar='NAME',
+                        help='Name of the saved pilot directory (default: %(default)s).')
+    parser.add_argument('--source-count', type=int, default=25, metavar='N',
+                        help='Positive multiple of five, sampled evenly across corpora. Each source '
+                             'contributes both paraphrase modes (default: %(default)s).')
+    parser.add_argument('--repeats', type=int, default=3, metavar='N',
+                        help='Number of repeats per source, mode, and judgment workflow (default: %(default)s).')
+    parser.add_argument('--seed', type=int, default=42,
+                        help='Seed for deterministic sampling and execution order (default: %(default)s).')
+    parser.add_argument('--jev-model', default=JEV_MODEL,
+                        help='Exact version of the Jev judging model (default: %(default)s).')
+    parser.add_argument('--jev-endpoint', default=JEV_ENDPOINT, metavar='URL',
+                        help='HTTPS URL for Jev requests (default: %(default)s).')
     action = parser.add_mutually_exclusive_group()
-    action.add_argument('--run', action='store_true')
-    action.add_argument('--report-only', action='store_true')
+    action.add_argument('--run', action='store_true',
+                        help='Make paid Jev calls and save the results. Requires JEV_API_KEY.')
+    action.add_argument('--report-only', action='store_true',
+                        help='Rebuild reports from the saved pilot without making API calls.')
     args = parser.parse_args(argv)
     try:
         result = execute_pilot(args.work_dir, name=args.pilot_name, run=args.run, report_only=args.report_only,

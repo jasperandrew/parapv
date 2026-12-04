@@ -13,6 +13,7 @@ from tempfile import TemporaryDirectory
 from time import monotonic
 
 from parapv.dataset.mccarthy_frequency import DEFAULT_REPLACEMENTS, apply_replacements, load_replacements
+from parapv.tools.paths import default_path_help
 from parapv.dataset.metrics import DEFAULT_WORK, normalize_targets, release_inputs
 from parapv.dataset.metrics_frequency import normalize_lemma
 from parapv.sources.pv_parsing import build_stanza_pipeline, extract_sentence_vpc_spans, parser_fingerprint
@@ -192,11 +193,18 @@ def execute(work=DEFAULT_WORK, *, replacements=DEFAULT_REPLACEMENTS, cpu=False, 
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--work-dir', type=Path, default=DEFAULT_WORK)
-    parser.add_argument('--lemma-replacements', type=Path, default=DEFAULT_REPLACEMENTS)
-    parser.add_argument('--cpu', action='store_true', help='use CPU even when CUDA is available')
-    parser.add_argument('--run', action='store_true', help='run local inference and publish output')
+    parser = argparse.ArgumentParser(
+        prog='python -m parapv.dataset.lemmatization', description=__doc__,
+        epilog='The default previews release and review coverage. A run uses local Stanza and LemmInflect '
+               'and writes predictions, review candidates, and reports under WORK_DIR/lemmatization/RUN_ID.',
+    )
+    parser.add_argument('--work-dir', type=Path, default=DEFAULT_WORK,
+                        help=f'Workspace containing the completed paired release {default_path_help(DEFAULT_WORK)}')
+    parser.add_argument('--lemma-replacements', type=Path, default=DEFAULT_REPLACEMENTS, metavar='CSV',
+                        help='Reviewed corrections to include alongside predictions '
+                             f'{default_path_help(DEFAULT_REPLACEMENTS)}')
+    parser.add_argument('--cpu', action='store_true', help='Force CPU inference. The default uses CUDA when available.')
+    parser.add_argument('--run', action='store_true', help='Run local inference and write the lemmatization reports.')
     args = parser.parse_args(argv)
     if args.run:
         logging.basicConfig(level=logging.INFO, format='%(asctime)s %(message)s', datefmt='%H:%M:%S')

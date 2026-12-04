@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Fast terminal annotation for complex-only PAWS demonstration candidates."""
+"""Review PAWS demonstration candidates for meaning preservation and target handling."""
 
 from __future__ import annotations
 
@@ -223,10 +223,16 @@ def review(input_path: Path, output_path: Path, reviewer: str) -> None:
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('review_csv', type=Path, help='demo-candidate-review.csv from preparation')
-    parser.add_argument('--output', type=Path, help='Annotated CSV; defaults to updating review_csv')
-    parser.add_argument('--reviewer', required=True, help='Name or opaque reviewer ID recorded on each label')
+    parser = argparse.ArgumentParser(
+        prog='python -m parapv.sources review-demos', description=__doc__,
+        epilog='Use an interactive terminal. Judgments are saved as you enter them. '
+               'Repeat the command to resume the same sheet.',
+    )
+    parser.add_argument('review_csv', type=Path, metavar='CSV',
+                        help='General or target-specified review sheet from prepare-paws.')
+    parser.add_argument('--output', type=Path, metavar='CSV',
+                        help='Save to a separate review CSV. The default updates the input sheet in place.')
+    parser.add_argument('--reviewer', required=True, help='Name or opaque reviewer ID stored with each judgment.')
     args = parser.parse_args(argv)
     try:
         review(args.review_csv, args.output or args.review_csv, args.reviewer)

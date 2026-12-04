@@ -16,9 +16,10 @@ from parapv.dataset.prepare import ROOT, load_prepared
 from parapv.pipeline.prompts import MODES
 from parapv.tools.io import append, bind, digest, events, file_hash, lock, read_json, write_bytes, write_json, write_jsonl
 from parapv.tools.jev import csv_bytes
+from parapv.tools.paths import OUTPUT, default_path_help
 
 LOG = logging.getLogger(__name__)
-DEFAULT_WORK = ROOT / 'parapv/output'
+DEFAULT_WORK = OUTPUT
 DEFAULT_MCCARTHY = ROOT / 'sources/mccarthy2003/mccarthy_gs.csv'
 REPORTS = ('per-paraphrase.jsonl', 'pv-frequency.csv', 'report.md')
 
@@ -208,21 +209,45 @@ def execute(work=DEFAULT_WORK, *, mccarthy_csv=DEFAULT_MCCARTHY, run=False, limi
 
 
 def main(argv=None):
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument('--work-dir', type=Path, default=DEFAULT_WORK)
-    parser.add_argument('--mccarthy-csv', type=Path, default=DEFAULT_MCCARTHY)
+    parser = argparse.ArgumentParser(
+        prog='python -m parapv.dataset.metrics',
+        description='Measure meaning, target replacement, BERTScore, sentence form, and acceptability. '
+                    'The default previews the completed paired export and its frequency coverage. '
+                    'Add --run to compute and save scores locally.',
+        epilog='Regular runs write exports/metrics/RUN_ID under the workspace. Archive runs write '
+               'metrics/RUN_ID. Rerun with the same inputs and settings to resume saved batches.',
+    )
+    parser.add_argument('--work-dir', type=Path, default=DEFAULT_WORK,
+                        help='Workspace containing the paired export or the prepared archive inputs '
+                             f'{default_path_help(DEFAULT_WORK)}')
+    parser.add_argument('--mccarthy-csv', type=Path, default=DEFAULT_MCCARTHY, metavar='CSV',
+                        help='McCarthy frequency table with pv and freq columns '
+                             f'{default_path_help(DEFAULT_MCCARTHY)}')
     archive = parser.add_mutually_exclusive_group()
     archive.add_argument('--from-final', action='store_true',
-                         help='score the committed archive with the release corrections and exclusions')
+                         help='Score the complete revised release using original archive metrics and the '
+                              'approved lemma corrections and exclusions.')
     archive.add_argument('--from-original-archive', action='store_true',
-                         help='build baseline metrics for the original archive')
-    parser.add_argument('--lemma-corrections', type=Path)
-    parser.add_argument('--exclusions', type=Path)
-    parser.add_argument('--reuse-metrics-run', type=Path)
-    parser.add_argument('--run', action='store_true', help='run inference and publish reports')
-    parser.add_argument('--download-models', action='store_true', help='allow checkpoint downloads with --run')
-    parser.add_argument('--limit', type=int, help='smoke run over the first N paired sources')
-    parser.add_argument('--batch-size', type=int, default=16, help='paired sources per checkpoint and model batch limit')
+                         help='Build baseline metrics from committed runs before applying release corrections '
+                              'or exclusions. Start with a prepared workspace.')
+    parser.add_argument('--lemma-corrections', type=Path, metavar='CSV',
+                        help='Approved lemma corrections for --from-final '
+                             '(default: parapv/data/release/lemma-corrections.csv).')
+    parser.add_argument('--exclusions', type=Path, metavar='CSV',
+                        help='Approved source exclusions for --from-final '
+                             '(default: parapv/data/release/exclusions.csv).')
+    parser.add_argument('--reuse-metrics-run', type=Path, metavar='DIR',
+                        help='Completed original archive metrics directory for --from-final. The default '
+                             'uses the original run attached to the default workspace release.')
+    parser.add_argument('--run', action='store_true', help='Run local model inference and write reports.')
+    parser.add_argument('--download-models', action='store_true',
+                        help='Allow missing models to be downloaded. Requires --run.')
+    parser.add_argument('--limit', type=int, metavar='N',
+                        help='Score the first N paired sources as a smoke run. The default uses the full cohort. '
+                             '--from-final requires the full cohort.')
+    parser.add_argument('--batch-size', type=int, default=16, metavar='N',
+                        help='Paired sources per checkpoint and maximum model batch size for regular and '
+                             'original archive scoring (default: %(default)s).')
     args = parser.parse_args(argv)
     logging.basicConfig(level=logging.INFO, format='%(asctime)s %(message)s')
     from_archive = args.from_final or args.from_original_archive

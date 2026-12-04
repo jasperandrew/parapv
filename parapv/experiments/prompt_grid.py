@@ -27,6 +27,7 @@ from parapv.pipeline.clients import (JEV_ENDPOINT, JEV_MODEL, judge_state, load_
                       paraphrase_payload, validate_judgment)
 from parapv.tools.costs import pricing_for, usage_costs
 from parapv.tools.io import append, bind, digest, events, file_hash, lock, read_json, write_bytes, write_json
+from parapv.tools.paths import OUTPUT, default_path_help
 from parapv.dataset.prepare import ROOT, load_prepared, pilot_ids
 
 from parapv.pipeline.rubric import PV_HANDLING_CLASSES, judgment_spec
@@ -496,19 +497,37 @@ def execute_pilot(work, *, name='prompt-grid', run=False, report_only=False, gen
 
 
 def main(argv=None):
-    command = argparse.ArgumentParser(prog='python -m parapv.experiments.prompt_grid', description=__doc__)
-    command.add_argument("--work-dir", type=Path, default=ROOT / "parapv/output")
-    command.add_argument("--prompt-mode", choices=(*prompts.MODES, "both"), default="both")
-    command.add_argument('--pilot-name', default='prompt-grid', help='Separate experiment directory label')
-    command.add_argument('--limit', type=int, default=50, help='Total paired sources across datasets')
-    command.add_argument('--shots', nargs='+', type=int, default=[0, 1, 5])
-    command.add_argument('--styles', nargs='+', choices=STYLES, default=list(STYLES))
-    command.add_argument('--seed', type=int, default=42, help='Deterministic demonstration selection seed')
+    command = argparse.ArgumentParser(
+        prog='python -m parapv.experiments.prompt_grid',
+        description='Compare prompt wording, target specification, and demonstration counts on the same sources. '
+                    'The default previews the trial design, sample prompts, and estimated cost.',
+        epilog='The experiment uses reviewed demonstration pools in parapv/data/demos and saves results under '
+               'WORK_DIR/generation-pilots/NAME. Repeat the same run settings to resume.',
+    )
+    command.add_argument('--work-dir', type=Path, default=OUTPUT,
+                         help=f'Workspace containing the prepared source snapshot {default_path_help(OUTPUT)}')
+    command.add_argument('--prompt-mode', choices=(*prompts.MODES, 'both'), default='both',
+                         help='Compare sentence-level prompts, target-span prompts, or both (default: %(default)s).')
+    command.add_argument('--pilot-name', default='prompt-grid', metavar='NAME',
+                         help='Name of the saved experiment directory (default: %(default)s).')
+    command.add_argument('--limit', type=int, default=50, metavar='N',
+                         help='Total number of sources to sample across all corpora (default: %(default)s).')
+    command.add_argument('--shots', nargs='+', type=int, default=[0, 1, 5], metavar='N',
+                         help='Distinct demonstration counts from 0 to 10 (default: %(default)s).')
+    command.add_argument('--styles', nargs='+', choices=STYLES, default=list(STYLES),
+                         help='Prompt wording styles to compare. The default compares normal and naturalistic.')
+    command.add_argument('--seed', type=int, default=42,
+                         help='Seed for deterministic demonstration selection (default: %(default)s).')
     action = command.add_mutually_exclusive_group()
-    action.add_argument('--run', action='store_true', help='Execute paid pilot calls; otherwise preview')
-    action.add_argument('--report-only', action='store_true', help='Rebuild reports from frozen saved pilot')
-    command.add_argument('--jev-model', default=JEV_MODEL)
-    command.add_argument('--jev-endpoint', default=None)
+    action.add_argument('--run', action='store_true',
+                        help='Generate candidates with OpenAI and judge them with Jev. Requires OPENAI_API_KEY '
+                             'and JEV_API_KEY.')
+    action.add_argument('--report-only', action='store_true',
+                        help='Rebuild reports from the saved trial without making API calls.')
+    command.add_argument('--jev-model', default=JEV_MODEL,
+                         help='Jev model used to judge candidates (default: %(default)s).')
+    command.add_argument('--jev-endpoint', default=None, metavar='URL',
+                         help='Jev judgment URL. Defaults to JEV_API_URL or the built-in Jev endpoint.')
     args = command.parse_args(argv)
     try:
         options = dict(name=args.pilot_name, limit=args.limit, shots=tuple(args.shots), styles=tuple(args.styles),

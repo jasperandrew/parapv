@@ -13,7 +13,7 @@ from parapv.tools.costs import pricing_for
 from parapv.tools.io import append, digest, events, lock, read_json, write_bytes, write_json, write_jsonl
 from parapv.experiments.jev_batching import load_frozen as load_baseline, rows_for
 from parapv.tools.jev import pilot_directory, report_lock, csv_bytes, usage
-from parapv.dataset.prepare import ROOT
+from parapv.tools.paths import OUTPUT, default_path_help
 
 from parapv.tools.meaning import CORE, FULL, parse_answers, request_for
 PROMPT = ('Compare the meaning of the reference sentence with the source sentence. Evaluate semantic content rather than wording, '
@@ -184,7 +184,7 @@ def report(config, items, log, directory=None, inherited=None):
     return result
 
 
-def execute_pilot(work=ROOT/'parapv/output', *, name='meaning-v1', baseline='batching-v1', run=False, report_only=False, judge_factory=make_judge, clock=time.monotonic):
+def execute_pilot(work=OUTPUT, *, name='meaning-v1', baseline='batching-v1', run=False, report_only=False, judge_factory=make_judge, clock=time.monotonic):
     if run and report_only:
         raise ValueError('choose one action')
     directory=pilot_directory(work,name)
@@ -263,16 +263,28 @@ def execute_pilot(work=ROOT/'parapv/output', *, name='meaning-v1', baseline='bat
 
 
 def main(argv=None):
-    parser=argparse.ArgumentParser(prog='python -m parapv.experiments.meaning', description=__doc__)
-    parser.add_argument('--work-dir',type=Path,default=ROOT/'parapv/output')
-    parser.add_argument('--pilot-name',default='meaning-v1')
-    parser.add_argument('--baseline-pilot',default='batching-v1')
-    action=parser.add_mutually_exclusive_group()
-    action.add_argument('--run',action='store_true')
-    action.add_argument('--report-only',action='store_true')
-    args=parser.parse_args(argv)
-    result=execute_pilot(args.work_dir,name=args.pilot_name,baseline=args.baseline_pilot,run=args.run,report_only=args.report_only)
-    print(json.dumps(result,ensure_ascii=False,indent=2))
+    parser = argparse.ArgumentParser(
+        prog='python -m parapv.experiments.meaning', description=__doc__,
+        epilog='The default previews the pairs and request design. Runs are saved under WORK_DIR/jev-pilots/NAME. '
+               'Repeat the same settings to resume.',
+    )
+    parser.add_argument('--work-dir', type=Path, default=OUTPUT,
+                        help=f'Workspace containing the saved Jev batching pilot {default_path_help(OUTPUT)}')
+    parser.add_argument('--pilot-name', default='meaning-v1', metavar='NAME',
+                        help='Name of the meaning pilot. Use a name distinct from the baseline (default: %(default)s).')
+    parser.add_argument('--baseline-pilot', default='batching-v1', metavar='NAME',
+                        help='Completed batching pilot with 50 pairs and three repeats per workflow '
+                             '(default: %(default)s).')
+    action = parser.add_mutually_exclusive_group()
+    action.add_argument('--run', action='store_true',
+                        help='Make paid Jev calls for pending full-meaning and core-message judgments. '
+                             'Requires JEV_API_KEY.')
+    action.add_argument('--report-only', action='store_true',
+                        help='Rebuild reports from the saved pilot without making API calls.')
+    args = parser.parse_args(argv)
+    result = execute_pilot(args.work_dir, name=args.pilot_name, baseline=args.baseline_pilot,
+                           run=args.run, report_only=args.report_only)
+    print(json.dumps(result, ensure_ascii=False, indent=2))
 
 if __name__=='__main__':
     main()
