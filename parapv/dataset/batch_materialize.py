@@ -194,8 +194,12 @@ def materialize(work, *, meaning_run=None, prompt_mode='both', annotation_mode=D
                                annotation_mode, reports, meaning=meaning, metrics=metrics, revised=revision is not None)
         final_dataset = write_dataset(root, *dataset, facts=facts, metrics=metrics, stats=stats)
         if revision is not None:
-            write_bytes(root / ID_MAP, csv_bytes(mapping))
-            final_dataset['release_revision'] = {**revision, 'id_map_sha256': file_hash(root / ID_MAP)}
+            map_directory = final_dataset['dataset_directory']
+            id_map = root / map_directory / ID_MAP
+            write_bytes(id_map, csv_bytes(mapping))
+            final_dataset['release_revision'] = {
+                **revision, 'id_map_directory': map_directory, 'id_map_sha256': file_hash(id_map),
+            }
         maps = {mode: {r['source_id']: r for r in (*rows[0], *rows[1])} for mode, rows in results.items()}
         comparison = [{**{k: s[k] for k in ('source_id', 'source_sentence', 'target_pv', 'target_pv_lemma', 'datasets', 'record_ids')},
                        'source_pv_annotation': attached[s['source_id']],

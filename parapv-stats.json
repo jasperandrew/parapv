@@ -1,0 +1,126 @@
+{
+  "dataset": {
+    "original_records": 14819,
+    "prepared_sources": 15723,
+    "selected_sources": 12852,
+    "selected_sources_by_corpus": {
+      "magpie": 821,
+      "paraamr": 6463,
+      "parasci": 1692,
+      "paws": 3217,
+      "tu_roth_2012": 659
+    }
+  },
+  "metrics": {
+    "by_corpus": {
+      "magpie": {
+        "basic": {
+          "mean_full_meaning_preserved": 0.883,
+          "mean_percent_modified": 44.493,
+          "meaning_preserved_and_target_replaced_rate": 0.692,
+          "target_only_edit_missing": 13,
+          "target_only_edit_rate": 0.017,
+          "target_pv_retained_rate": 0.264
+        },
+        "pv_span": {
+          "mean_full_meaning_preserved": 0.848,
+          "mean_percent_modified": 16.746,
+          "meaning_preserved_and_target_replaced_rate": 0.87,
+          "target_only_edit_missing": 7,
+          "target_only_edit_rate": 0.517,
+          "target_pv_retained_rate": 0.005
+        }
+      },
+      "paraamr": {
+        "basic": {
+          "mean_full_meaning_preserved": 0.92,
+          "mean_percent_modified": 34.198,
+          "meaning_preserved_and_target_replaced_rate": 0.717,
+          "target_only_edit_missing": 75,
+          "target_only_edit_rate": 0.051,
+          "target_pv_retained_rate": 0.264
+        },
+        "pv_span": {
+          "mean_full_meaning_preserved": 0.912,
+          "mean_percent_modified": 13.408,
+          "meaning_preserved_and_target_replaced_rate": 0.954,
+          "target_only_edit_missing": 57,
+          "target_only_edit_rate": 0.871,
+          "target_pv_retained_rate": 0.002
+        }
+      },
+      "parasci": {
+        "basic": {
+          "mean_full_meaning_preserved": 0.943,
+          "mean_percent_modified": 34.688,
+          "meaning_preserved_and_target_replaced_rate": 0.856,
+          "target_only_edit_missing": 4,
+          "target_only_edit_rate": 0.039,
+          "target_pv_retained_rate": 0.137
+        },
+        "pv_span": {
+          "mean_full_meaning_preserved": 0.943,
+          "mean_percent_modified": 10.395,
+          "meaning_preserved_and_target_replaced_rate": 0.985,
+          "target_only_edit_missing": 1,
+          "target_only_edit_rate": 0.957,
+          "target_pv_retained_rate": 0.001
+        }
+      },
+      "paws": {
+        "basic": {
+          "mean_full_meaning_preserved": 0.907,
+          "mean_percent_modified": 31.526,
+          "meaning_preserved_and_target_replaced_rate": 0.724,
+          "target_only_edit_missing": 13,
+          "target_only_edit_rate": 0.045,
+          "target_pv_retained_rate": 0.237
+        },
+        "pv_span": {
+          "mean_full_meaning_preserved": 0.912,
+          "mean_percent_modified": 11.027,
+          "meaning_preserved_and_target_replaced_rate": 0.947,
+          "target_only_edit_missing": 5,
+          "target_only_edit_rate": 0.936,
+          "target_pv_retained_rate": 0.001
+        }
+      },
+      "tu_roth_2012": {
+        "basic": {
+          "mean_full_meaning_preserved": 0.896,
+          "mean_percent_modified": 41.462,
+          "meaning_preserved_and_target_replaced_rate": 0.844,
+          "target_only_edit_missing": 336,
+          "target_only_edit_rate": 0.037,
+          "target_pv_retained_rate": 0.115
+        },
+        "pv_span": {
+          "mean_full_meaning_preserved": 0.911,
+          "mean_percent_modified": 13.548,
+          "meaning_preserved_and_target_replaced_rate": 0.958,
+          "target_only_edit_missing": 336,
+          "target_only_edit_rate": 0.864,
+          "target_pv_retained_rate": 0.003
+        }
+      }
+    },
+    "overall": {
+      "basic": {
+        "mean_full_meaning_preserved": 0.916,
+        "mean_percent_modified": 34.624,
+        "meaning_preserved_and_target_replaced_rate": 0.742,
+        "target_only_edit_missing": 441,
+        "target_only_edit_rate": 0.045,
+        "target_pv_retained_rate": 0.233
+      },
+      "pv_span": {
+        "mean_full_meaning_preserved": 0.912,
+        "mean_percent_modified": 12.636,
+        "meaning_preserved_and_target_replaced_rate": 0.951,
+        "target_only_edit_missing": 406,
+        "target_only_edit_rate": 0.876,
+        "target_pv_retained_rate": 0.002
+      }
+    }
+  }
+}

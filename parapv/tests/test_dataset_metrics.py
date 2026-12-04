@@ -554,7 +554,8 @@ def test_project_full_archive_metrics(tmp_path, monkeypatch):
     from parapv.tools.jev import csv_bytes
 
     revised_exports = root / 'exports'
-    manifest = write_dataset(revised_exports, *projected, facts=b'revised', metrics=revised_provenance)
+    manifest = write_dataset(revised_exports, *projected, facts=b'revised',
+                             metrics=revised_provenance, stats={})
     map_path = revised_exports / 'parapv-id-map.csv'
     map_path.write_bytes(csv_bytes(mapping))
     comparison_fields = ('source_id', 'source_sentence', 'target_pv', 'target_pv_lemma',
@@ -566,7 +567,14 @@ def test_project_full_archive_metrics(tmp_path, monkeypatch):
     result, _ = load_release(root)
     assert [(row['id'], row['target_pv_lemma']) for row in result] == [(1, 'sit down'), (2, 'settle down')]
     assert mccarthy_frequency.execute(root)['repairs']['changed_sources'] == 0
-    map_path.write_text('corrupt')
+    manifest['release_revision']['id_map_directory'] = 'final'
+    write_json(revised_exports / 'comparison-report.json', {'final_dataset': manifest})
+    with pytest.raises(FileNotFoundError, match='final/parapv-id-map.csv'):
+        load_release(root)
+    final_map = map_path.rename(revised_exports / 'final' / map_path.name)
+    assert load_release(root)[0] == result
+    assert mccarthy_frequency.execute(root)['repairs']['changed_sources'] == 0
+    final_map.write_text('corrupt')
     with pytest.raises(ValueError, match='ID map differs'):
         load_release(root)
 

@@ -96,10 +96,10 @@ Use `--lemma-corrections` and `--exclusions` on both commands to supply custom
 decision files. The defaults are `parapv/data/release/lemma-corrections.csv` and
 `parapv/data/release/exclusions.csv`.
 
-The four dataset files are published under `exports/final/`. The five-column
+The five dataset files are published under `exports/final/`. The five-column
 dataset CSV is paired with `parapv-details.jsonl`, which
 contains the approved `target_pv_lemma`. The ID map `parapv-id-map.csv`
-stays under `exports/` and leaves the revised ID blank for excluded
+also lives in `exports/final/` and leaves the revised ID blank for excluded
 sources. The manifest records the decision inputs, metrics, and ID map hashes.
 The frequency comparison uses the revised release lemmas by default.
 

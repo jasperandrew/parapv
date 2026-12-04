@@ -45,7 +45,11 @@ def load_release(work):
         raise ValueError('ParaPV manifest changed during validation')
     revision = release.get('release_revision')
     if revision is not None:
-        id_map = root / 'parapv-id-map.csv'
+        map_directory = revision.get('id_map_directory')
+        if map_directory is not None and (map_directory != FINAL_DIRECTORY or map_directory != directory):
+            raise ValueError('unexpected ParaPV ID map directory')
+        map_root = root if map_directory is None else dataset_root
+        id_map = map_root / 'parapv-id-map.csv'
         paths[id_map.name] = id_map
         hashes[id_map.name] = file_hash(id_map)
         if hashes[id_map.name] != revision.get('id_map_sha256'):
