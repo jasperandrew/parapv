@@ -1,0 +1,12 @@
+# Keep these direct package versions aligned with environment.yml.
+pandas==3.0.3
+pytest==9.0.3
+pip==26.1.2
+pyarrow==25.0.1
+openai==2.41.0
+stanza==1.14.0
+torch==2.14.1
+transformers==5.20.0
+huggingface-hub==2.0.0
+bert-score==0.3.13
+lemminflect==0.2.3

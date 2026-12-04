@@ -1,25 +1,17 @@
-name: phrasal-verbs
+name: parapv
 channels:
   - conda-forge
 dependencies:
-  - python=3.12
-  - pyyaml          # read pilot/config.yaml (source of truth)
-  - jsonschema      # validate items.jsonl / task files
-  - pandas          # metrics tables for REPORT.md
-  - python-dotenv   # load ANTHROPIC_API_KEY from a .env during dev
-  - pytest          # validate.py / smoke tests
-  - pip
+  - python=3.12.13
+  - pandas=3.0.3
+  - pytest=9.0.3
+  - pip=26.1.2
   - pip:
-      - openai          # GPT (Responses API)
-      - google-genai    # Gemini (unified SDK)
-      - stanza          # VPC filtering in pilot/open_generation_oneshot.py
-      - evaluate        # BERTScore metric loader in tacl-repro/4-paraphrase-analysis.py
-      - bert-score      # Backend required by evaluate.load('bertscore')
-      # - anthropic           # add back if you wire up a Claude provider in llm.py
-
-  # --- dataset-collection track only (llms/PLAN.md), currently paused ---
-  # Uncomment when starting the open-dataset build; not needed for the 40-item POC.
-  # After install, also run: python -m spacy download en_core_web_sm
-  # - spacy
-  # - nltk          # or: wn  (WordNet access)
-  # - requests
+      - pyarrow==25.0.1
+      - openai==2.41.0
+      - stanza==1.14.0
+      - torch==2.14.1
+      - transformers==5.20.0
+      - huggingface-hub==2.0.0
+      - bert-score==0.3.13
+      - lemminflect==0.2.3
