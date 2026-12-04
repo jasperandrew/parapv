@@ -1,5 +1,0 @@
-parent_record_id,issue,detail
-unlabeled_final:train:284004,Target lemma metadata,target_pv_lemma is grew up rather than grow up; an output containing I grew up is labelled other_expression. Review this metadata/parser mismatch.
-unlabeled_final:train:213081,Title and parser interpretation,"Bring Back Birdie is a musical title. Outputs retaining the title can be labelled head-only, while shortening the title to Birdie is labelled other_expression. These labels are not semantic acceptance judgments."
-unlabeled_final:train:136899,Invalid or incomplete target context,introduced in is followed by no date/context. A parser can label the same surface phrase differently across rewrites.
-unlabeled_final:train:299605,Invalid extracted target,appoint up joins appoint with the suffix in runners-up. Candidate already flagged in input-review-candidates.csv; included in all current analyses.

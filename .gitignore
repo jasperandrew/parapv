@@ -28,20 +28,6 @@ Thumbs.db
 .idea/
 .vscode/
 
-# ---- Third-party corpora (license / redistribution sensitive) ----
-# These are downloaded research datasets, not our work, and several carry
-# redistribution constraints (see llms/DATASETS.md). Re-fetch rather than commit.
-# GUM is CC BY and *may* be committed with attribution if you want reproducibility —
-# remove the line below to track it.
-pilot/data/external
-
-# Candidate index derived locally from the suspect-provenance PV workbook.
-# It contains no definitions/examples but is still not a distributable source.
-pilot/data/suspect_xlsx_multisense_candidates.json
-
-# NOTE: pilot/results/ IS tracked on purpose — corpus_blind*.csv hold hand annotations,
-# and the cached *.jsonl model outputs represent real API spend. Don't ignore them.
-
 /notes/
 /sources/
 /llms/

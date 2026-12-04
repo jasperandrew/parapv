@@ -1,3 +1,0 @@
-prompt_mode,demo_policy,before_shots,after_shots,paired_items_n,before_unstable_n,after_unstable_n,stabilized_n,destabilized_n,disagreement_change,ci95_low,ci95_high,exact_mcnemar_p
-target_specified,complex_only,0,5,49,8,4,8,4,-0.08163265306122448,-0.22448979591836735,0.04081632653061224,0.3876953125
-target_unspecified,complex_only,0,5,50,11,8,8,5,-0.06,-0.2,0.08,0.5810546875
