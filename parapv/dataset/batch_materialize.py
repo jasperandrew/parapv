@@ -135,7 +135,7 @@ def materialize(work, *, meaning_run=None, prompt_mode='both', annotation_mode=D
             excluded, attached, results = replay.excluded, replay.annotations, replay.results
             dataset, metrics, metrics_report = load_metrics(metrics_run, replay, revision=revision)
             statistics = dataset_statistics(sources, all_sources)
-            stats = release_stats(statistics, metrics_report)
+            stats = release_stats(statistics, metrics_report, sources)
             stack.enter_context(lock(root))
         else:
             sources, selection = generation_cohort(work, all_sources)

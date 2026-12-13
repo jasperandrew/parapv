@@ -48,8 +48,9 @@ parapv-stats.json
         selected_sources       integer — Distinct source sentences included in the release.
         original_records       integer — Corpus records contributing to the selected sources.
         selected_sources_by_corpus  object — Corpus name to count of selected sentences with a record in that corpus.
-    metrics                    object — Headline summaries for each paraphrase mode.
+    metrics                    object — Phrasal verb type counts and headlines for each paraphrase mode.
         overall                object — Summary across all selected sources.
+            pv_types           integer — Distinct approved target_pv_lemma values across the release after corrections and exclusions.
             basic              object — Summary for the basic paraphrases.
                 mean_percent_modified             number [0, 100] or null — Mean word-token edit percentage.
                 mean_full_meaning_preserved       number [0, 1] or null — Mean Jev full-meaning probability.
@@ -58,6 +59,6 @@ parapv-stats.json
                 target_only_edit_missing          integer — Number of null target-only edit values.
                 meaning_preserved_and_target_replaced_rate  number [0, 1] or null — Fraction with full-meaning probability at least 0.70 and no retained target.
             pv_span            object — Same fields as basic, for PV-span paraphrases.
-        by_corpus              object — Corpus name to mode summaries with the same structure as overall.
+        by_corpus              object — Corpus name to summaries with the same structure as overall. Each pv_types counts distinct approved lemmas among that corpus's selected sources.
     Means and rates use valid rows and are rounded to three decimal places.
     Sources with records in more than one corpus count toward each applicable corpus.

@@ -434,6 +434,44 @@ def test_interrupted_run_resumes_and_publishes(tmp_path):
     assert len(resumed.calls) == 1
 
 
+def test_release_stats_count_revised_pv_types(tmp_path, monkeypatch):
+    from parapv.dataset import metrics_attachment
+    from parapv.dataset.dataset_export import dataset_statistics
+    from parapv.dataset.final_archive import FinalReplay
+    from parapv.dataset.release_revision import revise
+
+    sources = [
+        {'source_id': f'source-{i}', 'target_pv_lemma': lemma, 'datasets': corpora,
+         'contributions': [{'dataset': corpus} for corpus in corpora]}
+        for i, (lemma, corpora) in enumerate([
+            ('sit down', ['paws', 'magpie']),
+            ('sit down', ['paws']),
+            ('press on', ['paws']),
+            ('move on', ['paws']),
+            ('carry on', ['magpie']),
+        ])
+    ]
+    rows = [{'id': i} for i in range(1, len(sources) + 1)]
+    archive = FinalReplay(sources, ({}, rows, rows), {}, {}, {}, {}, [], {}, {})
+    corrections = tmp_path / 'corrections.csv'
+    corrections.write_text('source_id,old_lemma,new_lemma,reason\nsource-2,press on,sit down,reviewed\n')
+    exclusions = tmp_path / 'exclusions.csv'
+    exclusions.write_text('source_id,reason\nsource-3,no valid target\n')
+    revised, _, _, _ = revise(archive, corrections, exclusions)
+    statistics = dataset_statistics(revised.sources, sources)
+    report = {'overall': {'sources': 4}, 'by_corpus': {'paws': {'sources': 3}, 'magpie': {'sources': 2}}}
+    monkeypatch.setattr(metrics_attachment, 'headline_metrics', lambda _: {'basic': {}, 'pv_span': {}})
+
+    stats = metrics_attachment.release_stats(statistics, report, revised.sources)
+
+    assert 'pv_types' not in stats['dataset']
+    expected = {'overall': {'pv_types': 2, 'basic': {}, 'pv_span': {}}, 'by_corpus': {
+        'paws': {'pv_types': 1, 'basic': {}, 'pv_span': {}},
+        'magpie': {'pv_types': 2, 'basic': {}, 'pv_span': {}},
+    }}
+    assert stats['metrics'] == expected
+
+
 def test_project_full_archive_metrics(tmp_path, monkeypatch):
     from parapv.dataset import final_archive
     from parapv.dataset.dataset_export import write_dataset
@@ -491,12 +529,13 @@ def test_project_full_archive_metrics(tmp_path, monkeypatch):
 
     statistics = {'prepared_sources': 4, 'selected_sources': 3, 'original_records': 3,
                   'corpora': {'paws': {'selected_sources': 3}}}
-    stats = release_stats(statistics, metrics_report)
+    stats = release_stats(statistics, metrics_report, sources)
     expected = {'mean_percent_modified': 0, 'mean_full_meaning_preserved': .69,
                 'target_pv_retained_rate': None, 'target_only_edit_rate': None,
                 'target_only_edit_missing': 3, 'meaning_preserved_and_target_replaced_rate': None}
     assert stats['metrics']['overall']['pv_span'] == expected
     assert stats['metrics']['by_corpus']['paws']['pv_span'] == expected
+    assert stats['metrics']['overall']['pv_types'] == stats['metrics']['by_corpus']['paws']['pv_types'] == 1
     assert stats['dataset'] == {'prepared_sources': 4, 'selected_sources': 3, 'original_records': 3,
                                 'selected_sources_by_corpus': {'paws': 3}}
     manifest = write_dataset(exports, *dataset, facts=b'archive facts', metrics=provenance, stats=stats)
@@ -509,7 +548,7 @@ def test_project_full_archive_metrics(tmp_path, monkeypatch):
         load_release(tmp_path)
     statistics['corpora']['paws']['selected_sources'] = 2
     with pytest.raises(ValueError, match='source counts differ'):
-        release_stats(statistics, metrics_report)
+        release_stats(statistics, metrics_report, sources)
 
     from parapv.dataset import prepare
     from parapv.dataset.final_archive import FinalReplay

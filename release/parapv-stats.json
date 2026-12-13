@@ -29,7 +29,8 @@
           "target_only_edit_missing": 7,
           "target_only_edit_rate": 0.517,
           "target_pv_retained_rate": 0.005
-        }
+        },
+        "pv_types": 70
       },
       "paraamr": {
         "basic": {
@@ -47,7 +48,8 @@
           "target_only_edit_missing": 57,
           "target_only_edit_rate": 0.871,
           "target_pv_retained_rate": 0.002
-        }
+        },
+        "pv_types": 1128
       },
       "parasci": {
         "basic": {
@@ -65,7 +67,8 @@
           "target_only_edit_missing": 1,
           "target_only_edit_rate": 0.957,
           "target_pv_retained_rate": 0.001
-        }
+        },
+        "pv_types": 214
       },
       "paws": {
         "basic": {
@@ -83,7 +86,8 @@
           "target_only_edit_missing": 5,
           "target_only_edit_rate": 0.936,
           "target_pv_retained_rate": 0.001
-        }
+        },
+        "pv_types": 565
       },
       "tu_roth_2012": {
         "basic": {
@@ -101,7 +105,8 @@
           "target_only_edit_missing": 336,
           "target_only_edit_rate": 0.864,
           "target_pv_retained_rate": 0.003
-        }
+        },
+        "pv_types": 18
       }
     },
     "overall": {
@@ -120,7 +125,8 @@
         "target_only_edit_missing": 406,
         "target_only_edit_rate": 0.876,
         "target_pv_retained_rate": 0.002
-      }
+      },
+      "pv_types": 1379
     }
   }
 }

@@ -90,18 +90,30 @@ def headline_metrics(group):
     return result
 
 
-def release_stats(dataset, report):
+def release_stats(dataset, report, sources):
     overall, by_corpus = report['overall'], report['by_corpus']
     counts = {name: group['selected_sources'] for name, group in dataset['corpora'].items()}
     if (overall['sources'] != dataset['selected_sources']
             or any(group['sources'] != counts.get(name, 0) for name, group in by_corpus.items())
             or counts.keys() - by_corpus.keys()):
         raise ValueError('metrics summary source counts differ from the release cohort')
+    lemmas = set()
+    lemmas_by_corpus = {name: set() for name in counts}
+    for source in sources:
+        lemma = source['target_pv_lemma']
+        lemmas.add(lemma)
+        for name in source['datasets']:
+            lemmas_by_corpus[name].add(lemma)
     return {
         'dataset': {**{key: dataset[key] for key in ('prepared_sources', 'selected_sources', 'original_records')},
                     'selected_sources_by_corpus': counts},
-        'metrics': {'overall': headline_metrics(overall),
-                    'by_corpus': {name: headline_metrics(by_corpus[name]) for name in counts}},
+        'metrics': {
+            'overall': {'pv_types': len(lemmas), **headline_metrics(overall)},
+            'by_corpus': {
+                name: {'pv_types': len(lemmas_by_corpus[name]), **headline_metrics(by_corpus[name])}
+                for name in counts
+            },
+        },
     }
 
 
