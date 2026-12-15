@@ -1,4 +1,4 @@
-"""Prepare source data, annotate phrasal verbs, generate paraphrases, and export ParaPV."""
+"""Prepare, annotate, generate, export, and manually validate ParaPV."""
 from __future__ import annotations
 
 import argparse
@@ -10,6 +10,7 @@ from parapv.pipeline.annotation import ANNOTATION_MODES, DEFAULT_ANNOTATION_MODE
 from parapv.pipeline.clients import JEV_MODEL, load_env
 from parapv.pipeline.batch import execute as execute_batch
 from parapv.dataset.batch_materialize import materialize
+from parapv.dataset.manual_validation import configure_parser as configure_validation, validate
 from parapv.pipeline.prompts import STYLES
 from parapv.dataset.prepare import prepare
 from parapv.tools.paths import OUTPUT, default_path_help
@@ -102,8 +103,11 @@ def main(argv=None):
                                       '(default: %(default)s).')
             command.add_argument('--run', action='store_true',
                                  help=f'Make paid calls and save results. Requires {key}. The default is a preview.')
+    configure_validation(sub.add_parser('validate', help='Review released paraphrases and save human judgments.'))
     args = parser.parse_args(argv)
     try:
+        if args.command == 'validate':
+            return validate(args)
         if args.command == 'prepare':
             result = prepare(args.work_dir)
         elif args.command == 'materialize':
